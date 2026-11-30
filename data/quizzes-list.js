@@ -394,6 +394,19 @@ export const quizList = [
     "isRemedialOnly": true
   },
   {
+    "id": "phy_m4/phy_m4_ch5-re1",
+    "title": "ซ่อม บทที่ 5 ครั้งที่ 1",
+    "amount": 60,
+    "description": "บทที่ 5: งานและพลังงาน (สอบซ่อมครั้งที่ 1 - งาน กำลัง พลังงานจลน์ และกฎงาน-พลังงานจลน์)",
+    "url": "./quiz/index.html?id=phy_m4/phy_m4_ch5-re1",
+    "storageKey": "quizState-phy_m4_ch5-re1",
+    "icon": "./assets/icons/exam-time.png",
+    "altText": "ไอคอนสำหรับ phy_m4_ch5-re1",
+    "category": "PhysicsM4",
+    "subCategory": "บทที่ 5: งานและพลังงาน",
+    "isRemedialOnly": true
+  },
+  {
     "id": "phy_m4/phy_m4_ch6-1",
     "title": "โมเมนตัมและการชน (ชุดที่ 1)",
     "amount": 30,

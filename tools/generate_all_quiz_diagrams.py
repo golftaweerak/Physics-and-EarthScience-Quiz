@@ -1901,6 +1901,231 @@ create_phy_m6_ch15_venturi()
 create_phy_m6_ch16_phase_change()
 create_phy_m6_ch16_solar_collector()
 
+# ==========================================
+# DIAGRAMS FOR phy_m4_ch5-re1
+# ==========================================
+
+def create_ch5_re1_q4():
+    fig, ax = plt.subplots(figsize=(6.2, 3.4), dpi=150)
+    fig.patch.set_facecolor('white')
+    ax.set_facecolor('white')
+    ax.set_aspect('equal')
+    ax.axis('off')
+
+    # Rough floor
+    ax.plot([-0.4, 6.4], [0, 0], 'k-', lw=2.5)
+    for i in np.linspace(-0.3, 6.2, 22):
+        ax.plot([i, i - 0.16], [0, -0.18], 'k-', lw=1)
+    add_label_box(ax, r'$\mu_k = 0.25$', 0.7, -0.42, color='#047857', fontsize=10.5)
+
+    # Box 12 kg
+    bx, by, bw, bh = 0.8, 0.0, 1.4, 0.9
+    rect = patches.Rectangle((bx, by), bw, bh, facecolor='#FEF3C7', ec='#B45309', lw=2, zorder=3)
+    ax.add_patch(rect)
+    ax.text(bx + bw / 2, by + bh / 2, r'$12\text{ kg}$', ha='center', va='center', fontweight='bold', fontsize=11, zorder=4)
+
+    # Dashed horizontal reference from right face
+    px, py = bx + bw, by + bh * 0.6
+    ax.plot([px, px + 2.3], [py, py], 'k--', lw=1.2, alpha=0.7)
+
+    # Force vector at 37 deg
+    ang = np.radians(37)
+    flen = 2.2
+    fx, fy = px + flen * np.cos(ang), py + flen * np.sin(ang)
+    ax.annotate('', xy=(fx, fy), xytext=(px, py),
+                arrowprops=dict(arrowstyle='->', color='#DC2626', lw=2.6))
+    add_label_box(ax, r'$F = 50\text{ N}$', fx + 0.15, fy + 0.18, color='#DC2626', fontsize=11)
+
+    # Angle arc 37 deg
+    arc = patches.Arc((px, py), 1.4, 1.4, angle=0, theta1=0, theta2=37, color='#1D4ED8', lw=1.6)
+    ax.add_patch(arc)
+    add_label_box(ax, r'$37^\circ$', px + 1.05, py + 0.30, color='#1D4ED8', fontsize=10)
+
+    # Displacement arrow s = 14 m
+    ax.annotate('', xy=(5.6, -0.45), xytext=(1.5, -0.45),
+                arrowprops=dict(arrowstyle='<->', color='#334155', lw=1.6))
+    add_label_box(ax, r'$s = 14\text{ m}$', 3.55, -0.78, color='#0F172A', fontsize=10.5)
+
+    ax.set_xlim(-0.5, 6.5)
+    ax.set_ylim(-1.05, 2.4)
+    plt.savefig(os.path.join(output_dir, 'phy_m4_ch5-re1_q4.png'),
+                dpi=150, facecolor='white', bbox_inches='tight', pad_inches=0.15)
+    plt.close()
+
+def _plot_fs_graph(filename, s_pts, f_pts, title, ylim, xticks, yticks, annotations):
+    fig, ax = plt.subplots(figsize=(6.4, 4.0), dpi=150)
+    fig.patch.set_facecolor('white')
+    ax.set_facecolor('white')
+
+    ax.axhline(0, color='black', lw=1.4, zorder=2)
+    ax.axvline(0, color='black', lw=1.4, zorder=2)
+
+    ax.plot(s_pts, f_pts, color='#1D4ED8', lw=2.6, marker='o', markersize=6,
+            markerfacecolor='#DC2626', markeredgecolor='#DC2626', zorder=4)
+
+    s_arr = np.array(s_pts, dtype=float)
+    f_arr = np.array(f_pts, dtype=float)
+    ax.fill_between(s_arr, f_arr, 0, where=(f_arr >= 0), interpolate=True, color='#93C5FD', alpha=0.35, zorder=1)
+    ax.fill_between(s_arr, f_arr, 0, where=(f_arr <= 0), interpolate=True, color='#FCA5A5', alpha=0.35, zorder=1)
+
+    for (x, y, dx, dy, txt) in annotations:
+        ax.annotate(txt, xy=(x, y), xytext=(dx, dy), textcoords='offset points',
+                    fontsize=9.5, fontweight='bold', color='#0F172A',
+                    bbox=dict(boxstyle='round,pad=0.18', facecolor='white', edgecolor='#CBD5E1', alpha=0.92),
+                    zorder=6)
+
+    ax.set_xlabel('Displacement s (m)', fontsize=11.5, fontweight='bold')
+    ax.set_ylabel('Force F (N)', fontsize=11.5, fontweight='bold')
+    ax.set_title(title, fontsize=12.5, fontweight='bold', pad=10)
+    ax.set_xticks(xticks)
+    ax.set_yticks(yticks)
+    ax.set_xlim(min(xticks) - 0.5, max(xticks) + 0.8)
+    ax.set_ylim(ylim)
+    ax.grid(True, linestyle='--', alpha=0.45)
+
+    plt.savefig(os.path.join(output_dir, filename),
+                dpi=150, facecolor='white', bbox_inches='tight', pad_inches=0.15)
+    plt.close()
+
+def create_ch5_re1_q13():
+    _plot_fs_graph(
+        filename='phy_m4_ch5-re1_q13.png',
+        s_pts=[0, 3, 6, 9, 12, 15],
+        f_pts=[0, 40, 40, 0, -20, 0],
+        title='Force (F) vs Displacement (s)',
+        ylim=(-30, 52),
+        xticks=[0, 3, 6, 9, 12, 15],
+        yticks=[-20, 0, 20, 40],
+        annotations=[
+            (3, 40, -14, 10, '(3, 40)'),
+            (6, 40, -10, 10, '(6, 40)'),
+            (9, 0, 6, 8, '(9, 0)'),
+            (12, -20, -16, -18, '(12, -20)'),
+            (15, 0, -18, 10, '(15, 0)'),
+        ],
+    )
+
+def create_ch5_re1_q14():
+    _plot_fs_graph(
+        filename='phy_m4_ch5-re1_q14.png',
+        s_pts=[0, 4, 8, 12],
+        f_pts=[25, 25, -15, -15],
+        title='Force (F) vs Displacement (s)',
+        ylim=(-25, 35),
+        xticks=[0, 2, 4, 6, 8, 10, 12],
+        yticks=[-15, 0, 15, 25],
+        annotations=[
+            (0, 25, 6, 8, '(0, 25)'),
+            (4, 25, -8, 10, '(4, 25)'),
+            (8, -15, -18, -18, '(8, -15)'),
+            (12, -15, -24, -18, '(12, -15)'),
+        ],
+    )
+
+def create_ch5_re1_q52():
+    _plot_fs_graph(
+        filename='phy_m4_ch5-re1_q52.png',
+        s_pts=[0, 4, 8, 10],
+        f_pts=[0, 30, 30, 0],
+        title='Net Force (F) vs Displacement (s)',
+        ylim=(-5, 38),
+        xticks=[0, 2, 4, 6, 8, 10],
+        yticks=[0, 10, 20, 30],
+        annotations=[
+            (4, 30, -12, 10, '(4, 30)'),
+            (8, 30, -8, 10, '(8, 30)'),
+            (10, 0, -14, 10, '(10, 0)'),
+        ],
+    )
+
+def create_ch5_re1_q53():
+    _plot_fs_graph(
+        filename='phy_m4_ch5-re1_q53.png',
+        s_pts=[0, 4, 8, 10],
+        f_pts=[40, 40, -20, -20],
+        title='Net Force (F) vs Displacement (s)',
+        ylim=(-30, 52),
+        xticks=[0, 2, 4, 6, 8, 10],
+        yticks=[-20, 0, 20, 40],
+        annotations=[
+            (0, 40, 6, 8, '(0, 40)'),
+            (4, 40, -10, 10, '(4, 40)'),
+            (8, -20, -18, -18, '(8, -20)'),
+            (10, -20, -22, -18, '(10, -20)'),
+        ],
+    )
+
+def create_ch5_re1_q57():
+    fig, ax = plt.subplots(figsize=(6.8, 3.6), dpi=150)
+    fig.patch.set_facecolor('white')
+    ax.set_facecolor('white')
+    ax.set_aspect('equal')
+    ax.axis('off')
+
+    # Flat surface (-0.6 to 3.4) and incline from B=(3.4, 0) at 37 deg
+    bx_foot = 3.4
+    slope_len = 4.0
+    ang = np.radians(37)
+    cx_top = bx_foot + slope_len * np.cos(ang)
+    cy_top = slope_len * np.sin(ang)
+
+    # Shaded incline triangle
+    poly = patches.Polygon([[bx_foot, 0], [cx_top, 0], [cx_top, cy_top]],
+                           closed=True, facecolor='#E2E8F0', edgecolor='none', zorder=1)
+    ax.add_patch(poly)
+    ax.plot([-0.6, cx_top], [0, 0], 'k-', lw=2.3, zorder=2)
+    ax.plot([bx_foot, cx_top, cx_top], [0, cy_top, 0], 'k-', lw=2.3, zorder=2)
+
+    # Box at A (smooth flat)
+    ax.add_patch(patches.Rectangle((0.3, 0), 0.9, 0.58, facecolor='#FEF3C7', ec='#B45309', lw=2, zorder=3))
+    ax.text(0.75, 0.29, r'$5\text{ kg}$', ha='center', va='center', fontweight='bold', fontsize=10, zorder=4)
+
+    # Horizontal push F = 75 N
+    ax.annotate('', xy=(0.3, 0.29), xytext=(-0.9, 0.29),
+                arrowprops=dict(arrowstyle='->', color='#DC2626', lw=2.4))
+    add_label_box(ax, r'$F = 75\text{ N}$', -0.35, 0.62, color='#DC2626', fontsize=10)
+
+    # Dashed box at C on incline
+    s_c = 3.1
+    x0 = bx_foot + (s_c - 0.4) * np.cos(ang)
+    y0 = (s_c - 0.4) * np.sin(ang)
+    ax.add_patch(patches.Rectangle((x0, y0), 0.8, 0.52, angle=37,
+                                   facecolor='#FDE68A', ec='#64748B', lw=1.6, ls='--', alpha=0.85, zorder=3))
+
+    # Angle 37 deg at B
+    arc = patches.Arc((bx_foot, 0), 1.3, 1.3, angle=0, theta1=0, theta2=37, color='#1D4ED8', lw=1.5)
+    ax.add_patch(arc)
+    add_label_box(ax, r'$37^\circ$', bx_foot + 0.95, 0.24, color='#1D4ED8', fontsize=9.5)
+
+    # Points A, B, C
+    add_label_box(ax, 'A', 0.75, -0.28, color='#0F172A', fontsize=10.5)
+    add_label_box(ax, 'B', bx_foot, -0.28, color='#0F172A', fontsize=10.5)
+    x_c_lbl = bx_foot + s_c * np.cos(ang) - 0.55 * np.sin(ang)
+    y_c_lbl = s_c * np.sin(ang) + 0.55 * np.cos(ang) + 0.22
+    add_label_box(ax, 'C (stop)', x_c_lbl, y_c_lbl, color='#0F172A', fontsize=9.5)
+
+    # Dimension 8 m between A and B
+    ax.annotate('', xy=(bx_foot, -0.62), xytext=(0.75, -0.62),
+                arrowprops=dict(arrowstyle='<->', color='#334155', lw=1.5))
+    add_label_box(ax, r'$8\text{ m}$ (Smooth)', 2.08, -0.92, color='#047857', fontsize=9.5)
+
+    # Rough incline label
+    add_label_box(ax, r'$\mu_k = 0.25$', bx_foot + 1.55, 1.55, color='#047857', fontsize=10, rotation=37)
+    add_label_box(ax, r'$s_{BC} = ?$', bx_foot + 2.45, 0.85, color='#1D4ED8', fontsize=10)
+
+    ax.set_xlim(-1.1, cx_top + 0.4)
+    ax.set_ylim(-1.18, cy_top + 0.65)
+    plt.savefig(os.path.join(output_dir, 'phy_m4_ch5-re1_q57.png'),
+                dpi=150, facecolor='white', bbox_inches='tight', pad_inches=0.15)
+    plt.close()
+
+create_ch5_re1_q4()
+create_ch5_re1_q13()
+create_ch5_re1_q14()
+create_ch5_re1_q52()
+create_ch5_re1_q53()
+create_ch5_re1_q57()
+
 print("ALL DIAGRAMS PERFECTLY GENERATED!")
 
 
