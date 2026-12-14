@@ -1,3 +1,4 @@
+
 export const quizList = [
   {
     "id": "phy_m4/phy_m4_ch7-1",
@@ -211,6 +212,58 @@ export const quizList = [
     "subCategory": "บทที่ 5: งานและพลังงาน"
   },
   {
+    "id": "phy_m4/phy_m4_ch3-re1",
+    "title": "ซ่อม บทที่ 3 ครั้งที่ 1",
+    "amount": 60,
+    "description": "บทที่ 3: แรงและกฎการเคลื่อนที่ (สอบซ่อมครั้งที่ 1 - มวลก้อนเดียวและแรงเสียดทาน)",
+    "url": "./quiz/index.html?id=phy_m4/phy_m4_ch3-re1",
+    "storageKey": "quizState-phy_m4_ch3-re1",
+    "icon": "./assets/icons/exam-time.png",
+    "altText": "ไอคอนสำหรับ phy_m4_ch3-re1",
+    "category": "PhysicsM4",
+    "subCategory": "บทที่ 3: แรงและกฎการเคลื่อนที่",
+    "isRemedialOnly": true
+  },
+  {
+    "id": "phy_m4/phy_m4_ch3-re2",
+    "title": "ซ่อม บทที่ 3 ครั้งที่ 2",
+    "amount": 60,
+    "description": "บทที่ 3: แรงและกฎการเคลื่อนที่ (สอบซ่อมครั้งที่ 2 - ระบบมวล รอก ลิฟต์ และแรงดึงดูดระหว่างมวล)",
+    "url": "./quiz/index.html?id=phy_m4/phy_m4_ch3-re2",
+    "storageKey": "quizState-phy_m4_ch3-re2",
+    "icon": "./assets/icons/exam-time.png",
+    "altText": "ไอคอนสำหรับ phy_m4_ch3-re2",
+    "category": "PhysicsM4",
+    "subCategory": "บทที่ 3: แรงและกฎการเคลื่อนที่",
+    "isRemedialOnly": true
+  },
+  {
+    "id": "phy_m4/phy_m4_ch4-re1",
+    "title": "ซ่อม บทที่ 4 ครั้งที่ 1",
+    "amount": 60,
+    "description": "บทที่ 4: สมดุลกล (สอบซ่อมครั้งที่ 1 - สมดุลต่อการเลื่อนที่ สมดุลต่อการหมุน เสถียรภาพ และจุด CM/CG)",
+    "url": "./quiz/index.html?id=phy_m4/phy_m4_ch4-re1",
+    "storageKey": "quizState-phy_m4_ch4-re1",
+    "icon": "./assets/icons/exam-time.png",
+    "altText": "ไอคอนสำหรับ phy_m4_ch4-re1",
+    "category": "PhysicsM4",
+    "subCategory": "บทที่ 4: สมดุลกล",
+    "isRemedialOnly": true
+  },
+  {
+    "id": "phy_m4/phy_m4_ch5-re1",
+    "title": "ซ่อม บทที่ 5 ครั้งที่ 1",
+    "amount": 60,
+    "description": "บทที่ 5: งานและพลังงาน (สอบซ่อมครั้งที่ 1 - งาน กำลัง พลังงานจลน์ และกฎงาน-พลังงานจลน์)",
+    "url": "./quiz/index.html?id=phy_m4/phy_m4_ch5-re1",
+    "storageKey": "quizState-phy_m4_ch5-re1",
+    "icon": "./assets/icons/exam-time.png",
+    "altText": "ไอคอนสำหรับ phy_m4_ch5-re1",
+    "category": "PhysicsM4",
+    "subCategory": "บทที่ 5: งานและพลังงาน",
+    "isRemedialOnly": true
+  },
+  {
     "id": "phy_m4/phy_m4_mid1-exam-1",
     "title": "แนวข้อสอบกลางภาค 1 ชุดที่ 1",
     "amount": 40,
@@ -353,58 +406,6 @@ export const quizList = [
     "altText": "ไอคอนสำหรับ phy_m4_final2-exam-4",
     "category": "PhysicsM4",
     "subCategory": "แนวข้อสอบ"
-  },
-  {
-    "id": "phy_m4/phy_m4_ch3-re1",
-    "title": "ซ่อม บทที่ 3 ครั้งที่ 1",
-    "amount": 60,
-    "description": "บทที่ 3: แรงและกฎการเคลื่อนที่ (สอบซ่อมครั้งที่ 1 - มวลก้อนเดียวและแรงเสียดทาน)",
-    "url": "./quiz/index.html?id=phy_m4/phy_m4_ch3-re1",
-    "storageKey": "quizState-phy_m4_ch3-re1",
-    "icon": "./assets/icons/exam-time.png",
-    "altText": "ไอคอนสำหรับ phy_m4_ch3-re1",
-    "category": "PhysicsM4",
-    "subCategory": "บทที่ 3: แรงและกฎการเคลื่อนที่",
-    "isRemedialOnly": true
-  },
-  {
-    "id": "phy_m4/phy_m4_ch3-re2",
-    "title": "ซ่อม บทที่ 3 ครั้งที่ 2",
-    "amount": 60,
-    "description": "บทที่ 3: แรงและกฎการเคลื่อนที่ (สอบซ่อมครั้งที่ 2 - ระบบมวล รอก ลิฟต์ และแรงดึงดูดระหว่างมวล)",
-    "url": "./quiz/index.html?id=phy_m4/phy_m4_ch3-re2",
-    "storageKey": "quizState-phy_m4_ch3-re2",
-    "icon": "./assets/icons/exam-time.png",
-    "altText": "ไอคอนสำหรับ phy_m4_ch3-re2",
-    "category": "PhysicsM4",
-    "subCategory": "บทที่ 3: แรงและกฎการเคลื่อนที่",
-    "isRemedialOnly": true
-  },
-  {
-    "id": "phy_m4/phy_m4_ch4-re1",
-    "title": "ซ่อม บทที่ 4 ครั้งที่ 1",
-    "amount": 60,
-    "description": "บทที่ 4: สมดุลกล (สอบซ่อมครั้งที่ 1 - สมดุลต่อการเลื่อนที่ สมดุลต่อการหมุน เสถียรภาพ และจุด CM/CG)",
-    "url": "./quiz/index.html?id=phy_m4/phy_m4_ch4-re1",
-    "storageKey": "quizState-phy_m4_ch4-re1",
-    "icon": "./assets/icons/exam-time.png",
-    "altText": "ไอคอนสำหรับ phy_m4_ch4-re1",
-    "category": "PhysicsM4",
-    "subCategory": "บทที่ 4: สมดุลกล",
-    "isRemedialOnly": true
-  },
-  {
-    "id": "phy_m4/phy_m4_ch5-re1",
-    "title": "ซ่อม บทที่ 5 ครั้งที่ 1",
-    "amount": 60,
-    "description": "บทที่ 5: งานและพลังงาน (สอบซ่อมครั้งที่ 1 - งาน กำลัง พลังงานจลน์ และกฎงาน-พลังงานจลน์)",
-    "url": "./quiz/index.html?id=phy_m4/phy_m4_ch5-re1",
-    "storageKey": "quizState-phy_m4_ch5-re1",
-    "icon": "./assets/icons/exam-time.png",
-    "altText": "ไอคอนสำหรับ phy_m4_ch5-re1",
-    "category": "PhysicsM4",
-    "subCategory": "บทที่ 5: งานและพลังงาน",
-    "isRemedialOnly": true
   },
   {
     "id": "phy_m4/phy_m4_ch6-1",
@@ -769,7 +770,7 @@ export const quizList = [
   {
     "id": "phy_m5/phy_m5_ch12-3",
     "title": "ไฟฟ้าสถิต (ชุดที่ 3)",
-    "amount": 40,
+    "amount": 42,
     "description": "บทที่ 12: ไฟฟ้าสถิต (เน้นตัวเก็บประจุและการประยุกต์)",
     "url": "./quiz/index.html?id=phy_m5/phy_m5_ch12-3",
     "storageKey": "quizState-phy_m5_ch12-3",
@@ -1147,7 +1148,7 @@ export const quizList = [
   {
     "id": "ess_basic/ess_basic_m6_mid2-review-1",
     "title": "แนวข้อสอบทบทวนกลางภาค 2 ชุดที่ 1",
-    "amount": 40,
+    "amount": 30,
     "description": "แนวข้อสอบทบทวนกลางภาค 2 ชุดที่ 1 ครอบคลุมเนื้อหาบทที่ 6 (การแปรสัณฐาน) และบทที่ 7 (ธรณีพิบัติภัย)",
     "url": "./quiz/index.html?id=ess_basic/ess_basic_m6_mid2-review-1",
     "storageKey": "quizState-ess_basic_m6_mid2-review-1",
@@ -1159,7 +1160,7 @@ export const quizList = [
   {
     "id": "ess_basic/ess_basic_m6_mid2-review-2",
     "title": "แนวข้อสอบทบทวนกลางภาค 2 ชุดที่ 2",
-    "amount": 40,
+    "amount": 30,
     "description": "แนวข้อสอบทบทวนกลางภาค 2 ชุดที่ 2 (เน้นไม่ซ้ำกับชุดแรก) ครอบคลุมเนื้อหาบทที่ 6 (การแปรสัณฐาน) และบทที่ 7 (ธรณีพิบัติภัย)",
     "url": "./quiz/index.html?id=ess_basic/ess_basic_m6_mid2-review-2",
     "storageKey": "quizState-ess_basic_m6_mid2-review-2",
@@ -1183,7 +1184,7 @@ export const quizList = [
   {
     "id": "ess_basic/ess_basic_m6_mid2-review-4",
     "title": "แนวข้อสอบทบทวนกลางภาค 2 ชุดที่ 4",
-    "amount": 40,
+    "amount": 30,
     "description": "แนวข้อสอบทบทวนกลางภาค 2 ชุดที่ 4 ครอบคลุมเนื้อหาบทที่ 6 (การแปรสัณฐาน) และบทที่ 7 (ธรณีพิบัติภัย)",
     "url": "./quiz/index.html?id=ess_basic/ess_basic_m6_mid2-review-4",
     "storageKey": "quizState-ess_basic_m6_mid2-review-4",
@@ -1243,7 +1244,7 @@ export const quizList = [
   {
     "id": "ess_basic/ess_basic_m6_final2-review-3",
     "title": "แนวข้อสอบปลายภาค เทอม 2 ชุดที่ 3",
-    "amount": 60,
+    "amount": 51,
     "description": "แนวข้อสอบปลายภาค เทอม 2 ชุดที่ 3 (เน้นการวิเคราะห์สถานการณ์ใหม่)",
     "url": "./quiz/index.html?id=ess_basic/ess_basic_m6_final2-review-3",
     "storageKey": "quizState-ess_basic_m6_final2-review-3",
