@@ -1,0 +1,121 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, it, expect } from 'vitest';
+import { escapeHtml } from '../scripts/utils.js';
+
+const ROOT_DIR = path.resolve(import.meta.dirname, '..');
+
+const VITE_ENTRY_HTML_FILES = [
+  'index.html',
+  'quiz/index.html',
+  'about.html',
+  'edit-scores.html',
+  'landing.html',
+  'leaderboard.html',
+  'pet-test.html',
+  'preview-data.html',
+  'preview.html',
+  'profile.html',
+  'quiz-generator.html',
+  'scores.html',
+  'simulations.html',
+  'simulation-viewer.html',
+  'summary.html',
+];
+
+function readRepoFile(relPath) {
+  return fs.readFileSync(path.join(ROOT_DIR, relPath), 'utf8');
+}
+
+describe('Sitewide Quick Sweep Regression Checks', () => {
+  it('escapeHtml safely escapes HTML characters and preserves numeric 0', () => {
+    expect(escapeHtml(`<img src=x onerror="alert('xss')"> & "test"`)).toBe(
+      '&lt;img src=x onerror=&quot;alert(&#039;xss&#039;)&quot;&gt; &amp; &quot;test&quot;'
+    );
+    expect(escapeHtml(0)).toBe('0');
+    expect(escapeHtml(42)).toBe('42');
+    expect(escapeHtml(null)).toBe('');
+    expect(escapeHtml(undefined)).toBe('');
+    expect(escapeHtml('')).toBe('');
+  });
+
+  it('escaped JSON attribute round-trips cleanly through DOM dataset', () => {
+    const payload = {
+      id: 'u1',
+      displayName: `Alice "O'Connor" <script>alert(1)</script> & Bob`,
+      xp: 0,
+    };
+    const holder = document.createElement('div');
+    holder.innerHTML = `<button data-user="${escapeHtml(JSON.stringify(payload))}"></button>`;
+    const parsed = JSON.parse(holder.querySelector('button').dataset.user);
+    expect(parsed).toEqual(payload);
+  });
+
+  it('all 15 Vite entry HTML pages include anti-FOUC dark-mode script and canonical Google Fonts', () => {
+    for (const relPath of VITE_ENTRY_HTML_FILES) {
+      const html = readRepoFile(relPath);
+      const headMatch = html.match(/<head>([\s\S]*?)<\/head>/i);
+      expect(headMatch, `${relPath} should have <head>`).toBeTruthy();
+      const head = headMatch[1];
+
+      expect(head, `${relPath} missing anti-FOUC theme check`).toContain("localStorage.getItem('theme')");
+      expect(head, `${relPath} missing dark classList add`).toContain("document.documentElement.classList.add('dark')");
+      expect(head, `${relPath} missing canonical Kanit weights`).toContain('Kanit:wght@400;500;600;700;800');
+      expect(head, `${relPath} missing canonical Sarabun weights`).toContain('Sarabun:wght@400;500;600;700');
+    }
+  });
+
+  it('places #footer-placeholder outside max-w-* wrapper in about.html, preview.html, and preview-data.html', () => {
+    for (const relPath of ['about.html', 'preview.html', 'preview-data.html']) {
+      const html = readRepoFile(relPath);
+      const modalsIndex = html.indexOf('id="modals-placeholder"');
+      const footerIndex = html.indexOf('<div id="footer-placeholder"');
+      expect(footerIndex, `${relPath} missing #footer-placeholder`).toBeGreaterThan(-1);
+      expect(modalsIndex, `${relPath} missing #modals-placeholder`).toBeGreaterThan(-1);
+      expect(footerIndex).toBeLessThan(modalsIndex);
+
+      const beforeFooter = html.slice(0, footerIndex);
+      const lastClosingDiv = beforeFooter.lastIndexOf('</div>');
+      expect(lastClosingDiv).toBeGreaterThan(-1);
+      // Verify #footer-placeholder sits immediately outside the page container rather than inside it
+      const tailBeforeFooter = beforeFooter.slice(lastClosingDiv + 6).trim();
+      expect(tailBeforeFooter === '' || tailBeforeFooter === '<!-- Load shared footer -->').toBe(true);
+    }
+  });
+
+  it('hardens XSS vectors and localStorage JSON.parse in leaderboard.js, profile-modal.js, and preview.js', () => {
+    const leaderboardSrc = readRepoFile('scripts/leaderboard.js');
+    expect(leaderboardSrc).toContain("import { escapeHtml } from './utils.js'");
+    expect(leaderboardSrc).toContain('SAFE_AVATAR_URL_RE');
+    expect(leaderboardSrc).toContain('data-user="${safeUserPayload}"');
+    expect(leaderboardSrc).toContain('escapeHtml(user.displayName');
+    expect(leaderboardSrc).toMatch(/try\s*\{\s*lastData\s*=\s*JSON\.parse\(localStorage\.getItem\(storageKey\)\)/);
+
+    const profileModalSrc = readRepoFile('scripts/profile-modal.js');
+    expect(profileModalSrc).toContain("import { escapeHtml } from './utils.js'");
+    expect(profileModalSrc).toContain('SAFE_AVATAR_URL_RE');
+    expect(profileModalSrc).toContain("escapeHtml(user.displayName || 'ผู้เรียน')");
+
+    const previewSrc = readRepoFile('scripts/preview.js');
+    expect(previewSrc).toContain("import { escapeHtml } from './utils.js'");
+    expect(previewSrc).toContain('escapeHtml(searchInput.value)');
+    expect(previewSrc).toContain('escapeHtml(selectedQuizTitle)');
+    expect(previewSrc).toContain('escapeHtml(scriptName)');
+    expect(previewSrc).toContain('escapeHtml(error.message)');
+  });
+
+  it('protects Chart.js instances from reuse and keeps dark/light themes synced', () => {
+    const statsSrc = readRepoFile('scripts/stats.js');
+    const newChartMatches = [...statsSrc.matchAll(/new Chart\(ctx,/g)];
+    expect(newChartMatches.length).toBe(4);
+    expect(statsSrc).toContain('ensureStatsChartsThemeObserver');
+    expect(statsSrc.indexOf("typeof Chart === 'undefined'")).toBeLessThan(statsSrc.indexOf('Chart.getChart(ctx)'));
+
+    const summarySrc = readRepoFile('scripts/summary-handler.js');
+    expect(summarySrc).toContain('summaryGradeChartInstance');
+    expect(summarySrc).toContain('ensureSummaryChartThemeObserver');
+
+    const profileSrc = readRepoFile('scripts/profile.js');
+    expect(profileSrc).toContain('ensureProfileChartsThemeObserver');
+  });
+});

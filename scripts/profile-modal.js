@@ -1,5 +1,8 @@
 
 import { getLevelBorderClass, getAvatarFrameClass, BADGES, TRACK_TITLES, PROFICIENCY_GROUPS, ACHIEVEMENTS } from './gamification.js';
+import { escapeHtml } from './utils.js';
+
+const SAFE_AVATAR_URL_RE = /^(?:\.\/|\/|assets\/|https:\/\/)[^"'<>`\s]+$/i;
 
 export function openProfileModal(user) {
   const modalBackdrop = createBackdrop();
@@ -60,16 +63,22 @@ function prepareProfileData(user) {
     ? Math.min(100, ((user.totalCorrectAnswers || 0) / estTotalQuestions * 100)).toFixed(0)
     : 0;
 
+  const rawAvatar = String(user.avatar || '🧑‍🎓');
+  const isImageAvatar = rawAvatar.includes('/') || rawAvatar.includes('.');
+  const avatarHtml = isImageAvatar
+    ? (SAFE_AVATAR_URL_RE.test(rawAvatar)
+      ? `<img src="${escapeHtml(rawAvatar)}" alt="Avatar" class="w-full h-full rounded-full object-cover">`
+      : `<span class="text-4xl sm:text-5xl">🧑‍🎓</span>`)
+    : `<span class="text-4xl sm:text-5xl">${escapeHtml(rawAvatar)}</span>`;
+
   return {
-    name: user.displayName || 'ผู้เรียน',
+    name: escapeHtml(user.displayName || 'ผู้เรียน'),
     level,
     levelBorder: getLevelBorderClass(level),
-    avatarFrame: getAvatarFrameClass(user.avatar),
-    avatarHtml: (user.avatar?.includes('/') || user.avatar?.includes('.'))
-      ? `<img src="${user.avatar}" class="w-full h-full rounded-full object-cover">`
-      : `<span class="text-4xl sm:text-5xl">${user.avatar || '🧑‍🎓'}</span>`,
-    rankTitle: titles[titleIndex],
-    selectedTitle: user.selectedTitle,
+    avatarFrame: getAvatarFrameClass(rawAvatar),
+    avatarHtml,
+    rankTitle: escapeHtml(titles[titleIndex]),
+    selectedTitle: user.selectedTitle ? escapeHtml(user.selectedTitle) : '',
     xp: (user.xp || 0).toLocaleString(),
     completed: (user.quizzesCompleted || 0).toLocaleString(),
     accuracy: `${accuracy}%`,

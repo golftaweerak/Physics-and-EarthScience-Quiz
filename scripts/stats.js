@@ -14,6 +14,60 @@ function getChartJsTheme() {
     return { gridColor, textColor };
 }
 
+let statsChartsThemeObserver = null;
+
+/**
+ * Keeps rendered stats Chart.js instances synced with live dark/light theme toggles.
+ */
+function ensureStatsChartsThemeObserver() {
+    if (statsChartsThemeObserver || typeof MutationObserver === 'undefined') return;
+    statsChartsThemeObserver = new MutationObserver(() => {
+        if (typeof Chart === 'undefined') return;
+        const isDark = document.documentElement.classList.contains('dark');
+        const { gridColor, textColor } = getChartJsTheme();
+
+        const trendChart = Chart.getChart(document.getElementById('score-trend-chart'));
+        if (trendChart?.options?.scales) {
+            if (trendChart.options.scales.y?.ticks) trendChart.options.scales.y.ticks.color = textColor;
+            if (trendChart.options.scales.y?.grid) trendChart.options.scales.y.grid.color = gridColor;
+            if (trendChart.options.scales.x?.ticks) trendChart.options.scales.x.ticks.color = textColor;
+            trendChart.update('none');
+        }
+
+        const distChart = Chart.getChart(document.getElementById('score-distribution-chart'));
+        if (distChart?.options?.scales) {
+            ['x', 'y'].forEach(axis => {
+                const s = distChart.options.scales[axis];
+                if (!s) return;
+                if (s.ticks) s.ticks.color = textColor;
+                if (s.title) s.title.color = textColor;
+                if (s.grid && axis === 'y') s.grid.color = gridColor;
+            });
+            distChart.update('none');
+        }
+
+        const overallChart = Chart.getChart(document.getElementById('overall-chart'));
+        if (overallChart) {
+            if (overallChart.data?.datasets?.[0]) {
+                overallChart.data.datasets[0].borderColor = isDark ? '#1f2937' : '#ffffff';
+            }
+            if (overallChart.options?.plugins?.legend?.labels) {
+                overallChart.options.plugins.legend.labels.color = textColor;
+            }
+            overallChart.update('none');
+        }
+
+        const subjectChart = Chart.getChart(document.getElementById('subject-performance-chart'));
+        if (subjectChart?.options?.scales) {
+            if (subjectChart.options.scales.x?.grid) subjectChart.options.scales.x.grid.color = gridColor;
+            if (subjectChart.options.scales.x?.ticks) subjectChart.options.scales.x.ticks.color = textColor;
+            if (subjectChart.options.scales.y?.ticks) subjectChart.options.scales.y.ticks.color = textColor;
+            subjectChart.update('none');
+        }
+    });
+    statsChartsThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+}
+
 /**
  * Converts a Tailwind CSS border color class to an RGBA string.
  * @param {string} tailwindClass - The Tailwind class (e.g., 'border-red-500').
@@ -411,6 +465,10 @@ export function calculateScoreDistribution(stats) {
  * @param {object} trendData - Data from calculateScoreTrend.
  */
 export function renderScoreTrendChart(trendData) {
+    if (typeof Chart === 'undefined') {
+        console.warn("Chart.js is not loaded. Skipping score trend chart.");
+        return;
+    }
     const chartContainer = document.getElementById('score-trend-chart')?.closest('section');
     const ctx = document.getElementById('score-trend-chart')?.getContext('2d');
 
@@ -423,11 +481,6 @@ export function renderScoreTrendChart(trendData) {
     }
     if (!ctx || !chartContainer) return;
 
-    if (typeof Chart === 'undefined') {
-        console.warn("Chart.js is not loaded. Skipping score trend chart.");
-        return;
-    }
-
     // If there's not enough data to show a meaningful trend, display a message instead.
     if (trendData.labels.length < 2) {
         chartContainer.innerHTML = `
@@ -439,10 +492,7 @@ export function renderScoreTrendChart(trendData) {
         return;
     }
 
-    const isDarkMode = document.documentElement.classList.contains('dark');
-    const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
-    const textColor = isDarkMode ? '#e5e7eb' : '#1f2937';
-
+    ensureStatsChartsThemeObserver();
     new Chart(ctx, {
         type: 'line',
         data: {
@@ -497,6 +547,10 @@ export function renderScoreTrendChart(trendData) {
  * @param {object} distributionData - Data from calculateScoreDistribution.
  */
 export function renderScoreDistributionChart(distributionData) {
+    if (typeof Chart === 'undefined') {
+        console.warn("Chart.js is not loaded. Skipping score distribution chart.");
+        return;
+    }
     const chartContainer = document.getElementById('score-distribution-chart')?.closest('section');
     const ctx = document.getElementById('score-distribution-chart')?.getContext('2d');
 
@@ -505,11 +559,6 @@ export function renderScoreDistributionChart(distributionData) {
         if (existingChart) existingChart.destroy();
     }
     if (!ctx || !chartContainer) return;
-
-    if (typeof Chart === 'undefined') {
-        console.warn("Chart.js is not loaded. Skipping score distribution chart.");
-        return;
-    }
 
     const totalScores = distributionData.data.reduce((a, b) => a + b, 0);
     if (totalScores === 0) {
@@ -522,10 +571,7 @@ export function renderScoreDistributionChart(distributionData) {
         return;
     }
 
-    const isDarkMode = document.documentElement.classList.contains('dark');
-    const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
-    const textColor = isDarkMode ? '#e5e7eb' : '#1f2937';
-
+    ensureStatsChartsThemeObserver();
     new Chart(ctx, {
         type: 'bar',
         data: {
@@ -861,6 +907,7 @@ function renderOverallChart(summary) {
     }
     if (!ctx) return;
 
+    ensureStatsChartsThemeObserver();
     new Chart(ctx, {
         type: "doughnut",
         data: {
@@ -935,6 +982,7 @@ export function renderSubjectPerformanceChart(subjectData) {
         return tailwindBorderToHex(details.color || 'border-gray-500');
     });
 
+    ensureStatsChartsThemeObserver();
     new Chart(ctx, {
         type: 'bar',
         data: {

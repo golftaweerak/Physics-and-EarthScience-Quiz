@@ -3,6 +3,9 @@ import { db } from './firebase-config.js';
 import { collection, query, orderBy, limit, getDocs, where, getCountFromServer } from "firebase/firestore";
 import { XP_THRESHOLDS, TRACK_TITLES, PROFICIENCY_GROUPS, getLevelBorderClass, getAvatarFrameClass } from './gamification.js';
 import { openProfileModal } from './profile-modal.js';
+import { escapeHtml } from './utils.js';
+
+const SAFE_AVATAR_URL_RE = /^(?:\.\/|\/|assets\/|https:\/\/)[^"'<>`\s]+$/i;
 
 function getLevelInfoForLeaderboard(xp, type) {
     let track = 'overall';
@@ -101,7 +104,12 @@ export async function initializeLeaderboard() {
 
                 if (currentRank) {
                     const storageKey = `lb_last_rank_${type}_${currentUserId}`;
-                    const lastData = JSON.parse(localStorage.getItem(storageKey));
+                    let lastData = null;
+                    try {
+                        lastData = JSON.parse(localStorage.getItem(storageKey));
+                    } catch {
+                        lastData = null;
+                    }
 
                     if (lastData) {
                         // Calculate change: Old Rank - New Rank (e.g. 5 - 3 = +2 means Up 2)
@@ -198,14 +206,21 @@ export async function initializeLeaderboard() {
                     rankTitle = levelInfo.title;
                 }
 
-                const avatar = user.avatar || '🧑‍🎓';
+                const avatar = String(user.avatar || '🧑‍🎓');
                 const isImage = avatar.includes('/') || avatar.includes('.');
+                const isSafeAvatarUrl = SAFE_AVATAR_URL_RE.test(avatar);
                 const avatarContent = isImage
-                    ? `<img src="${avatar}" class="w-full h-full rounded-full object-cover">`
-                    : `<span class="text-3xl">${avatar}</span>`;
+                    ? (isSafeAvatarUrl
+                        ? `<img src="${escapeHtml(avatar)}" alt="Avatar" class="w-full h-full rounded-full object-cover">`
+                        : `<span class="text-3xl">🧑‍🎓</span>`)
+                    : `<span class="text-3xl">${escapeHtml(avatar)}</span>`;
 
                 const levelBorderClass = getLevelBorderClass(level);
                 const avatarFrameClass = getAvatarFrameClass(avatar, 'small');
+                const safeDisplayName = escapeHtml(user.displayName || 'ผู้เรียน');
+                const safeRankTitle = escapeHtml(rankTitle);
+                const safeSelectedTitle = user.selectedTitle ? escapeHtml(user.selectedTitle) : '';
+                const safeUserPayload = escapeHtml(JSON.stringify(user));
 
                 const avatarHtml = `
                     <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full p-0.5 shadow-md ${levelBorderClass}">
@@ -216,17 +231,17 @@ export async function initializeLeaderboard() {
                 `;
 
                 return `
-                    <div onclick="window.openProfileModal(this)" data-user='${JSON.stringify(user).replace(/'/g, "&#39;")}' class="cursor-pointer flex items-center gap-4 p-3 rounded-xl ${isMe ? 'bg-blue-50 border-2 border-blue-200 dark:bg-blue-900/50 dark:border-blue-700 shadow-lg scale-[1.01] z-10 relative' : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'} transition-all duration-200">
+                    <div onclick="window.openProfileModal(this)" data-user="${safeUserPayload}" class="cursor-pointer flex items-center gap-4 p-3 rounded-xl ${isMe ? 'bg-blue-50 border-2 border-blue-200 dark:bg-blue-900/50 dark:border-blue-700 shadow-lg scale-[1.01] z-10 relative' : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'} transition-all duration-200">
                         <div class="flex-shrink-0">${rankDisplay}</div>
                         <div class="flex-shrink-0">${avatarHtml}</div>
                         <div class="flex-grow min-w-0 flex flex-col justify-center">
                             <div class="font-bold text-lg text-gray-800 dark:text-gray-200 truncate">
-                                ${user.displayName || 'ผู้เรียน'} ${isMe ? '<span class="text-sm text-blue-600 dark:text-blue-400 ml-1">(คุณ)</span>' : ''}
+                                ${safeDisplayName} ${isMe ? '<span class="text-sm text-blue-600 dark:text-blue-400 ml-1">(คุณ)</span>' : ''}
                             </div>
                             <div class="text-sm text-gray-500 dark:text-gray-400 flex flex-wrap items-center gap-x-2">
                                 <span class="font-bold text-gray-600 dark:text-gray-300">(Lv.${level})</span>
-                                <span class="text-blue-600 dark:text-blue-400 font-medium whitespace-nowrap">${rankTitle}</span>
-                                ${user.selectedTitle ? `<span class="hidden sm:inline text-gray-400 dark:text-gray-600">•</span> <span class="truncate max-w-[150px] sm:max-w-none">《 ${user.selectedTitle} 》</span>` : ''}
+                                <span class="text-blue-600 dark:text-blue-400 font-medium whitespace-nowrap">${safeRankTitle}</span>
+                                ${safeSelectedTitle ? `<span class="hidden sm:inline text-gray-400 dark:text-gray-600">•</span> <span class="truncate max-w-[150px] sm:max-w-none">《 ${safeSelectedTitle} 》</span>` : ''}
                             </div>
                         </div>
                         <div class="flex-shrink-0 text-right">

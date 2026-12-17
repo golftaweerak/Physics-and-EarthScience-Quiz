@@ -3,11 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('theme');
+                if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
     <title>เกี่ยวกับผู้จัดทำ - แบบทดสอบฟิสิกส์และโลกดาราศาสตร์</title>
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;700&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./styles/input.css">
     <link rel="icon" href="./assets/icons/exam.png" type="image/png">
 </head>
@@ -56,9 +66,10 @@
                 </div>
             </section>
         </main>
-        <!-- Load shared footer -->
-        <div id="footer-placeholder" class="mt-12"></div>
     </div>
+
+    <!-- Load shared footer -->
+    <div id="footer-placeholder" class="mt-12"></div>
 
     <!-- Placeholder for all common modals -->
     <div id="modals-placeholder"></div>

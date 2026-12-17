@@ -2796,6 +2796,7 @@ async function renderRadarChart(game, allProgress = null, mode = 'overall') {
         const existingChart = Chart.getChart(ctx);
         if (existingChart) existingChart.destroy();
 
+        ensureProfileChartsThemeObserver();
         new Chart(ctx, {
             type: 'radar',
             data: {
@@ -3162,6 +3163,45 @@ function getOrCreateTooltip(chart) {
 /**
  * Returns a theme object for Chart.js based on the current mode (dark/light) and game theme.
  */
+let profileChartsThemeObserver = null;
+
+function ensureProfileChartsThemeObserver() {
+    if (profileChartsThemeObserver || typeof MutationObserver === 'undefined') return;
+    profileChartsThemeObserver = new MutationObserver(() => {
+        if (typeof Chart === 'undefined') return;
+        const { gridColor, textColor } = getChartJsTheme();
+
+        const radarEl = document.getElementById('skills-radar-chart');
+        const radarChart = radarEl ? Chart.getChart(radarEl) : null;
+        if (radarChart?.options?.scales?.r) {
+            const r = radarChart.options.scales.r;
+            if (r.angleLines) r.angleLines.color = gridColor;
+            if (r.grid) r.grid.color = gridColor;
+            if (r.pointLabels) r.pointLabels.color = textColor;
+            radarChart.update('none');
+        }
+
+        const historyEl = document.getElementById('proficiency-history-chart');
+        const historyChart = historyEl ? Chart.getChart(historyEl) : null;
+        if (historyChart?.options) {
+            const scales = historyChart.options.scales;
+            if (scales?.x) {
+                if (scales.x.grid) scales.x.grid.color = gridColor;
+                if (scales.x.ticks) scales.x.ticks.color = textColor;
+            }
+            if (scales?.y) {
+                if (scales.y.grid) scales.y.grid.color = gridColor;
+                if (scales.y.ticks) scales.y.ticks.color = textColor;
+            }
+            if (historyChart.options.plugins?.legend?.labels) {
+                historyChart.options.plugins.legend.labels.color = textColor;
+            }
+            historyChart.update('none');
+        }
+    });
+    profileChartsThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+}
+
 function getChartJsTheme(game) {
     const isDark = document.documentElement.classList.contains('dark');
     const gridColor = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
@@ -3571,6 +3611,7 @@ async function renderProficiencyHistoryChart(game, allProgress = null, range = '
         const existingChart = Chart.getChart(ctx);
         if (existingChart) existingChart.destroy();
 
+        ensureProfileChartsThemeObserver();
         new Chart(ctx, {
             type: 'line',
             data: { datasets },

@@ -14,6 +14,7 @@ import {
 import { initializeGenerator } from './generator.js';
 
 import { exportQuizToTxt } from './txt-exporter.js';
+import { escapeHtml } from './utils.js';
 
 
 const CONFIG = {
@@ -110,7 +111,7 @@ async function populateCategoryFilter() {
         categorySelector.disabled = false;
     } catch (error) {
         console.error("Failed to populate category filter:", error);
-        categorySelector.innerHTML = `<option value="">เกิดข้อผิดพลาด: ${error.message}</option>`;
+        categorySelector.innerHTML = `<option value="">เกิดข้อผิดพลาด: ${escapeHtml(error.message)}</option>`;
     }
 }
 
@@ -450,7 +451,7 @@ function renderQuizData() {
         if (filteredData.length === 0) {
             container.innerHTML = `<div class="bg-yellow-100 dark:bg-yellow-900/50 border-l-4 border-yellow-500 text-yellow-700 dark:text-yellow-300 p-4 rounded-r-lg" role="alert">
                                        <p class="font-bold">ไม่พบผลลัพธ์</p>
-                                       <p>ไม่พบคำถามที่ตรงกับคีย์เวิร์ด: <strong>"${searchInput.value}"</strong></p>
+                                       <p>ไม่พบคำถามที่ตรงกับคีย์เวิร์ด: <strong>"${escapeHtml(searchInput.value)}"</strong></p>
                                    </div>`;
             return;
         }
@@ -616,7 +617,7 @@ function renderQuizData() {
         const selectedQuizTitle = quizSelector.options[quizSelector.selectedIndex].text;
         container.innerHTML = `<div class="bg-yellow-100 dark:bg-yellow-900/50 border-l-4 border-yellow-500 text-yellow-700 dark:text-yellow-300 p-4 rounded-r-lg" role="alert">
                                    <p class="font-bold">ไม่พบข้อมูลคำถาม</p>
-                                   <p>ไม่พบคำถามสำหรับชุดข้อสอบ: <strong>"${selectedQuizTitle}"</strong>. อาจเป็นเพราะข้อมูลยังไม่ถูกเพิ่มหรือมีข้อผิดพลาดในการจับคู่ชื่อชุดข้อสอบ</p>
+                                   <p>ไม่พบคำถามสำหรับชุดข้อสอบ: <strong>"${escapeHtml(selectedQuizTitle)}"</strong>. อาจเป็นเพราะข้อมูลยังไม่ถูกเพิ่มหรือมีข้อผิดพลาดในการจับคู่ชื่อชุดข้อสอบ</p>
                                </div>`;
     }
 }
@@ -709,7 +710,7 @@ svg" fill="none" viewBox="0 0 24 24">
         container.innerHTML = `<div class="bg-red-100 dark:bg-red-900/50 border-l-4 border-red-500 text-red-800 dark:text-red-200 p-4 rounded-r-lg" role="alert">
                                    <p class="font-bold">เกิดข้อผิดพลาดในการโหลดข้อมูล</p>
                                    <p>ไม่สามารถทำการค้นหาจากข้อสอบทั้งหมดได้ในขณะนี้</p>
-                                   <p class="mt-2 text-xs text-gray-600 bg-gray-100 p-2 rounded border"><strong>Developer Info:</strong> ${error.message}</p>
+                                   <p class="mt-2 text-xs text-gray-600 bg-gray-100 p-2 rounded border"><strong>Developer Info:</strong> ${escapeHtml(error.message)}</p>
                                </div>`;
     }
 }
@@ -1081,7 +1082,7 @@ svg" fill="none" viewBox="0 0 24 24">
             console.error(`Failed to load or render quiz ${scriptName}:`, error);
             container.innerHTML = `<div class="bg-red-100 dark:bg-red-900/50 border-l-4 border-red-500 text-red-700 dark:text-red-300 p-4" role="alert">
                                        <p class="font-bold">เกิดข้อผิดพลาด</p>
-                                       <p>ไม่สามารถโหลดข้อมูลสำหรับชุดข้อสอบ <strong>${scriptName}</strong> ได้. (${error.message})</p>
+                                       <p>ไม่สามารถโหลดข้อมูลสำหรับชุดข้อสอบ <strong>${escapeHtml(scriptName)}</strong> ได้. (${escapeHtml(error.message)})</p>
                                    </div>`;
         }
     }
@@ -1239,7 +1240,7 @@ svg" fill="none" viewBox="0 0 24 24">
             } catch (error) {
                 console.error("JSON Parse Error:", error);
                 if (dataInspectorFeedback) {
-                    dataInspectorFeedback.innerHTML = `<span class="text-red-500">ข้อผิดพลาด: รูปแบบ JSON ไม่ถูกต้อง. (${error.message})</span>`;
+                    dataInspectorFeedback.innerHTML = `<span class="text-red-500">ข้อผิดพลาด: รูปแบบ JSON ไม่ถูกต้อง. (${escapeHtml(error.message)})</span>`;
                 }
             }
         });

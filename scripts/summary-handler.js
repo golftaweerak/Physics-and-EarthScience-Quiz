@@ -21,6 +21,32 @@ let roomSortConfig = {
 let selectedRoomForDetails = null;
 let currentStudentScores = [];
 let displayMode = 'overall'; // 'overall', 'midterm', or 'final'
+let summaryGradeChartInstance = null;
+let summaryChartThemeObserver = null;
+
+/**
+ * Keeps the grade distribution Chart.js instance synced with live dark/light theme changes.
+ */
+function ensureSummaryChartThemeObserver() {
+    if (summaryChartThemeObserver || typeof MutationObserver === 'undefined') return;
+    summaryChartThemeObserver = new MutationObserver(() => {
+        if (!summaryGradeChartInstance || !summaryGradeChartInstance.canvas?.isConnected) return;
+        const isDarkMode = document.documentElement.classList.contains('dark');
+        const gridColor = isDarkMode ? 'rgba(173, 173, 173, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+        const textColor = isDarkMode ? '#e5e7eb' : '#1f2937';
+        const scales = summaryGradeChartInstance.options?.scales;
+        if (scales?.y) {
+            if (scales.y.title) scales.y.title.color = textColor;
+            if (scales.y.ticks) scales.y.ticks.color = textColor;
+            if (scales.y.grid) scales.y.grid.color = gridColor;
+        }
+        if (scales?.x?.ticks) {
+            scales.x.ticks.color = textColor;
+        }
+        summaryGradeChartInstance.update('none');
+    });
+    summaryChartThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+}
 
 // Centralized theme for grades to ensure consistency between chart and chips
 const GRADE_THEME = {
@@ -405,11 +431,16 @@ function createGradeDistributionChart(gradeDistribution) {
     const textColor = isDarkMode ? '#e5e7eb' : '#1f2937'; // gray-200 for dark, gray-800 for light
 
     // Destroy previous chart instance if it exists to prevent conflicts
+    if (summaryGradeChartInstance) {
+        summaryGradeChartInstance.destroy();
+        summaryGradeChartInstance = null;
+    }
     if (Chart.getChart(ctx)) {
         Chart.getChart(ctx).destroy();
     }
 
-    new Chart(ctx, {
+    ensureSummaryChartThemeObserver();
+    summaryGradeChartInstance = new Chart(ctx, {
         type: 'bar',
         data: {
             labels: labels,
