@@ -4,10 +4,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('theme');
+        if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <title>กำลังโหลดแบบทดสอบ...</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;700&family=Sarabun:wght@400;700&display=swap"
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css"
     integrity="sha384-n8MVd4RsNIU0tAv4ct0nTaAbDJwPJzDEaqSD1odI+WdtXRGWt2kTvGFasHpSy3SV" crossorigin="anonymous">
@@ -20,9 +30,7 @@
   <!-- Shared Styles -->
 
   <!-- Unified Styles via input.css (Vite processed) -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js" crossorigin="anonymous"
-    referrerpolicy="no-referrer"></script>
-  <!-- Chart.js and MathLive + Scientific Calculator are loaded on demand -->
+  <!-- Confetti, Chart.js, and MathLive + Scientific Calculator are loaded on demand -->
   <link rel="icon" href="../assets/icons/exam.png" type="image/png">
 
   <style>
@@ -96,7 +104,7 @@
       box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
     }
   </style>
-  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/quiz-D1IzX_tH.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/quiz-Yubvta0D.js"></script>
   <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/modulepreload-polyfill-B5Qt9EMX.js">
   <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/preload-helper-DP0d4xQl.js">
   <link rel="stylesheet" crossorigin href="/Physics-and-EarthScience-Quiz/assets/input-O3WVSMnC.css">
@@ -337,8 +345,8 @@
         </button>
       </div>
     </main>
-    <div id="footer-placeholder" class="mt-12"></div>
   </div>
+  <div id="footer-placeholder" class="mt-12"></div>
 
   <!-- Placeholder for all common modals -->
   <div id="modals-placeholder"></div>
