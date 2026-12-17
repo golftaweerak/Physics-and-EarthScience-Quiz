@@ -14,6 +14,18 @@ let elements = {};
 let resumeModalHandler;
 // handler: For power-up buy modal
 let powerupBuyModalHandler;
+let resultCategoryChartInstance = null;
+let resultChartThemeObserver = null;
+const screenHideTimers = new WeakMap();
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 // config: Stores all static configuration and constants
 const config = {
   soundOnIcon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /></svg>`,
@@ -504,18 +516,32 @@ function switchScreen(toScreen) {
   const transitionDuration = 300; // ms, should match CSS animation duration
   const fromScreen = state.activeScreen;
 
-  if (fromScreen && fromScreen !== toScreen) {
-    fromScreen.classList.add("anim-fade-out");
-    setTimeout(() => {
-      fromScreen.classList.add("hidden");
-      fromScreen.classList.remove("anim-fade-out");
-    }, transitionDuration);
-  }
-
   if (toScreen) {
-    toScreen.classList.remove("hidden");
+    const pendingToTimer = screenHideTimers.get(toScreen);
+    if (pendingToTimer) {
+      clearTimeout(pendingToTimer);
+      screenHideTimers.delete(toScreen);
+    }
+    toScreen.classList.remove("anim-fade-out", "hidden");
     toScreen.classList.add("anim-fade-in");
     state.activeScreen = toScreen;
+  }
+
+  if (fromScreen && fromScreen !== toScreen) {
+    const pendingFromTimer = screenHideTimers.get(fromScreen);
+    if (pendingFromTimer) {
+      clearTimeout(pendingFromTimer);
+    }
+    fromScreen.classList.remove("anim-fade-in");
+    fromScreen.classList.add("anim-fade-out");
+    const hideTimer = setTimeout(() => {
+      screenHideTimers.delete(fromScreen);
+      if (state.activeScreen !== fromScreen) {
+        fromScreen.classList.add("hidden");
+      }
+      fromScreen.classList.remove("anim-fade-out");
+    }, transitionDuration);
+    screenHideTimers.set(fromScreen, hideTimer);
   }
 }
 
@@ -859,6 +885,7 @@ function showQuestion() {
   state.usedCut1 = false; // Reset Cut 1 flag
   state.usedRangeHint = false;
   state.usedTolerance = false;
+  state.hintUsed = false;
   renderPowerUps(); // Update UI
 
   const currentQuestion = state.shuffledQuestions[state.currentQuestionIndex];
@@ -906,7 +933,18 @@ function showQuestion() {
         </div>
       `;
     elements.options.innerHTML = inputHtml;
-    if (!previousAnswer) {
+    const answerInput = document.getElementById('fill-in-answer');
+    if (previousAnswer && answerInput) {
+      const prevVal = previousAnswer.selectedAnswer;
+      answerInput.value = (prevVal === 'ไม่ได้ตอบ (หมดเวลา)' || prevVal === 'ไม่ได้ตอบ') ? '' : (prevVal ?? '');
+      answerInput.disabled = true;
+      answerInput.classList.remove('border-gray-300', 'dark:border-gray-600');
+      if (previousAnswer.isCorrect) {
+        answerInput.classList.add('bg-green-100', 'dark:bg-green-900/30', 'border-green-500', 'dark:border-green-600', 'text-green-800', 'dark:text-green-300');
+      } else {
+        answerInput.classList.add('bg-red-100', 'dark:bg-red-900/30', 'border-red-500', 'dark:border-red-600', 'text-red-800', 'dark:text-red-400');
+      }
+    } else if (!previousAnswer) {
       updateNextButtonAppearance('submit');
       elements.nextBtn.classList.remove('hidden');
     }
@@ -920,7 +958,18 @@ function showQuestion() {
         </div>
       `;
     elements.options.innerHTML = inputHtml;
-    if (!previousAnswer) {
+    const answerInput = document.getElementById('fill-in-number-answer');
+    if (previousAnswer && answerInput) {
+      const prevVal = previousAnswer.selectedAnswer;
+      answerInput.value = (prevVal === 'ไม่ได้ตอบ (หมดเวลา)' || prevVal === 'ไม่ได้ตอบ') ? '' : (prevVal ?? '');
+      answerInput.disabled = true;
+      answerInput.classList.remove('border-gray-300', 'dark:border-gray-600');
+      if (previousAnswer.isCorrect) {
+        answerInput.classList.add('bg-green-100', 'dark:bg-green-900/30', 'border-green-500', 'dark:border-green-600', 'text-green-800', 'dark:text-green-300');
+      } else {
+        answerInput.classList.add('bg-red-100', 'dark:bg-red-900/30', 'border-red-500', 'dark:border-red-600', 'text-red-800', 'dark:text-red-400');
+      }
+    } else if (!previousAnswer) {
       updateNextButtonAppearance('submit');
       elements.nextBtn.classList.remove('hidden');
     }
@@ -1071,6 +1120,7 @@ function undoLastAnswer() {
   // --- NEW: Restore life in Survival Mode ---
   if (state.mode === 'survival' && !state.isEliminated) {
     state.lives = Math.min(state.initialLives || 1, state.lives + 1);
+    updateHearts();
     showToast('แก้ตัวใหม่!', `ได้รับชีวิตคืน! (เหลือ ${state.lives} ❤️)`, '💖', 'success');
   }
 
@@ -1080,13 +1130,28 @@ function undoLastAnswer() {
   elements.feedback.classList.add("hidden");
   elements.nextBtn.classList.add("hidden");
 
-  // Re-enable buttons and remove classes
+  const resultStateClasses = [
+    "correct", "incorrect",
+    "bg-green-100", "dark:bg-green-900/30", "border-green-500", "dark:border-green-600", "text-green-800", "dark:text-green-300",
+    "bg-red-100", "dark:bg-red-900/30", "border-red-500", "dark:border-red-600", "text-red-800", "dark:text-red-400",
+    "opacity-60", "anim-correct-pop", "anim-shake", "cursor-default"
+  ];
+
+  // Re-enable buttons and remove result state classes
   Array.from(elements.options.children).forEach((child) => {
     const button = child.tagName === 'BUTTON' ? child : child.querySelector('input');
     const wrapper = child.tagName === 'BUTTON' ? child : child;
 
-    if (button) button.disabled = false;
-    wrapper.classList.remove("correct", "incorrect");
+    if (button) {
+      button.disabled = false;
+      if (button.type === 'checkbox') button.checked = false;
+    }
+    wrapper.classList.remove(...resultStateClasses);
+    if (wrapper.classList.contains('option-checkbox-wrapper')) {
+      wrapper.classList.add('cursor-pointer', 'hover:border-blue-500', 'dark:hover:border-blue-400');
+    } else if (wrapper.tagName === 'BUTTON') {
+      wrapper.classList.add('hover:bg-white', 'dark:hover:bg-gray-700/60', 'hover:border-blue-500', 'dark:hover:border-blue-400', 'hover:shadow-lg');
+    }
     // Keep 50/50 or Cut1 effects if they were used
     if (wrapper.style.opacity !== '0.3') {
       wrapper.style.pointerEvents = "auto";
@@ -1098,8 +1163,20 @@ function undoLastAnswer() {
   if (textInput) {
     textInput.disabled = false;
     textInput.value = '';
-    textInput.classList.remove("correct", "incorrect");
+    textInput.classList.remove(...resultStateClasses);
+    textInput.classList.add('border-gray-300', 'dark:border-gray-600');
     textInput.focus();
+  }
+
+  const currentQuestion = state.shuffledQuestions[state.currentQuestionIndex];
+  if (currentQuestion && ['multiple-select', 'fill-in', 'fill-in-number'].includes(currentQuestion.type)) {
+    updateNextButtonAppearance('submit');
+    elements.nextBtn.classList.remove('hidden');
+  }
+
+  const unansweredCount = state.shuffledQuestions.length - state.userAnswers.filter(a => a).length;
+  if (elements.skipBtn && unansweredCount > 1) {
+    elements.skipBtn.classList.remove('hidden');
   }
 
   // If per-question timer, maybe restart it? 
@@ -1184,7 +1261,8 @@ function evaluateMultipleAnswer() {
     explanation: currentQuestion.explanation || "",
     subCategory: currentQuestion.subCategory || 'ไม่มีหมวดหมู่',
     sourceQuizTitle: currentQuestion.sourceQuizTitle,
-    sourceQuizCategory: currentQuestion.sourceQuizCategory
+    sourceQuizCategory: currentQuestion.sourceQuizCategory,
+    hintUsed: state.hintUsed || false
   };
 
   if (isCorrect) {
@@ -1245,22 +1323,29 @@ function evaluateMultipleAnswer() {
  * Evaluates the answer for a fill-in-the-blank question.
  */
 function evaluateFillInAnswer() {
+  const answerInput = document.getElementById('fill-in-answer');
+  if (!answerInput) return;
+
+  const rawAnswerText = answerInput.value.trim();
+  if (!rawAnswerText) {
+    showToast('กรุณากรอกคำตอบ', 'พิมพ์คำตอบก่อนกดส่งคำตอบ', '⚠️', 'warning');
+    answerInput.focus();
+    return;
+  }
+
   if (elements.skipBtn) elements.skipBtn.classList.add("hidden");
   if (state.timerMode === "perQuestion") {
     stopTimer();
   }
 
-  const answerInput = document.getElementById('fill-in-answer');
-  if (!answerInput) return;
-
-  const userAnswer = answerInput.value.trim().toLowerCase();
+  const userAnswer = rawAnswerText.toLowerCase();
   answerInput.disabled = true; // Disable input after submission
 
   const currentQuestion = state.shuffledQuestions[state.currentQuestionIndex];
   // Ensure answer is treated as array even if string provided
   const rawAnswer = currentQuestion.answer;
   const answerArray = Array.isArray(rawAnswer) ? rawAnswer : [rawAnswer];
-  const correctAnswers = answerArray.map(ans => (ans || "").toString().trim().toLowerCase());
+  const correctAnswers = answerArray.map(ans => (ans ?? "").toString().trim().toLowerCase());
 
   const isCorrect = correctAnswers.includes(userAnswer);
 
@@ -1273,7 +1358,8 @@ function evaluateFillInAnswer() {
     explanation: currentQuestion.explanation || "",
     subCategory: currentQuestion.subCategory || 'ไม่มีหมวดหมู่',
     sourceQuizTitle: currentQuestion.sourceQuizTitle,
-    sourceQuizCategory: currentQuestion.sourceQuizCategory
+    sourceQuizCategory: currentQuestion.sourceQuizCategory,
+    hintUsed: state.hintUsed || false
   };
 
   if (isCorrect) {
@@ -1324,15 +1410,22 @@ function evaluateFillInAnswer() {
  * Evaluates the answer for a fill-in-the-blank question with a numerical answer.
  */
 function evaluateFillInNumberAnswer() {
+  const answerInput = document.getElementById('fill-in-number-answer');
+  if (!answerInput) return;
+
+  const rawValue = answerInput.value.trim();
+  const userAnswer = Number(rawValue);
+  if (rawValue === '' || Number.isNaN(userAnswer)) {
+    showToast('กรุณากรอกตัวเลข', 'ระบุคำตอบเป็นตัวเลขก่อนกดส่งคำตอบ', '⚠️', 'warning');
+    answerInput.focus();
+    return;
+  }
+
   if (elements.skipBtn) elements.skipBtn.classList.add("hidden");
   if (state.timerMode === "perQuestion") {
     stopTimer();
   }
 
-  const answerInput = document.getElementById('fill-in-number-answer');
-  if (!answerInput) return;
-
-  const userAnswer = parseFloat(answerInput.value);
   answerInput.disabled = true;
 
   const currentQuestion = state.shuffledQuestions[state.currentQuestionIndex];
@@ -1345,10 +1438,7 @@ function evaluateFillInNumberAnswer() {
     tolerance = Math.max(tolerance, boostedTolerance);
   }
 
-  let isCorrect = false;
-  if (!isNaN(userAnswer)) {
-    isCorrect = Math.abs(userAnswer - correctAnswer) <= tolerance;
-  }
+  const isCorrect = Math.abs(userAnswer - correctAnswer) <= tolerance;
 
   const formattedCorrectAnswer = `${correctAnswer} ${currentQuestion.unit || ''}`.trim();
 
@@ -1435,7 +1525,7 @@ function selectAnswer(e) {
   // Safely get and trim the correct answer to prevent errors if it's not a string (e.g., null, undefined, number)
   const correctAnswerValue =
     state.shuffledQuestions[state.currentQuestionIndex]?.answer;
-  const correctAnswer = (correctAnswerValue || "").toString().trim();
+  const correctAnswer = (correctAnswerValue ?? "").toString().trim();
   const correct = selectedValue === correctAnswer;
 
   // Store the user's answer. This is the only time an answer is recorded for a question.
@@ -1539,7 +1629,7 @@ function selectAnswer(e) {
     const wasSelected = button === selectedBtn;
 
     // Remove hover effects since it's disabled
-    button.classList.remove('hover:bg-gray-100', 'dark:hover:bg-gray-700', 'hover:border-blue-500', 'dark:hover:border-blue-500');
+    button.classList.remove('hover:bg-white', 'dark:hover:bg-gray-700/60', 'hover:border-blue-500', 'dark:hover:border-blue-400', 'hover:shadow-lg', 'hover:bg-gray-100', 'dark:hover:bg-gray-700', 'dark:hover:border-blue-500');
 
     if (isCorrectAnswer) {
       // Always highlight the correct answer in green
@@ -1582,6 +1672,7 @@ function showNextQuestion() {
   // This function is now only called when we are certain there IS a next question.
   state.currentQuestionIndex++;
   showQuestion();
+  saveQuizState();
 }
 
 /**
@@ -1662,8 +1753,10 @@ function showResults(isViewOnly = false) {
   // ROBUST SCORING: Calculate correct answers directly from the answers array
   // to ensure consistency with the chapter performance breakdown.
   const totalQuestions = state.shuffledQuestions.length;
+  const answeredCount = state.userAnswers.filter(ans => ans !== null).length;
   const correctAnswers = state.userAnswers.filter(ans => ans && ans.isCorrect).length;
-  const incorrectAnswersCount = totalQuestions - correctAnswers;
+  const effectiveTotalForStats = (state.isRemedial && correctAnswers >= 3 && answeredCount > 0) ? answeredCount : totalQuestions;
+  const incorrectAnswersCount = Math.max(0, effectiveTotalForStats - correctAnswers);
   const percentage = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
 
   // Sync state.score just in case it's used elsewhere
@@ -1693,7 +1786,7 @@ function showResults(isViewOnly = false) {
     .toString()
     .padStart(2, "0")}`;
 
-  const averageTimePerQuestion = totalQuestions > 0 ? (timeTakenInSeconds / totalQuestions).toFixed(1) : 0;
+  const averageTimePerQuestion = effectiveTotalForStats > 0 ? (timeTakenInSeconds / effectiveTotalForStats).toFixed(1) : 0;
   const formattedAverageTime = `${averageTimePerQuestion} วิ/ข้อ`;
 
   // Calculate score by subcategory
@@ -1780,6 +1873,9 @@ function showResults(isViewOnly = false) {
   let newAchievements = [];
   let physicsXP = 0;
   let earthXP = 0;
+  let hintPenaltyTotal = 0;
+  let physicsHintPenalty = 0;
+  let earthHintPenalty = 0;
   const topicXPs = {}; // NEW: Initialize topicXPs explicitly
 
   // Only process Gamification if NOT in view-only mode
@@ -1802,6 +1898,9 @@ function showResults(isViewOnly = false) {
           else correctTheory++;
 
           xpEarned += points;
+          if (ans.hintUsed) {
+            hintPenaltyTotal += 10;
+          }
 
           // Calculate Topic XP
           let subCatStr = '';
@@ -1873,17 +1972,19 @@ function showResults(isViewOnly = false) {
 
           if (isPhysics) {
             physicsXP += points;
+            if (ans.hintUsed) physicsHintPenalty += 10;
           }
           if (isEarth) {
             earthXP += points;
+            if (ans.hintUsed) earthHintPenalty += 10;
           }
         }
       });
 
-      // Apply XP Multiplier
-      xpEarned *= state.xpMultiplier;
-      physicsXP *= state.xpMultiplier;
-      earthXP *= state.xpMultiplier;
+      // Apply XP Multiplier & real Hint penalty (-10 XP per hinted correct question)
+      xpEarned = Math.max(0, Math.round((xpEarned * state.xpMultiplier) - hintPenaltyTotal));
+      physicsXP = Math.max(0, Math.round((physicsXP * state.xpMultiplier) - physicsHintPenalty));
+      earthXP = Math.max(0, Math.round((earthXP * state.xpMultiplier) - earthHintPenalty));
 
       // --- NEW: Prepare quest stats object ---
       const firstAnswer = state.userAnswers.find(a => a);
@@ -2055,12 +2156,47 @@ function showResults(isViewOnly = false) {
  * Triggers a celebratory confetti effect for 3 seconds.
  * This creates a festive explosion of confetti from both sides of the screen.
  */
-function triggerConfetti() {
-  // Ensure the confetti library is loaded and available
-  if (typeof confetti !== 'function') {
-    console.error("Confetti library is not loaded.");
-    return;
+let confettiLoadPromise = null;
+
+function ensureConfettiLoaded() {
+  if (typeof window !== 'undefined' && typeof window.confetti === 'function') {
+    return Promise.resolve(window.confetti);
   }
+  if (typeof confetti === 'function') {
+    return Promise.resolve(confetti);
+  }
+  if (!confettiLoadPromise) {
+    confettiLoadPromise = new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-confetti-loader="true"]');
+      if (existing) {
+        existing.addEventListener('load', () => resolve(window.confetti), { once: true });
+        existing.addEventListener('error', reject, { once: true });
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js';
+      script.crossOrigin = 'anonymous';
+      script.referrerPolicy = 'no-referrer';
+      script.dataset.confettiLoader = 'true';
+      script.onload = () => resolve(window.confetti);
+      script.onerror = (err) => reject(err);
+      document.head.appendChild(script);
+    });
+  }
+  return confettiLoadPromise;
+}
+
+async function triggerConfetti() {
+  let confettiFn = typeof confetti === 'function' ? confetti : (typeof window !== 'undefined' ? window.confetti : null);
+  if (typeof confettiFn !== 'function') {
+    try {
+      confettiFn = await ensureConfettiLoaded();
+    } catch (e) {
+      console.warn("Confetti library failed to load.", e);
+      return;
+    }
+  }
+  if (typeof confettiFn !== 'function') return;
 
   const duration = 3 * 1000; // 3 seconds
   const animationEnd = Date.now() + duration;
@@ -2079,8 +2215,8 @@ function triggerConfetti() {
 
     const particleCount = 50 * (timeLeft / duration);
     // shoot from the left and right
-    confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
-    confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+    confettiFn(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+    confettiFn(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
   }, 250);
 }
 
@@ -2107,6 +2243,14 @@ function getResultInfo(percentage) {
  * This prevents element duplication when restarting a quiz.
  */
 function cleanupResultsScreen() {
+  if (resultChartThemeObserver) {
+    resultChartThemeObserver.disconnect();
+    resultChartThemeObserver = null;
+  }
+  if (resultCategoryChartInstance) {
+    resultCategoryChartInstance.destroy();
+    resultCategoryChartInstance = null;
+  }
   // Remove any previously generated layouts to prevent duplication.
   document.getElementById("modern-results-layout")?.remove();
 }
@@ -2204,8 +2348,26 @@ async function renderResultCategoryChart(categoryStats) {
     return;
   }
 
+  if (resultChartThemeObserver) {
+    resultChartThemeObserver.disconnect();
+    resultChartThemeObserver = null;
+  }
+  if (resultCategoryChartInstance) {
+    resultCategoryChartInstance.destroy();
+    resultCategoryChartInstance = null;
+  }
+
+  const getChartThemeColors = () => {
+    const isDark = document.documentElement.classList.contains('dark');
+    return {
+      text: isDark ? '#d1d5db' : '#374151',
+      grid: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.1)'
+    };
+  };
+
   try {
     const ctx = chartCanvas.getContext('2d');
+    const themeColors = getChartThemeColors();
 
     const chartData = [];
     Object.entries(categoryStats).forEach(([mainName, mainData]) => {
@@ -2219,7 +2381,7 @@ async function renderResultCategoryChart(categoryStats) {
     const labels = sortedData.map(d => wrapLabel(d.label, 35));
     const scores = sortedData.map(d => d.total > 0 ? (d.correct / d.total) * 100 : 0);
 
-    new Chart(ctx, {
+    resultCategoryChartInstance = new Chart(ctx, {
       type: 'bar',
       data: {
         labels: labels,
@@ -2240,14 +2402,20 @@ async function renderResultCategoryChart(categoryStats) {
           x: {
             beginAtZero: true,
             max: 100,
+            grid: {
+              color: themeColors.grid
+            },
             ticks: {
-              color: document.documentElement.classList.contains('dark') ? '#d1d5db' : '#374151',
+              color: themeColors.text,
               callback: value => value + '%'
             }
           },
           y: {
+            grid: {
+              color: themeColors.grid
+            },
             ticks: {
-              color: document.documentElement.classList.contains('dark') ? '#d1d5db' : '#374151',
+              color: themeColors.text,
               font: { family: "'Kanit', sans-serif", size: 11 },
               autoSkip: false,
               maxRotation: 0,
@@ -2268,6 +2436,23 @@ async function renderResultCategoryChart(categoryStats) {
         }
       }
     });
+
+    if (typeof MutationObserver !== 'undefined') {
+      resultChartThemeObserver = new MutationObserver(() => {
+        if (!resultCategoryChartInstance || !document.body.contains(chartCanvas)) return;
+        const nextColors = getChartThemeColors();
+        const { x, y } = resultCategoryChartInstance.options.scales;
+        if (x?.ticks) x.ticks.color = nextColors.text;
+        if (x?.grid) x.grid.color = nextColors.grid;
+        if (y?.ticks) y.ticks.color = nextColors.text;
+        if (y?.grid) y.grid.color = nextColors.grid;
+        resultCategoryChartInstance.update('none');
+      });
+      resultChartThemeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class']
+      });
+    }
   } catch (error) {
     console.error("Error rendering chart:", error);
   }
@@ -2290,7 +2475,7 @@ function buildResultsLayout(resultInfo, stats) {
   messageContainer.innerHTML = `
         <div class="w-16 h-16 mx-auto mb-3 ${resultInfo.colorClass}">${resultInfo.icon}</div>
         <h2 class="text-3xl font-bold text-gray-800 dark:text-gray-100">${resultInfo.title}</h2>
-        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">จากชุดข้อสอบ: <span class="font-semibold">${state.quizTitle}</span></p>
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">จากชุดข้อสอบ: <span class="font-semibold">${escapeHtml(state.quizTitle)}</span></p>
         <p class="mt-2 text-lg text-gray-600 dark:text-gray-300">${resultInfo.message}</p>
     `;
 
@@ -2649,31 +2834,19 @@ function showReview() {
 
     const subtitle = document.createElement('p');
     subtitle.className = 'quiz-subtitle text-md text-gray-600 dark:text-gray-400 mt-1 dynamic-review-element font-kanit';
-    subtitle.innerHTML = `จากชุดข้อสอบ: <span class="font-semibold text-gray-700 dark:text-gray-300">${state.quizTitle}</span>`;
+    subtitle.innerHTML = `จากชุดข้อสอบ: <span class="font-semibold text-gray-700 dark:text-gray-300">${escapeHtml(state.quizTitle)}</span>`;
     reviewScreenHeader.after(subtitle);
 
     // --- Filter UI ---
-    // Build category filter based on the incorrect answers to start with relevant filters
-    const subCategories = [...new Set(incorrectAnswers.map(a => getCategoryNames(a.subCategory).main))];
-    if (subCategories.length > 1) {
-      // Create category dropdown
-      const filterContainer = document.createElement('div');
-      filterContainer.className = 'mt-4 dynamic-review-element';
-
-      let optionsHTML = '<option value="all">ทุกหมวดหมู่</option>';
-      subCategories.sort().forEach(cat => {
-        optionsHTML += `<option value="${cat}">${cat}</option>`;
-      });
-
-      filterContainer.innerHTML = `
+    const filterContainer = document.createElement('div');
+    filterContainer.className = 'mt-4 dynamic-review-element hidden';
+    filterContainer.innerHTML = `
                 <label for="review-filter" class="block text-sm font-medium text-gray-700 dark:text-gray-300">กรองตามหมวดหมู่:</label>
                 <select id="review-filter" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md">
-                    ${optionsHTML}
+                    <option value="all">ทุกหมวดหมู่</option>
                 </select>
             `;
-      subtitle.after(filterContainer);
-
-    }
+    subtitle.after(filterContainer);
 
     // --- "Show All" Toggle ---
     const toggleContainer = document.createElement('div');
@@ -2682,8 +2855,7 @@ function showReview() {
             <input type="checkbox" id="show-all-toggle" class="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500">
             <label for="show-all-toggle" class="ml-2 block text-sm text-gray-900 dark:text-gray-300">แสดงข้อสอบทั้งหมด (รวมข้อที่ตอบถูก)</label>
         `;
-    const lastDynamicElement = headerContainer.querySelector('.dynamic-review-element:last-of-type') || subtitle;
-    lastDynamicElement.after(toggleContainer);
+    filterContainer.after(toggleContainer);
 
     const countDisplay = document.createElement('p');
     countDisplay.id = 'review-count-display';
@@ -2694,11 +2866,32 @@ function showReview() {
     const filterSelect = document.getElementById('review-filter');
     const showAllToggle = document.getElementById('show-all-toggle');
 
+    const populateCategoryFilter = (sourceData) => {
+      if (!filterSelect) return;
+      const previousValue = filterSelect.value || 'all';
+      const subCategories = [...new Set(sourceData.map(a => getCategoryNames(a.subCategory).main))];
+      if (subCategories.length > 1) {
+        let optionsHTML = '<option value="all">ทุกหมวดหมู่</option>';
+        subCategories.sort().forEach(cat => {
+          const safeCat = escapeHtml(cat);
+          optionsHTML += `<option value="${safeCat}">${safeCat}</option>`;
+        });
+        filterSelect.innerHTML = optionsHTML;
+        filterSelect.value = subCategories.includes(previousValue) ? previousValue : 'all';
+        filterContainer.classList.remove('hidden');
+      } else {
+        filterSelect.innerHTML = '<option value="all">ทุกหมวดหมู่</option>';
+        filterSelect.value = 'all';
+        filterContainer.classList.add('hidden');
+      }
+    };
+
     const updateReviewDisplay = () => {
-      const category = filterSelect ? filterSelect.value : 'all';
-      const showAll = showAllToggle.checked;
+      const showAll = Boolean(showAllToggle?.checked);
       const sourceData = showAll ? allUserAnswers : incorrectAnswers;
-      renderReviewItems(sourceData, category, incorrectAnswers.length);
+      populateCategoryFilter(sourceData);
+      const category = filterSelect ? filterSelect.value : 'all';
+      renderReviewItems(sourceData, category, incorrectAnswers.length, showAll);
     };
 
     if (filterSelect) filterSelect.addEventListener('change', updateReviewDisplay);
@@ -2707,8 +2900,6 @@ function showReview() {
     // Initial render
     updateReviewDisplay();
   }
-
-  renderMath(elements.reviewContainer); // Render math only in the review container
 }
 
 /**
@@ -2716,7 +2907,7 @@ function showReview() {
  * @param {Array} sourceAnswers - The array of answers to display (can be all or just incorrect).
  * @param {string} filterCategory - The category to filter by, or 'all' to show all.
  */
-function renderReviewItems(sourceAnswers, filterCategory, totalIncorrect) {
+function renderReviewItems(sourceAnswers, filterCategory, totalIncorrect, isShowAll = false) {
   elements.reviewContainer.innerHTML = ""; // Clear previous items
 
   const filteredAnswers = sourceAnswers.filter(answer => {
@@ -2726,13 +2917,17 @@ function renderReviewItems(sourceAnswers, filterCategory, totalIncorrect) {
 
   const countDisplay = document.getElementById('review-count-display');
   if (countDisplay) {
-    countDisplay.textContent = `แสดง ${filteredAnswers.length} ข้อ (จากทั้งหมด ${totalIncorrect} ข้อที่ตอบผิด)`;
+    countDisplay.textContent = isShowAll
+      ? `แสดง ${filteredAnswers.length} ข้อ (จากทั้งหมด ${sourceAnswers.length} ข้อ)`
+      : `แสดง ${filteredAnswers.length} ข้อ (จากทั้งหมด ${totalIncorrect} ข้อที่ตอบผิด)`;
   }
 
   if (filteredAnswers.length === 0) {
     elements.reviewContainer.innerHTML = `<p class="text-center text-gray-500 dark:text-gray-400 py-4">ไม่พบข้อที่ตรงตามเงื่อนไขในหมวดหมู่นี้</p>`;
     return;
   }
+
+  const formatReviewAnswer = (value) => Array.isArray(value) ? value.join(', ') : (value ?? '');
 
   filteredAnswers.forEach((answer, index) => {
     const reviewItem = document.createElement("div");
@@ -2752,9 +2947,9 @@ function renderReviewItems(sourceAnswers, filterCategory, totalIncorrect) {
     const tags = [];
     if (mainCategory && mainCategory !== 'ไม่มีหมวดหมู่') {
       if (specificName) {
-        tags.push(`${mainCategory} &gt; ${specificName}`);
+        tags.push(`${escapeHtml(mainCategory)} &gt; ${escapeHtml(specificName)}`);
       } else {
-        tags.push(mainCategory);
+        tags.push(escapeHtml(mainCategory));
       }
     }
 
@@ -2776,7 +2971,7 @@ function renderReviewItems(sourceAnswers, filterCategory, totalIncorrect) {
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0 text-red-500 dark:text-red-400 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" /></svg>
                         <div>
                             <p class="text-sm font-medium text-red-800 dark:text-red-300">คำตอบของคุณ</p>
-                            <p class="text-red-700 dark:text-red-400 font-mono break-words whitespace-pre-wrap">${answer.selectedAnswer || ""}</p>
+                            <p class="text-red-700 dark:text-red-400 font-mono break-words whitespace-pre-wrap">${formatReviewAnswer(answer.selectedAnswer)}</p>
                         </div>
                     </div>
                 ` : ''}
@@ -2784,7 +2979,7 @@ function renderReviewItems(sourceAnswers, filterCategory, totalIncorrect) {
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0 text-green-500 dark:text-green-400 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg>
                     <div>
                         <p class="text-sm font-medium text-green-800 dark:text-green-300">คำตอบที่ถูกต้อง</p>
-                        <p class="text-green-700 dark:text-green-400 font-mono break-words whitespace-pre-wrap">${answer.correctAnswer || ""}</p>
+                        <p class="text-green-700 dark:text-green-400 font-mono break-words whitespace-pre-wrap">${formatReviewAnswer(answer.correctAnswer)}</p>
                     </div>
                 </div>
             </div>
@@ -3167,20 +3362,24 @@ function checkForSavedQuiz(action) {
   const savedStateJSON = localStorage.getItem(state.storageKey);
 
   // Case 1: Viewing results directly. This has the highest priority.
-  if (action === 'view_results' && savedStateJSON) {
-    try {
-      const savedState = JSON.parse(savedStateJSON);
-      // Validate state before using it
-      if (typeof savedState.currentQuestionIndex === 'number' && Array.isArray(savedState.shuffledQuestions)) {
-        loadStateFromSave(savedState);
-        showResults(true); // Call with isViewOnly = true
-        return; // Done.
+  if (action === 'view_results') {
+    if (savedStateJSON) {
+      try {
+        const savedState = JSON.parse(savedStateJSON);
+        // Validate state before using it
+        if (typeof savedState.currentQuestionIndex === 'number' && Array.isArray(savedState.shuffledQuestions)) {
+          loadStateFromSave(savedState);
+          showResults(true); // Call with isViewOnly = true
+          return; // Done.
+        }
+      } catch (e) {
+        console.error("Error parsing saved state for viewing results:", e);
+        clearSavedState();
       }
-    } catch (e) {
-      console.error("Error parsing saved state for viewing results:", e);
-      clearSavedState();
-      // Fall through to show start screen on error
     }
+    switchScreen(elements.startScreen);
+    showToast('ไม่พบผลคะแนนเดิม', 'ไม่พบข้อมูลผลคะแนนที่บันทึกไว้ในเครื่องนี้', 'ℹ️', 'info');
+    return;
   }
 
   // Case 2: Resuming a quiz in progress.
@@ -3416,7 +3615,7 @@ function handleTimeUp() {
     } else {
       // Default single-choice timeout
       const correctAnswerValue = currentQuestion.answer;
-      const correctAnswer = (correctAnswerValue || "").toString().trim();
+      const correctAnswer = (correctAnswerValue ?? "").toString().trim();
       state.userAnswers[state.currentQuestionIndex] = {
         question: currentQuestion.question,
         selectedAnswer: "ไม่ได้ตอบ (หมดเวลา)",

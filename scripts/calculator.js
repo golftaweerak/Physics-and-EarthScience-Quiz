@@ -71,7 +71,7 @@ export class ScientificCalculator {
                 </div>
                 <div class="flex items-center gap-3">
                     <div class="text-[10px] px-2 py-0.5 bg-gray-900 border border-gray-700 text-teal-400 rounded cursor-pointer font-bold hover:bg-gray-800 transition-colors shadow-inner" id="calc-mode-indicator">DEG</div>
-                    <button id="calc-close" class="text-gray-500 hover:text-white transition-colors">
+                    <button id="calc-close" type="button" aria-label="ปิดเครื่องคิดเลข" title="ปิดเครื่องคิดเลข" class="text-gray-500 hover:text-white transition-colors">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </div>
@@ -450,6 +450,11 @@ export class ScientificCalculator {
     // Keyboard
     this.boundKeydown = (e) => {
       if (!this.isOpen) return;
+      const activeEl = document.activeElement;
+      const isExternalInput = activeEl &&
+        !this.container?.contains(activeEl) &&
+        (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT' || activeEl.isContentEditable);
+      if (isExternalInput) return;
       if (e.key === 'Escape') this.close();
       if (e.key === 'Enter') this.handleInput('=');
       if (e.key === 'Backspace') this.handleInput('DEL');
@@ -1205,6 +1210,10 @@ export class ScientificCalculator {
   }
   open() {
     if (!this.container) return;
+    if (this._closeTimer) {
+      clearTimeout(this._closeTimer);
+      this._closeTimer = null;
+    }
     this.isOpen = true;
     this.container.classList.remove('hidden');
     void this.container.offsetWidth;
@@ -1212,10 +1221,15 @@ export class ScientificCalculator {
   }
   close() {
     if (!this.container) return;
+    if (this._closeTimer) {
+      clearTimeout(this._closeTimer);
+      this._closeTimer = null;
+    }
     this.isOpen = false;
     this.container.classList.remove('visible');
-    setTimeout(() => {
-      if (this.container) this.container.classList.add('hidden');
+    this._closeTimer = setTimeout(() => {
+      this._closeTimer = null;
+      if (!this.isOpen && this.container) this.container.classList.add('hidden');
     }, 300);
   }
 
@@ -1239,10 +1253,21 @@ export class ScientificCalculator {
   stopDragging() { this.isDragging = false; }
 
   destroy() {
+    if (this._closeTimer) {
+      clearTimeout(this._closeTimer);
+      this._closeTimer = null;
+    }
     if (this.boundToggle) {
       const t = document.getElementById('calculator-toggle-btn');
       if (t) t.removeEventListener('click', this.boundToggle);
     }
+    if (this.boundDrag) window.removeEventListener('mousemove', this.boundDrag);
+    if (this.boundDragEnd) {
+      window.removeEventListener('mouseup', this.boundDragEnd);
+      window.removeEventListener('touchend', this.boundDragEnd);
+    }
+    if (this.boundTouchMove) window.removeEventListener('touchmove', this.boundTouchMove);
+    if (this.boundKeydown) document.removeEventListener('keydown', this.boundKeydown);
     if (this.container && this.container.parentNode) this.container.parentNode.removeChild(this.container);
   }
 }
