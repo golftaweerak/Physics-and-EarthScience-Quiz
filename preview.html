@@ -4,10 +4,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('theme');
+                if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
     <title>แสดงตัวอย่างชุดข้อสอบ</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;700&family=Sarabun:wght@400;700&display=swap"
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap"
         rel="stylesheet">
     <link rel="icon" href="./assets/icons/exam.png" type="image/png">
     <!-- KaTeX for rendering LaTeX, consistent with quiz/index.html -->
@@ -24,15 +34,15 @@
     
     
 
-  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/preview-DebccNX8.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/preview-DAcazemt.js"></script>
   <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/modulepreload-polyfill-B5Qt9EMX.js">
   <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/preload-helper-DP0d4xQl.js">
-  <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/utils-BhqD4A_c.js">
-  <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/preview-loader-tS7c0OLI.js">
+  <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/utils-BgZHJkwT.js">
+  <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/preview-loader-DZSBaFN-.js">
   <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/firebase-config-D2ElzwY6.js">
-  <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/auth-manager-PCMvqBJv.js">
+  <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/auth-manager-AEe2bvXV.js">
   <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/site-config-I-RQ9TTj.js">
-  <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/gamification-DeI7VzcH.js">
+  <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/gamification-SY-Fz9Ip.js">
   <link rel="stylesheet" crossorigin href="/Physics-and-EarthScience-Quiz/assets/input-O3WVSMnC.css">
 </head>
 
@@ -117,9 +127,9 @@
         <main id="preview-container" class="max-w-4xl mx-auto space-y-6 pb-8 sm:pb-12">
             <!-- Content will be loaded here -->
         </main>
-
-        <div id="footer-placeholder" class="mt-12"></div>
     </div>
+
+    <div id="footer-placeholder" class="mt-12"></div>
 
     <!-- Scroll to Top Button -->
     <button id="scroll-to-top-btn" aria-label="เลื่อนขึ้นบนสุด"
