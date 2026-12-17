@@ -5,6 +5,7 @@ import { getSavedCustomQuizzes } from './custom-quiz-handler.js';
 import { getSyllabusForCategory } from './syllabus-manager.js';
 import { authManager } from './auth-manager.js';
 import { openCompletedQuizModal } from './ui-utils.js';
+import { escapeHtml } from './utils.js';
 
 /**
  * Creates the HTML string for a single quiz menu item, including progress.
@@ -52,14 +53,20 @@ function createMenuItemHTML(quiz, getQuizUrl, currentQuizId, basePath = './') {
         iconContainerExtraClass = 'scale-110 shadow-lg shadow-blue-500/40';
     }
 
+    const safeLinkUrl = escapeHtml(linkUrl);
+    const safeStorageKey = escapeHtml(storageKey);
+    const safeTitle = escapeHtml(quiz.title || '');
+    const safeIconUrl = escapeHtml(iconUrl);
+    const safeIconAlt = escapeHtml(iconAlt);
+
     return `
-        <a href="${linkUrl}" data-storage-key="${storageKey}" data-total-questions="${totalQuestions}" data-quiz-title="${quiz.title}" class="quiz-menu-item group block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors duration-200 border-l-2 border-transparent hover:border-blue-400 ${activeClass}">
+        <a href="${safeLinkUrl}" data-storage-key="${safeStorageKey}" data-total-questions="${totalQuestions}" data-quiz-title="${safeTitle}" class="quiz-menu-item group block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors duration-200 border-l-2 border-transparent hover:border-blue-400 ${activeClass}">
             <div class="flex items-center gap-3">
                 <div class="h-8 w-8 rounded-full flex items-center justify-center shrink-0 bg-white dark:bg-gray-200 p-1 transition-all duration-300 group-hover:scale-110 ${iconContainerExtraClass} overflow-hidden" style="min-width: 2rem; min-height: 2rem;">
-                    <img src="${iconUrl}" alt="${iconAlt}" class="h-full w-full object-contain">
+                    <img src="${safeIconUrl}" alt="${safeIconAlt}" class="h-full w-full object-contain">
                 </div>
                 <div class="flex-grow min-w-0">
-                    <span class="${titleFontClass} whitespace-normal group-hover:text-blue-600 dark:group-hover:text-blue-400">${titlePrefix}${quiz.title}</span>
+                    <span class="${titleFontClass} whitespace-normal group-hover:text-blue-600 dark:group-hover:text-blue-400">${titlePrefix}${safeTitle}</span>
                     ${progressHtml}
                 </div>
             </div>
@@ -126,7 +133,7 @@ export async function initializeMenu() {
 
         // --- Identify and sort recent quizzes ---
         const recentQuizzes = quizzesWithProgress
-            .filter(q => q.hasProgress && q.answeredCount > 0)
+            .filter(q => !q.isRemedialOnly && q.hasProgress && q.answeredCount > 0)
             .sort((a, b) => b.lastAttemptTimestamp - a.lastAttemptTimestamp)
             .slice(0, 3);
         const recentQuizIds = new Set(recentQuizzes.map(q => q.id || q.customId));
@@ -181,7 +188,7 @@ export async function initializeMenu() {
                     <summary class="flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
                         <div class="flex items-center gap-2">
                             <div class="shrink-0 h-5 w-5" style="min-width: 1.25rem; min-height: 1.25rem;">
-                                <img src="${categoryIconUrl}" alt="${details.title}" class="h-full w-full object-contain">
+                                <img src="${escapeHtml(categoryIconUrl)}" alt="" class="h-full w-full object-contain">
                             </div>
                             <span class="font-semibold text-sm text-gray-800 dark:text-gray-200">${details.title}</span>
                         </div>
@@ -321,5 +328,32 @@ export async function initializeMenu() {
     const success = await runMenuInit();
     if (!success) {
         console.warn("⚠️ MenuHandler: initializeMenu failed (elements not found). Ensure header is loaded first.");
+    } else if (!window.__menuAuthSyncBound) {
+        window.__menuAuthSyncBound = true;
+        let isRefreshingMenu = false;
+        let pendingMenuRefresh = false;
+
+        const refreshMenu = () => {
+            if (isRefreshingMenu) {
+                pendingMenuRefresh = true;
+                return;
+            }
+            const container = document.getElementById('menu-quiz-list');
+            if (!container) return;
+            isRefreshingMenu = true;
+            container.dataset.menuInitialized = 'false';
+            runMenuInit()
+                .catch(e => console.warn("Menu refresh after update failed:", e))
+                .finally(() => {
+                    isRefreshingMenu = false;
+                    if (pendingMenuRefresh) {
+                        pendingMenuRefresh = false;
+                        refreshMenu();
+                    }
+                });
+        };
+
+        window.addEventListener('auth-synced', refreshMenu);
+        window.addEventListener('quiz-progress-changed', refreshMenu);
     }
 }

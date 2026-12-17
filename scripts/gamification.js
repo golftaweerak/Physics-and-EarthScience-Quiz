@@ -1118,7 +1118,8 @@ export class Gamification {
                 box-shadow: 0 10px 15px -3px var(--theme-dark-bg), 0 4px 6px -2px var(--theme-dark-bg) !important;
             }
 
-            [class*="theme-"] .quiz-card:hover h3 {
+            [class*="theme-"] .quiz-card:hover h3,
+            [class*="theme-"] .quiz-card:hover h4 {
                 color: var(--theme-main) !important;
             }
             [class*="theme-"] .quiz-card:hover .section-icon-container {

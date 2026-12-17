@@ -4,7 +4,7 @@ test.describe('Responsive Design', () => {
   test('should allow menu interaction on mobile', async ({ page }) => {
     // Set viewport to iPhone 12 Pro dimensions
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
+    await page.goto('./');
 
     // Verify Menu Button is visible
     const menuBtn = page.locator('#main-menu-btn');
@@ -22,7 +22,7 @@ test.describe('Responsive Design', () => {
   });
 
   test('should adjust title size on desktop', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('./');
 
     // On Desktop (default viewport usually 1280x720 in Playwright)
     await page.setViewportSize({ width: 1920, height: 1080 });

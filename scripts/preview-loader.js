@@ -1,3 +1,5 @@
+import { escapeHtml } from './utils.js';
+
 /**
  * Displays a user-friendly critical error message on the page.
  * @param {string} errorMessage - The error message to display for developers.
@@ -8,7 +10,7 @@ function displayCriticalErrorToUser(errorMessage) {
         <div class="mt-8 mx-auto max-w-2xl text-center p-6 bg-red-50 border-l-4 border-red-400 text-red-800 rounded-r-lg shadow-md">
             <h2 class="text-2xl font-bold mb-3">เกิดข้อผิดพลาดร้ายแรง</h2>
             <p class="mb-4">ไม่สามารถแสดงผลหน้าพรีวิวได้ โปรดลองรีเฟรชหน้าอีกครั้ง หรือติดต่อผู้ดูแลระบบ</p>
-            <p class="text-xs text-gray-600 bg-gray-100 p-2 rounded border"><strong>Developer Info:</strong> ${errorMessage}</p>
+            <p class="text-xs text-gray-600 bg-gray-100 p-2 rounded border"><strong>Developer Info:</strong> ${escapeHtml(String(errorMessage ?? ''))}</p>
         </div>
     `;
 }

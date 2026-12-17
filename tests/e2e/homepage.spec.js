@@ -61,7 +61,7 @@ test.describe('Homepage', () => {
     await expect(card).toBeVisible();
 
     // Get the href to verify later
-    const quizUrl = await card.getAttribute('href');
+    const quizUrl = (await card.getAttribute('href')) || (await card.locator('a.quiz-card-link, a[href]').first().getAttribute('href'));
 
     // Force click to ensure it works even if header overlaps slightly
     // Better practice: scroll into view if needed, don't use force unless necessary

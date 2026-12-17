@@ -354,7 +354,10 @@ export function getQuizProgress(storageKey, totalQuestions) {
       ? savedState.userAnswers.filter((answer) => answer !== null).length
       : 0;
 
-    const score = savedState.score || 0;
+    const computedScore = Array.isArray(savedState.userAnswers)
+      ? savedState.userAnswers.filter((answer) => answer && answer.isCorrect).length
+      : 0;
+    const score = Math.max(Number(savedState.score) || 0, computedScore);
     const isFinished = answeredCount >= actualTotalQuestions;
     const percentage = actualTotalQuestions > 0 ? Math.round((answeredCount / actualTotalQuestions) * 100) : 0;
     const lastAttemptTimestamp = savedState.lastAttemptTimestamp || 0; // Get timestamp from saved state

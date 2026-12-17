@@ -37,36 +37,44 @@ export async function getSavedCustomQuizzes() {
     await authManager.waitForAuthReady();
 
     const savedQuizzesJSON = localStorage.getItem("customQuizzesList");
-    if (!savedQuizzesJSON) return [];
-    try {
-        const parsed = JSON.parse(savedQuizzesJSON);
-        let localQuizzes = Array.isArray(parsed) ? parsed : [];
+    let localQuizzes = [];
 
-        // If logged in, perform sync
-        if (authManager.currentUser) {
-            // Delegate sync logic to AuthManager
-            localQuizzes = await authManager.syncCustomQuizzes(localQuizzes);
-
-            localStorage.setItem("customQuizzesList", JSON.stringify(localQuizzes));
-        }
-
-        return localQuizzes;
-    } catch (error) {
-        console.error("Could not parse customQuizzesList from localStorage. The data might be corrupted.", error);
-
-        // Attempt to back up the corrupted data for recovery.
+    if (savedQuizzesJSON) {
         try {
-            const backupKey = `customQuizzesList_corrupted_backup_${Date.now()}`;
-            localStorage.setItem(backupKey, savedQuizzesJSON);
-            console.warn(`Backed up corrupted quiz list to localStorage with key: ${backupKey}`);
-        } catch (backupError) {
-            console.error("Failed to back up corrupted quiz list.", backupError);
-        }
+            const parsed = JSON.parse(savedQuizzesJSON);
+            localQuizzes = Array.isArray(parsed) ? parsed : [];
+        } catch (error) {
+            console.error("Could not parse customQuizzesList from localStorage. The data might be corrupted.", error);
 
-        // Remove the corrupted item to prevent future errors.
-        localStorage.removeItem("customQuizzesList");
-        return [];
+            // Attempt to back up only genuine corrupted non-empty strings.
+            try {
+                const backupKey = `customQuizzesList_corrupted_backup_${Date.now()}`;
+                localStorage.setItem(backupKey, savedQuizzesJSON);
+                console.warn(`Backed up corrupted quiz list to localStorage with key: ${backupKey}`);
+            } catch (backupError) {
+                console.error("Failed to back up corrupted quiz list.", backupError);
+            }
+
+            try {
+                localStorage.removeItem("customQuizzesList");
+            } catch (removeError) {
+                console.error("Failed to remove corrupted customQuizzesList.", removeError);
+            }
+            localQuizzes = [];
+        }
     }
+
+    // If logged in, always sync with cloud without letting sync/quota errors wipe valid local data
+    if (authManager.currentUser) {
+        try {
+            localQuizzes = await authManager.syncCustomQuizzes(localQuizzes);
+            safeSaveCustomQuizzesList(localQuizzes);
+        } catch (syncError) {
+            console.warn("Could not sync custom quizzes from cloud:", syncError);
+        }
+    }
+
+    return localQuizzes;
 }
 
 /**
@@ -383,13 +391,11 @@ export function initializeCustomQuizHandler() {
     const numberInputMaxDisplay = document.getElementById("number-input-max-display");
 
     const createCustomQuizBtn = document.getElementById("create-custom-quiz-btn");
-    const randomQuizBtn = document.getElementById("random-quiz-btn");
-    [createCustomQuizBtn, randomQuizBtn].forEach(btn => {
-        if (!btn) return;
-        btn.addEventListener('mouseenter', warmupQuizData, { once: true, passive: true });
-        btn.addEventListener('focus', warmupQuizData, { once: true, passive: true });
-        btn.addEventListener('touchstart', warmupQuizData, { once: true, passive: true });
-    });
+    if (createCustomQuizBtn) {
+        createCustomQuizBtn.addEventListener('mouseenter', warmupQuizData, { once: true, passive: true });
+        createCustomQuizBtn.addEventListener('focus', warmupQuizData, { once: true, passive: true });
+        createCustomQuizBtn.addEventListener('touchstart', warmupQuizData, { once: true, passive: true });
+    }
     const categorySelectionContainer = document.getElementById("custom-quiz-category-selection");
     const totalQuestionCountDisplay = document.getElementById("total-question-count");
     const openCreateQuizModalBtn = document.getElementById("open-create-quiz-modal-btn");
@@ -503,27 +509,32 @@ export function initializeCustomQuizHandler() {
             }
             if (numberInputMaxDisplay) numberInputMaxDisplay.textContent = max;
 
+            let settled = false;
+            let closeObserver = null;
+
+            const finish = (value) => {
+                if (settled) return;
+                settled = true;
+                if (closeObserver) {
+                    closeObserver.disconnect();
+                    closeObserver = null;
+                }
+                numberInputConfirmBtn.removeEventListener('click', onConfirm);
+                numberInputModal.modal?.querySelectorAll('[data-modal-close]').forEach(btn => btn.removeEventListener('click', onCancel));
+                genericNumberInput?.removeEventListener('input', syncInputs);
+                numberInputSlider?.removeEventListener('input', syncInputs);
+                numberInputModal.close();
+                resolve(value);
+            };
+
             const onConfirm = () => {
                 const value = parseInt(genericNumberInput.value, 10);
-                cleanup();
-                resolve(isNaN(value) ? 0 : value);
+                finish(isNaN(value) ? 0 : value);
             };
 
             const onCancel = () => {
-                cleanup();
-                resolve(null);
+                finish(null);
             };
-
-            const cleanup = () => {
-                numberInputConfirmBtn.removeEventListener('click', onConfirm);
-                numberInputModal.modal.querySelectorAll('[data-modal-close]').forEach(btn => btn.removeEventListener('click', onCancel));
-                numberInputModal.close();
-            };
-
-            numberInputConfirmBtn.addEventListener('click', onConfirm);
-            numberInputModal.modal.querySelectorAll('[data-modal-close]').forEach(btn => btn.addEventListener('click', onCancel));
-
-            numberInputModal.open();
 
             // Setup input sync for this modal specifically
             const syncInputs = (e) => {
@@ -536,17 +547,21 @@ export function initializeCustomQuizHandler() {
                 updateSliderTrack(numberInputSlider);
             };
 
-            genericNumberInput.addEventListener('input', syncInputs);
-            numberInputSlider.addEventListener('input', syncInputs);
+            numberInputConfirmBtn.addEventListener('click', onConfirm);
+            numberInputModal.modal?.querySelectorAll('[data-modal-close]').forEach(btn => btn.addEventListener('click', onCancel));
+            genericNumberInput?.addEventListener('input', syncInputs);
+            numberInputSlider?.addEventListener('input', syncInputs);
 
-            // Overwrite cleanup to remove these as well
-            const originalCleanup = cleanup;
-            const newCleanup = () => {
-                genericNumberInput.removeEventListener('input', syncInputs);
-                numberInputSlider.removeEventListener('input', syncInputs);
-                originalCleanup();
-            };
-            // Note: In a real app we'd need better object management, but this works for our scope.
+            if (numberInputModal.modal && typeof MutationObserver !== 'undefined') {
+                closeObserver = new MutationObserver(() => {
+                    if (numberInputModal.modal.classList.contains('hidden')) {
+                        onCancel();
+                    }
+                });
+                closeObserver.observe(numberInputModal.modal, { attributes: true, attributeFilter: ['class'] });
+            }
+
+            numberInputModal.open();
         });
     }
 
@@ -609,13 +624,15 @@ export function initializeCustomQuizHandler() {
 
         if (shouldBeEditing) {
             const currentTitle = titleDisplay.querySelector("p.font-bold").textContent;
-            // Create and inject the input field for editing the title, using consistent styling
-            editContainer.innerHTML = `<input type="text" value="${currentTitle}" class="w-full p-2 border border-gray-300 dark:border-gray-800 rounded-md bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">`;
-            const input = editContainer.querySelector("input");
+            const input = document.createElement("input");
+            input.type = "text";
+            input.value = currentTitle;
+            input.className = "w-full p-2 border border-gray-300 dark:border-gray-800 rounded-md bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500";
+            editContainer.replaceChildren(input);
             input.focus();
             input.select();
         } else {
-            editContainer.innerHTML = "";
+            editContainer.replaceChildren();
         }
     }
 
@@ -799,7 +816,7 @@ export function initializeCustomQuizHandler() {
         const fillInCount = counts.fillIn || 0;
         const disabled = totalCount === 0;
 
-        const escapeAttr = (str) => String(str).replace(/"/g, '&quot;');
+        const escapeAttr = (str) => escapeHtml(String(str ?? ''));
         const displayTopic = isLearningOutcome ? specificTopic : specificTopic.replace(/^\d+\.\s/, '').trim();
 
         if (isRemedialMode) {
@@ -830,9 +847,9 @@ export function initializeCustomQuizHandler() {
                         <span class="text-xs text-gray-500 dark:text-gray-400 w-16">ทฤษฎี <br>(${theoryCount} ข้อ)</span>
                         <input data-subject="${escapeAttr(subjectKey)}" data-chapter="${escapeAttr(chapterTitle)}" data-specific="${escapeAttr(specificTopic)}" data-type="theory" type="number" min="0" max="${theoryCount}" value="0" class="w-16 py-1 px-1 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-900/50 text-center font-semibold text-sm text-blue-600 dark:text-blue-400 focus:ring-blue-500 focus:border-blue-500 flex-shrink-0" ${disabled ? 'disabled' : ''}>
                         <div class="flex-grow flex justify-end gap-1 quick-select-buttons">
-                            <button type="button" data-value="5" data-type="theory" class="px-2 py-0.5 text-xs font-medium text-gray-600 bg-gray-100 dark:text-gray-300 dark:bg-gray-700/60 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 ${theoryCount < 5 ? 'hidden' : ''}">5</button>
-                            <button type="button" data-value="10" data-type="theory" class="px-2 py-0.5 text-xs font-medium text-gray-600 bg-gray-100 dark:text-gray-300 dark:bg-gray-700/60 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 ${theoryCount < 10 ? 'hidden' : ''}">10</button>
-                            <button type="button" data-value="${theoryCount}" data-type="theory" class="px-2 py-0.5 text-xs font-semibold text-blue-800 bg-blue-100 dark:text-blue-200 dark:bg-blue-900/50 rounded-full hover:bg-blue-200 dark:hover:bg-blue-900">All</button>
+                            <button type="button" data-value="5" data-type="theory" class="min-h-[28px] px-2.5 py-1 text-xs font-medium text-gray-600 bg-gray-100 dark:text-gray-300 dark:bg-gray-700/60 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 ${theoryCount < 5 ? 'hidden' : ''}">5</button>
+                            <button type="button" data-value="10" data-type="theory" class="min-h-[28px] px-2.5 py-1 text-xs font-medium text-gray-600 bg-gray-100 dark:text-gray-300 dark:bg-gray-700/60 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 ${theoryCount < 10 ? 'hidden' : ''}">10</button>
+                            <button type="button" data-value="${theoryCount}" data-type="theory" class="min-h-[28px] px-2.5 py-1 text-xs font-semibold text-blue-800 bg-blue-100 dark:text-blue-200 dark:bg-blue-900/50 rounded-full hover:bg-blue-200 dark:hover:bg-blue-900">All</button>
                         </div>
                     </div>
                     <!-- Calculation Questions -->
@@ -840,9 +857,9 @@ export function initializeCustomQuizHandler() {
                         <span class="text-xs text-gray-500 dark:text-gray-400 w-16">คำนวณ <br>(${calcCount} ข้อ)</span>
                         <input data-subject="${escapeAttr(subjectKey)}" data-chapter="${escapeAttr(chapterTitle)}" data-specific="${escapeAttr(specificTopic)}" data-type="calculation" type="number" min="0" max="${calcCount}" value="0" class="w-16 py-1 px-1 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-900/50 text-center font-semibold text-sm text-green-600 dark:text-green-400 focus:ring-green-500 focus:border-green-500 flex-shrink-0" ${disabled ? 'disabled' : ''}>
                         <div class="flex-grow flex justify-end gap-1 quick-select-buttons">
-                             <button type="button" data-value="5" data-type="calculation" class="px-2 py-0.5 text-xs font-medium text-gray-600 bg-gray-100 dark:text-gray-300 dark:bg-gray-700/60 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 ${calcCount < 5 ? 'hidden' : ''}">5</button>
-                            <button type="button" data-value="10" data-type="calculation" class="px-2 py-0.5 text-xs font-medium text-gray-600 bg-gray-100 dark:text-gray-300 dark:bg-gray-700/60 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 ${calcCount < 10 ? 'hidden' : ''}">10</button>
-                            <button type="button" data-value="${calcCount}" data-type="calculation" class="px-2 py-0.5 text-xs font-semibold text-green-800 bg-green-100 dark:text-green-200 dark:bg-green-900/50 rounded-full hover:bg-green-200 dark:hover:bg-green-900">All</button>
+                             <button type="button" data-value="5" data-type="calculation" class="min-h-[28px] px-2.5 py-1 text-xs font-medium text-gray-600 bg-gray-100 dark:text-gray-300 dark:bg-gray-700/60 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 ${calcCount < 5 ? 'hidden' : ''}">5</button>
+                            <button type="button" data-value="10" data-type="calculation" class="min-h-[28px] px-2.5 py-1 text-xs font-medium text-gray-600 bg-gray-100 dark:text-gray-300 dark:bg-gray-700/60 rounded-full hover:bg-gray-200 dark:hover:bg-gray-600 ${calcCount < 10 ? 'hidden' : ''}">10</button>
+                            <button type="button" data-value="${calcCount}" data-type="calculation" class="min-h-[28px] px-2.5 py-1 text-xs font-semibold text-green-800 bg-green-100 dark:text-green-200 dark:bg-green-900/50 rounded-full hover:bg-green-200 dark:hover:bg-green-900">All</button>
                         </div>
                     </div>
                 </div>
@@ -1312,9 +1329,11 @@ export function initializeCustomQuizHandler() {
 
                 if (overallTimeInputContainer) {
                     overallTimeInputContainer.classList.toggle('hidden', selectedMode !== 'overall');
+                    overallTimeInputContainer.classList.toggle('flex', selectedMode === 'overall');
                 }
                 if (perQuestionTimeInputContainer) {
                     perQuestionTimeInputContainer.classList.toggle('hidden', selectedMode !== 'perQuestion');
+                    perQuestionTimeInputContainer.classList.toggle('flex', selectedMode === 'perQuestion');
                 }
             }
         });
@@ -1434,7 +1453,7 @@ export function initializeCustomQuizHandler() {
                     let subjectTotalCount = 0;
                     let subjectTotalFillIn = 0;
                     const handledChapters = new Set();
-                    const escapeAttr = (str) => String(str).replace(/"/g, '&quot;');
+                    const escapeAttr = (str) => escapeHtml(String(str ?? ''));
 
                     // 1. Process chapters from syllabus
                     chapters.forEach(chapter => {
@@ -1571,24 +1590,27 @@ export function initializeCustomQuizHandler() {
 
                     if (chapterAccordionsHTML) {
                         groupTotalCount += subjectTotalCount;
+                        const subjectRandomBtnHTML = isRemedialMode
+                            ? ''
+                            : `<button type="button" data-action="random-subject" data-subject-key="${subjectKey}" aria-label="สุ่มข้อสอบในวิชา ${escapeAttr(subjectDetails.displayName)}" class="p-1.5 text-gray-400 hover:text-purple-500 hover:bg-purple-100 dark:hover:bg-purple-900/50 rounded-full transition-all" title="สุ่มข้อสอบในวิชานี้ (แบบกระจายทุกบท)">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                                                </svg>
+                                            </button>`;
                         innerHTML += `
                             <div class="subject-container bg-white dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden" style="content-visibility: auto; contain-intrinsic-size: 0 100px;">
-                                <div class="subject-accordion-toggle p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors" role="button" aria-expanded="false">
-                                    <div class="flex justify-between items-center">
-                                        <div class="flex items-center gap-3 min-w-0">
-                                            <img src="${subjectDetails.icon}" loading="lazy" decoding="async" class="h-8 w-8 flex-shrink-0" alt="${subjectDetails.displayName} icon">
-                                            <div class="flex flex-col">
-                                                <span class="font-bold text-lg text-gray-800 dark:text-gray-100 truncate">${subjectDetails.displayName}</span>
+                                <div class="subject-accordion-toggle p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors" aria-expanded="false">
+                                    <div class="flex justify-between items-center gap-2 min-w-0">
+                                        <div class="flex items-center gap-3 min-w-0 flex-1">
+                                            <img src="${subjectDetails.icon}" loading="lazy" decoding="async" class="h-8 w-8 flex-shrink-0" alt="${escapeAttr(subjectDetails.displayName)} icon">
+                                            <div class="flex flex-col min-w-0 flex-1">
+                                                <span class="font-bold text-base sm:text-lg text-gray-800 dark:text-gray-100 truncate">${escapeHtml(subjectDetails.displayName)}</span>
                                                 <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">${isRemedialMode ? `รวม ${subjectTotalFillIn} ข้อเขียน` : `รวม ${subjectTotalCount} ข้อ`}</span>
                                             </div>
                                         </div>
-                                        <div class="flex items-center gap-3">
-                                            <button type="button" data-action="random-subject" data-subject-key="${subjectKey}" class="p-1.5 text-gray-400 hover:text-purple-500 hover:bg-purple-100 dark:hover:bg-purple-900/50 rounded-full transition-all" title="สุ่มข้อสอบในวิชานี้ (แบบกระจายทุกบท)">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
-                                                </svg>
-                                            </button>
-                                            <svg class="chevron-icon h-6 w-6 text-gray-500 dark:text-gray-400 transition-transform duration-300 flex-shrink-0" width="24" height="24" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                                        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                                            ${subjectRandomBtnHTML}
+                                            <svg class="chevron-icon h-6 w-6 text-gray-500 dark:text-gray-400 transition-transform duration-300 flex-shrink-0" width="24" height="24" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                                         </div>
                                     </div>
                                 </div>
@@ -1604,16 +1626,16 @@ export function initializeCustomQuizHandler() {
                 // Wrap in master accordion with improved visual design
                 return `
                     <div class="mb-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden group-accordion" style="content-visibility: auto; contain-intrinsic-size: 0 500px;">
-                        <div class="subject-accordion-toggle p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors flex justify-between items-center" data-group-toggle="${groupTitle}">
-                            <div class="flex items-center gap-3">
-                                <h3 class="text-lg font-bold text-gray-800 dark:text-gray-100">
-                                    ${groupTitle}
+                        <div class="subject-accordion-toggle p-4 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors flex justify-between items-center gap-2" data-group-toggle="${escapeHtml(groupTitle)}">
+                            <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                                <h3 class="text-base sm:text-lg font-bold text-gray-800 dark:text-gray-100">
+                                    ${escapeHtml(groupTitle)}
                                 </h3>
-                                <span class="px-2.5 py-0.5 text-xs rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-medium border border-indigo-200 dark:border-indigo-800">
+                                <span class="px-2.5 py-0.5 text-xs rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-medium border border-indigo-200 dark:border-indigo-800 whitespace-nowrap shrink-0">
                                     รวม ${groupTotalCount} ข้อ
                                 </span>
                             </div>
-                            <svg class="chevron-icon h-6 w-6 text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}" width="24" height="24" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <svg class="chevron-icon h-6 w-6 text-gray-400 transition-transform duration-300 flex-shrink-0 ${isOpen ? 'rotate-180' : ''}" width="24" height="24" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                             </svg>
                         </div>
@@ -1826,7 +1848,7 @@ export function initializeCustomQuizHandler() {
                 </div>
             `;
 
-            const completeHTML = fullHTML + randomControlsHTML;
+            const completeHTML = isRemedialMode ? fullHTML : (fullHTML + randomControlsHTML);
             quizDataCache[htmlCacheKey] = completeHTML;
 
             if (categorySelectionContainer) {
@@ -2169,21 +2191,26 @@ export function initializeCustomQuizHandler() {
     // --- 3. Event Listeners Setup ---
 
     // Main button on the index page to open the custom quiz hub
-    createCustomQuizBtn.addEventListener("click", (e) => {
-        console.log('[DEBUG] custom-quiz-handler: createCustomQuizBtn clicked');
-        warmupQuizData();
-        if (listLoader) listLoader.classList.remove('hidden');
-        if (customQuizListContainer) customQuizListContainer.innerHTML = '';
-        if (noCustomQuizzesMsg) noCustomQuizzesMsg.classList.add('hidden');
+    if (createCustomQuizBtn && !createCustomQuizBtn.dataset.customQuizBound) {
+        createCustomQuizBtn.dataset.customQuizBound = 'true';
+        createCustomQuizBtn.addEventListener("click", (e) => {
+            console.log('[DEBUG] custom-quiz-handler: createCustomQuizBtn clicked');
+            warmupQuizData();
+            if (listLoader) listLoader.classList.remove('hidden');
+            if (customQuizListContainer) customQuizListContainer.innerHTML = '';
+            if (noCustomQuizzesMsg) noCustomQuizzesMsg.classList.add('hidden');
 
-        customQuizHubModal.open(e.currentTarget);
+            customQuizHubModal.open(e.currentTarget);
 
-        // Use a small timeout to ensure the loader is rendered before the synchronous,
-        // potentially blocking renderCustomQuizList() call. This improves UX.
-        setTimeout(() => {
-            renderCustomQuizList();
-        }, 50);
-    });
+            // Use a small timeout to ensure the loader is rendered before the async list render.
+            setTimeout(() => {
+                renderCustomQuizList().catch(err => {
+                    console.error("Failed to render custom quiz list:", err);
+                    if (listLoader) listLoader.classList.add('hidden');
+                });
+            }, 50);
+        });
+    }
 
     // Button inside the hub to open the creation modal
     // [FIX] Redundant listener removed: Handled by delegated listener below (approx line 2058)
@@ -2241,6 +2268,10 @@ export function initializeCustomQuizHandler() {
             // Case 2: Clicked on the start/continue link
             const startLink = target.closest("a.start-custom-quiz-btn");
             if (startLink) {
+                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+                    return;
+                }
+                event.preventDefault();
                 const savedQuizzes = await getSavedCustomQuizzes();
                 const quiz = savedQuizzes.find(q => q.customId === customId);
                 if (!quiz) return;
@@ -2248,7 +2279,6 @@ export function initializeCustomQuizHandler() {
                 const progress = getQuizProgress(quiz.storageKey, quiz.questions.length);
 
                 if (progress.isFinished) {
-                    event.preventDefault();
                     openCompletedQuizModal({
                         title: `แบบทดสอบ: "${quiz.title}"`,
                         url: startLink.href,
@@ -2257,8 +2287,9 @@ export function initializeCustomQuizHandler() {
                         modal: completedModal,
                         onStartOver: (k) => authManager.deleteQuizHistoryItem(k),
                     });
+                } else {
+                    window.location.href = startLink.href;
                 }
-                // If not finished, the default 'a' tag behavior will handle navigation.
             }
         });
     }
@@ -2522,18 +2553,10 @@ export function initializeCustomQuizHandler() {
     }
 
     // --- 3. Initial Setup ---
-    bindCustomQuizModalEvents();
-
-    // 1. Create Custom Quiz Button (Main Header) - Restore direct listener for stability
-    if (createCustomQuizBtn) {
-        createCustomQuizBtn.addEventListener('click', () => {
-            console.log('[DEBUG] custom-quiz-handler: create-custom-quiz-btn clicked');
-            customQuizHubModal.open();
-        });
-    }
-
-    // Use a single delegated listener for all internal custom-quiz buttons (dynamic contents)
-    document.addEventListener('click', (e) => {
+    // Delegated listener for internal custom-quiz buttons (dynamic contents)
+    if (!document.body.dataset.customQuizDelegated) {
+        document.body.dataset.customQuizDelegated = 'true';
+        document.addEventListener('click', (e) => {
         const target = e.target;
 
         // 2. Open Generator Modal Button (Inside Hub)
@@ -2564,7 +2587,8 @@ export function initializeCustomQuizHandler() {
             completedModal.close();
             return;
         }
-    });
+        });
+    }
 
     renderCustomQuizList().catch(err => {
         console.error("[DEBUG] custom-quiz-handler: Initial custom quiz list render failed:", err);

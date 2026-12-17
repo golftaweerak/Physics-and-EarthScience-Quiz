@@ -4,6 +4,7 @@ import { initializeMenu } from './menu-handler.js';
 import { initializeDevTools } from './dev-tools-handler.js';
 import { authManager } from './auth-manager.js';
 import { initCosmicStarfield } from './cosmic-starfield.js';
+import { initializeScrollToTop } from './ui-utils.js';
 
 /**
  * Sets up the dynamic header height adjustment.
@@ -132,6 +133,7 @@ export async function initializeCommonComponents() {
 
     // Setup header height adjustment globally for all pages
     setupHeaderHeightAdjustment();
+    initializeScrollToTop();
     console.log("🔄 common-init: Header height adjustment set.");
 
     // Set copyright year in the footer

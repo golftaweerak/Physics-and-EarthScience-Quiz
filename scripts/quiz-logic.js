@@ -116,9 +116,9 @@ function wrapLabel(str, maxLen = 30) {
 function ensurePowerUpModalExists() {
   if (document.getElementById('powerup-buy-modal')) return;
   const modalHTML = `
-    <div id="powerup-buy-modal" class="modal hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-75" role="dialog" aria-modal="true">
+    <div id="powerup-buy-modal" class="modal hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75" role="dialog" aria-modal="true" aria-labelledby="powerup-modal-title">
         <div class="modal-container bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-sm p-6 transform transition-all scale-100 relative">
-            <button data-modal-close class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+            <button data-modal-close aria-label="ปิด" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
                 <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
             </button>
             <div class="flex flex-col items-center text-center">
@@ -1186,7 +1186,6 @@ function evaluateMultipleAnswer() {
     sourceQuizTitle: currentQuestion.sourceQuizTitle,
     sourceQuizCategory: currentQuestion.sourceQuizCategory
   };
-  saveQuizState();
 
   if (isCorrect) {
     state.score++;
@@ -1209,6 +1208,8 @@ function evaluateMultipleAnswer() {
       }
     }
   }
+
+  saveQuizState();
 
   // --- NEW: Update Lobby Score ---
   updateLobbyScore();
@@ -1274,7 +1275,6 @@ function evaluateFillInAnswer() {
     sourceQuizTitle: currentQuestion.sourceQuizTitle,
     sourceQuizCategory: currentQuestion.sourceQuizCategory
   };
-  saveQuizState();
 
   if (isCorrect) {
     state.score++;
@@ -1297,6 +1297,8 @@ function evaluateFillInAnswer() {
       }
     }
   }
+
+  saveQuizState();
 
   // --- NEW: Update Lobby Score ---
   updateLobbyScore();
@@ -1358,12 +1360,10 @@ function evaluateFillInNumberAnswer() {
     explanation: currentQuestion.explanation || "",
     subCategory: currentQuestion.subCategory || 'ไม่มีหมวดหมู่',
     sourceQuizTitle: currentQuestion.sourceQuizTitle,
-    sourceQuizTitle: currentQuestion.sourceQuizTitle,
     sourceQuizCategory: currentQuestion.sourceQuizCategory,
     // NEW: Track hint usage for Fill-in
     hintUsed: state.hintUsed || false
   };
-  saveQuizState();
 
   if (isCorrect) {
     state.score++;
@@ -1390,6 +1390,8 @@ function evaluateFillInNumberAnswer() {
       }
     }
   }
+
+  saveQuizState();
 
   // --- NEW: Update Lobby Score ---
   updateLobbyScore();
@@ -1445,14 +1447,10 @@ function selectAnswer(e) {
     explanation: state.shuffledQuestions[state.currentQuestionIndex]?.explanation || "",
     subCategory: state.shuffledQuestions[state.currentQuestionIndex]?.subCategory || 'ไม่มีหมวดหมู่',
     sourceQuizTitle: state.shuffledQuestions[state.currentQuestionIndex]?.sourceQuizTitle,
-    sourceQuizTitle: state.shuffledQuestions[state.currentQuestionIndex]?.sourceQuizTitle,
     sourceQuizCategory: state.shuffledQuestions[state.currentQuestionIndex]?.sourceQuizCategory,
     // NEW: Track hint usage
     hintUsed: state.hintUsed || false
   };
-
-  // Save state immediately after an answer is recorded for better data persistence.
-  saveQuizState();
 
   if (correct) {
     // SCORING UPDATE: Check if hint was used
@@ -1523,6 +1521,8 @@ function selectAnswer(e) {
       }
     }
   }
+
+  saveQuizState();
 
   // --- NEW: Update Lobby Score ---
   updateLobbyScore();
@@ -3450,6 +3450,8 @@ function updateSoundButton() {
   elements.soundToggleBtn.innerHTML = state.isSoundEnabled
     ? config.soundOnIcon
     : config.soundOffIcon;
+  elements.soundToggleBtn.setAttribute('aria-label', state.isSoundEnabled ? 'ปิดเสียงประกอบ' : 'เปิดเสียงประกอบ');
+  elements.soundToggleBtn.setAttribute('aria-pressed', String(state.isSoundEnabled));
 }
 
 function toggleSound() {

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Multiplayer Lobby', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
+    await page.goto('./');
   });
 
   test('should validate login requirement when creating a lobby', async ({ page }) => {

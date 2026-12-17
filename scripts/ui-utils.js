@@ -37,6 +37,7 @@ export const toggleAccordion = (toggleElement, forceState) => {
   // The grid-rows trick is a clever way to animate height with Tailwind.
   content.classList.toggle("grid-rows-[1fr]", shouldBeOpen);
   content.classList.toggle("grid-rows-[0fr]", !shouldBeOpen);
+  content.inert = !shouldBeOpen;
 
   // Animate inner content opacity and transform for a smoother "fade and slide in" effect.
   if (innerContent) {
@@ -108,7 +109,8 @@ export function initializeAnchorScrollFix(toggleAccordionFn = toggleAccordion, g
  */
 export function initializeScrollToTop() {
   const scrollToTopBtn = document.getElementById("scroll-to-top-btn");
-  if (scrollToTopBtn) {
+  if (scrollToTopBtn && !scrollToTopBtn.dataset.scrollInit) {
+    scrollToTopBtn.dataset.scrollInit = "true";
     scrollToTopBtn.addEventListener("click", () => {
       window.scrollTo({
         top: 0,
@@ -116,13 +118,17 @@ export function initializeScrollToTop() {
       });
     });
 
-    window.addEventListener("scroll", () => {
-      if (window.scrollY > 300) {
-        scrollToTopBtn.classList.remove("opacity-0", "pointer-events-none");
-      } else {
-        scrollToTopBtn.classList.add("opacity-0", "pointer-events-none");
-      }
-    });
+    const syncVisibility = () => {
+      const floatingNavActive = document.body.dataset.floatingNavActive === "true";
+      const visible = window.scrollY > 300 && !floatingNavActive;
+      scrollToTopBtn.classList.toggle("opacity-0", !visible);
+      scrollToTopBtn.classList.toggle("pointer-events-none", !visible);
+      scrollToTopBtn.inert = !visible;
+    };
+
+    window.addEventListener("scroll", syncVisibility, { passive: true });
+    window.addEventListener("floating-nav-change", syncVisibility);
+    syncVisibility();
   }
 }
 

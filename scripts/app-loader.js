@@ -1,6 +1,7 @@
 import { loadComponent } from './component-loader.js';
 import { initializeCommonComponents } from './common-init.js';
 import { SiteConfig } from './site-config.js';
+import { escapeHtml } from './utils.js';
 
 /**
  * Initializes the application by loading shared components and then running page-specific scripts.
@@ -35,7 +36,7 @@ async function main() {
         // Load all components with a strict "Force Proceed" timeout.
         // If components take longer than 4s, we abandon them and start the app anyway.
         const componentsPromise = Promise.allSettled(
-            components.map(comp => loadComponent(comp.id, comp.path).then(() => comp.name))
+            components.map(comp => loadComponent(comp.id, comp.path).then(ok => ({ name: comp.name, ok })))
         );
 
         let timeoutId;
@@ -43,7 +44,7 @@ async function main() {
             timeoutId = setTimeout(() => {
                 console.warn("⚠️ App Loader: Component loading took too long. Forcing start...");
                 resolve('timeout');
-            }, 4000);
+            }, 4500);
         });
 
         const loadResults = await Promise.race([componentsPromise, forceProceedPromise]);
@@ -51,10 +52,11 @@ async function main() {
 
         if (Array.isArray(loadResults)) {
             loadResults.forEach((result, index) => {
-                if (result.status === 'fulfilled') {
-                    console.log(`✅ App Loader: ${result.value} loaded.`);
+                if (result.status === 'fulfilled' && result.value?.ok) {
+                    console.log(`✅ App Loader: ${result.value.name} loaded.`);
                 } else {
-                    console.error(`❌ App Loader: ${components[index].name} failed to load:`, result.reason);
+                    const reason = result.status === 'rejected' ? result.reason : 'loadComponent returned false';
+                    console.error(`❌ App Loader: ${components[index].name} failed to load:`, reason);
                 }
             });
         }
@@ -92,12 +94,18 @@ async function main() {
                 // Dynamic import for main page logic
                 console.log("🚀 App Loader: Importing main.js...");
 
+                let mainTimeoutId;
+                let mainMod;
                 const mainPromise = import('./main.js');
-                const timeoutPromise = new Promise((_, reject) =>
-                    setTimeout(() => reject(new Error("Timeout loading main.js")), 5000)
-                );
+                const timeoutPromise = new Promise((_, reject) => {
+                    mainTimeoutId = setTimeout(() => reject(new Error("Timeout loading main.js")), 5000);
+                });
 
-                const mainMod = await Promise.race([mainPromise, timeoutPromise]);
+                try {
+                    mainMod = await Promise.race([mainPromise, timeoutPromise]);
+                } finally {
+                    clearTimeout(mainTimeoutId);
+                }
                 console.log("✅ App Loader: main.js imported. Initializing...");
 
                 // Ensure DOM has caught up with component injections
@@ -113,7 +121,8 @@ async function main() {
                 // Try to clear loading state if possible
                 const placeholder = document.getElementById('categories-placeholder');
                 if (placeholder) {
-                    placeholder.innerHTML = `<div class="p-4 text-center text-red-500">เกิดข้อผิดพลาดในการโหลดเนื้อหา: ${err.message}</div>`;
+                    placeholder.setAttribute('aria-busy', 'false');
+                    placeholder.innerHTML = `<div class="p-4 text-center text-red-500">เกิดข้อผิดพลาดในการโหลดเนื้อหา: ${escapeHtml(err?.message || 'Unknown error')}</div>`;
                 }
             }
         }
@@ -129,10 +138,12 @@ async function main() {
 
         // 6. Sync Toast Listener
         const syncToast = document.getElementById('sync-toast');
+        let syncToastTimer = null;
         window.addEventListener('auth-synced', () => {
             if (syncToast) {
                 syncToast.classList.remove('translate-y-24', 'opacity-0');
-                setTimeout(() => syncToast.classList.add('translate-y-24', 'opacity-0'), 3000);
+                if (syncToastTimer) clearTimeout(syncToastTimer);
+                syncToastTimer = setTimeout(() => syncToast.classList.add('translate-y-24', 'opacity-0'), 3000);
             }
         });
 
@@ -150,7 +161,7 @@ async function main() {
                     <h2 class="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-2">ระบบขัดข้องชั่วคราว</h2>
                     <p class="text-gray-600 dark:text-gray-400 mb-6 max-w-sm mx-auto">
                         ไม่สามารถเริ่มระบบได้เนื่องจาก: <br>
-                        <span class="text-red-500 font-mono text-sm break-all">${error.message}</span>
+                        <span class="text-red-500 font-mono text-sm break-all">${escapeHtml(error?.message || 'Unknown error')}</span>
                     </p>
                     <button onclick="window.location.reload()" class="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-full shadow-lg transition-transform active:scale-95">
                         รีโหลดหน้าเว็บ

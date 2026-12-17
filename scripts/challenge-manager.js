@@ -384,8 +384,8 @@ export class ChallengeManager {
       console.warn("Failed to load custom quizzes, proceeding with built-in only:", e);
     }
 
-    // Merge lists
-    const allQuizzes = [...quizList, ...customQuizzes];
+    // Merge lists (exclude remedial-only quizzes from multiplayer selector)
+    const allQuizzes = [...quizList.filter(q => !q.isRemedialOnly), ...customQuizzes];
 
     // Group quizzes by category
     const groupedQuizzes = allQuizzes.reduce((acc, quiz) => {
@@ -439,10 +439,10 @@ export class ChallengeManager {
                                     <button class="accordion-header w-full flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-left">
                                         <div class="flex items-center gap-3">
                                             <div class="w-8 h-8 rounded-full bg-white dark:bg-gray-600 flex items-center justify-center shadow-sm p-1">
-                                                <img src="${catDetail.icon}" class="w-full h-full object-contain">
+                                                <img src="${escapeHtml(catDetail.icon || '')}" alt="" class="w-full h-full object-contain">
                                             </div>
                                             <div>
-                                                <div class="font-bold text-gray-700 dark:text-gray-200 text-sm">${catDetail.title}</div>
+                                                <div class="font-bold text-gray-700 dark:text-gray-200 text-sm">${escapeHtml(catDetail.title || '')}</div>
                                                 <div class="text-[10px] text-gray-500 dark:text-gray-400">${quizzes.length} ชุด</div>
                                             </div>
                                         </div>
@@ -1080,7 +1080,7 @@ export class ChallengeManager {
                 <div class="flex flex-col max-w-[85%] ${bubbleClass} px-4 py-2 relative group">
                     <div class="flex items-baseline justify-between gap-3 mb-0.5">
                         <span class="font-bold ${nameClass}">${isMe ? 'คุณ' : escapeHtml(msg.name)}</span>
-                        <span class="text="${timeClass}">${timestamp}</span>
+                        <span class="${timeClass}">${escapeHtml(timestamp)}</span>
                     </div>
                     <p class="text-sm leading-relaxed break-words">${escapeHtml(msg.text)}</p>
                 </div>`;
@@ -1436,7 +1436,7 @@ export class ChallengeManager {
     }
 
     // FIX: Use cached user as fallback if auth isn't fully ready yet to ensure 'isMe' works
-    const currentUser = authManager.currentUser || authManager.getCachedUser();
+    const currentUser = authManager.currentUser || (typeof authManager.getCachedUser === 'function' ? authManager.getCachedUser() : null);
 
     if (container) {
       // 1. Mark all current rows for potential removal

@@ -20,17 +20,37 @@ export class CosmicStarfield {
     this.targetMouseX = 0;
     this.targetMouseY = 0;
     this.dustParticles = [];
-    this.isPaused = document.hidden;
+    this.isDarkMode = () => document.documentElement.classList.contains('dark');
+    this.isPaused = document.hidden || !this.isDarkMode();
     this.rafId = null;
 
     this.resize();
     this.initStars();
     this.bindEvents();
+    this.bindThemeObserver();
     if (!this.isPaused) {
       this.animate();
-    } else {
+    } else if (this.isDarkMode()) {
       this.renderFrame();
     }
+  }
+
+  bindThemeObserver() {
+    if (typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(() => {
+      const shouldPause = document.hidden || !this.isDarkMode();
+      if (shouldPause === this.isPaused) return;
+      this.isPaused = shouldPause;
+      if (this.isPaused) {
+        if (this.rafId) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+      } else if (!this.rafId) {
+        this.animate();
+      }
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   }
 
   resize() {
@@ -240,7 +260,7 @@ export class CosmicStarfield {
   }
 
   animate() {
-    if (this.isPaused) {
+    if (this.isPaused || document.hidden || !this.isDarkMode()) {
       this.rafId = null;
       return;
     }

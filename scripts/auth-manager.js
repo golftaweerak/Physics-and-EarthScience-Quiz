@@ -11,6 +11,7 @@ class AuthManagerInternal {
         this.isInitialized = false;
         this.LOCAL_STORAGE_KEY = 'app_gamification_data'; // คีย์หลักที่คุณใช้เก็บข้อมูลใน LocalStorage
         this.isLoggingIn = false;
+        this.isCloudSyncInProgress = false;
 
         // Promise เพื่อรอให้ตรวจสอบ Auth เสร็จสิ้นครั้งแรก
         this.authReadyPromise = new Promise((resolve) => {
@@ -45,6 +46,9 @@ class AuthManagerInternal {
         onAuthStateChanged(auth, async (user) => {
             const previousUser = this.currentUser; // เก็บสถานะผู้ใช้ก่อนหน้า
             this.isInitialized = true;
+            if (user) {
+                this.isCloudSyncInProgress = true;
+            }
             this.currentUser = user;
             if (user) {
                 console.log("User signed in:", user.uid);
@@ -67,10 +71,10 @@ class AuthManagerInternal {
                     keysToRemove.forEach(k => localStorage.removeItem(k));
                 }
 
-                // Add delay to allow connection to stabilize
-                await new Promise(resolve => setTimeout(resolve, 1000));
-
                 try {
+                    // Add delay to allow connection to stabilize
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+
                     // Optimized: Run sync operations in parallel
                     await Promise.all([
                         this.syncLocalToCloud(user),
@@ -78,8 +82,11 @@ class AuthManagerInternal {
                     ]);
                 } catch (e) {
                     console.warn("Data sync failed:", e);
+                } finally {
+                    this.isCloudSyncInProgress = false;
                 }
             } else {
+                this.isCloudSyncInProgress = false;
                 console.log("User signed out");
             }
             this.notifyUserChange(user);
@@ -253,12 +260,19 @@ class AuthManagerInternal {
         }
     }
 
+    getCachedUser() {
+        return this.currentUser;
+    }
+
     // ลงทะเบียน Callback เพื่ออัปเดต UI เมื่อสถานะล็อกอินเปลี่ยน
     onUserChange(callback) {
         this.onUserChangeCallbacks.push(callback);
         if (this.isInitialized) {
             callback(this.currentUser);
         }
+        return () => {
+            this.onUserChangeCallbacks = this.onUserChangeCallbacks.filter(cb => cb !== callback);
+        };
     }
 
     notifyUserChange(user) {
@@ -343,8 +357,13 @@ class AuthManagerInternal {
         }
 
         // ถ้าไม่ล็อกอิน หรือไม่มีข้อมูลบน Cloud ให้ดึงจาก LocalStorage
-        const localData = localStorage.getItem(this.LOCAL_STORAGE_KEY);
-        return localData ? JSON.parse(localData) : null;
+        try {
+            const localData = localStorage.getItem(this.LOCAL_STORAGE_KEY);
+            return localData ? JSON.parse(localData) : null;
+        } catch (e) {
+            console.warn("AuthManager: Failed to parse local data:", e);
+            return null;
+        }
     }
 
     // ฟังก์ชันหลักสำหรับบันทึกข้อมูล (ใช้แทนการ setItem)
@@ -356,8 +375,8 @@ class AuthManagerInternal {
             console.warn("AuthManager: Failed to save to localStorage:", e);
         }
 
-        // 2. ถ้าล็อกอิน ให้บันทึกลง Firestore ด้วย
-        if (this.currentUser) {
+        // 2. ถ้าล็อกอิน และไม่ได้อยู่ระหว่างการดึงข้อมูลซิงค์เริ่มต้น ให้บันทึกลง Firestore ด้วย
+        if (this.currentUser && !this.isCloudSyncInProgress) {
             try {
                 const userRef = doc(db, "users", this.currentUser.uid);
                 // ใช้ setDoc แบบ merge: true เพื่อไม่ให้ข้อมูลอื่นหาย

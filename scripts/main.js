@@ -4,6 +4,7 @@ import { quizList } from "../data/quizzes-list.js";
 import { getSyllabusForCategory } from "./syllabus-manager.js";
 import { authManager } from "./auth-manager.js";
 import { bindConfirmModalAction, openCompletedQuizModal } from "./ui-utils.js";
+import { escapeHtml } from "./utils.js";
 
 // Complete literal Tailwind class map so Tailwind v4 JIT emits all category theme utilities.
 const COLOR_THEMES = {
@@ -207,6 +208,7 @@ export const toggleAccordion = (toggleElement, forceState) => {
   // The grid-rows trick is a clever way to animate height with Tailwind.
   content.classList.toggle("grid-rows-[1fr]", shouldBeOpen);
   content.classList.toggle("grid-rows-[0fr]", !shouldBeOpen);
+  content.inert = !shouldBeOpen;
 
   // Animate inner content opacity and transform for a smoother "fade and slide in" effect.
   if (innerContent) {
@@ -418,8 +420,8 @@ export function initializePage() {
       const actions = [];
       if (progress.hasProgress) {
         actions.push(`
-            <button data-storage-key="${quiz.storageKey}" class="reset-progress-btn text-[11px] text-gray-500 hover:text-red-500 dark:text-gray-400 dark:hover:text-red-400 transition-colors duration-200 inline-flex items-center font-medium">
-                <svg class="h-3 w-3 mr-1 flex-shrink-0" width="12" height="12" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>
+            <button type="button" data-storage-key="${escapeHtml(quiz.storageKey)}" class="reset-progress-btn relative z-10 text-[11px] text-gray-500 hover:text-red-500 dark:text-gray-400 dark:hover:text-red-400 transition-colors duration-200 inline-flex items-center font-medium">
+                <svg class="h-3 w-3 mr-1 flex-shrink-0" width="12" height="12" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg>
                 ล้างข้อมูล
             </button>`);
       }
@@ -443,27 +445,30 @@ export function initializePage() {
             </div>`;
     }
 
+    let subAccordionCounter = 0;
+
     /**
      * Creates a single quiz card element.
      * @param {object} quiz - The quiz data object.
      * @param {number} index - The index for animation delay.
-     * @returns {HTMLElement} The created anchor element representing the card.
+     * @param {'h3'|'h4'} [headingTag='h3'] - Heading tag matching parent section depth.
+     * @returns {HTMLElement} The created card container element.
      */
-    function createQuizCard(quiz, index) {
+    function createQuizCard(quiz, index, headingTag = 'h3') {
       const categoryDetail = categoryDetails[quiz.category];
       const borderColorClass = (categoryDetail && categoryDetail.color) || "border-gray-400";
       const colorName = borderColorClass.split('-')[1] || 'gray';
       const theme = getColorTheme(colorName);
 
-      const card = document.createElement("a");
-      card.href = quiz.url;
+      const card = document.createElement("div");
       const totalQuestions = quiz.amount || 0;
 
+      card.dataset.quizUrl = quiz.url;
       card.dataset.storageKey = quiz.storageKey;
       card.dataset.totalQuestions = totalQuestions;
 
-      // NEW: More modern card styling using static theme lookup
-      card.className = `quiz-card group flex flex-col h-full bg-white dark:bg-gray-800/50 p-4 rounded-xl border border-gray-200 dark:border-gray-700/60 shadow-sm hover:shadow-lg ${theme.cardBorder} transition-all duration-300 transform hover:-translate-y-1 anim-card-pop-in overflow-hidden`;
+      // NEW: More modern card styling using static theme lookup (uses stretched inner anchor so reset button is not nested inside <a>)
+      card.className = `quiz-card relative group flex flex-col h-full bg-white dark:bg-gray-800/50 p-4 rounded-xl border border-gray-200 dark:border-gray-700/60 shadow-sm hover:shadow-lg ${theme.cardBorder} transition-all duration-300 transform hover:-translate-y-1 anim-card-pop-in overflow-hidden focus-within:ring-2 focus-within:ring-blue-500 focus-within:ring-offset-2 dark:focus-within:ring-offset-gray-900`;
       card.style.animationDelay = `${index * 50}ms`;
 
       const progress = getQuizProgress(quiz.storageKey, totalQuestions);
@@ -471,6 +476,11 @@ export function initializePage() {
 
       const iconBgClass = theme.cardIconBg;
       const titleHoverClass = theme.cardTitleHover;
+      const safeTitle = escapeHtml(quiz.title || 'แบบทดสอบ');
+      const safeDescription = escapeHtml(quiz.description || '');
+      const safeUrl = escapeHtml(quiz.url || '#');
+      const safeIcon = escapeHtml(quiz.icon || './assets/icons/physics.png');
+      const safeAltText = escapeHtml(quiz.altText || quiz.title || 'ไอคอนแบบทดสอบ');
 
       // Generate Badges based on title keywords
       const badges = [];
@@ -485,21 +495,21 @@ export function initializePage() {
        <div class="flex-grow flex items-start gap-4">
          <div class="shrink-0 h-12 w-12 rounded-lg flex items-center justify-center ${iconBgClass} p-2 transition-all duration-300 group-hover:shadow-lg ${theme.cardIconShadow} overflow-hidden" 
               style="height: 3rem; width: 3rem; min-width: 3rem; min-height: 3rem; flex: 0 0 auto;">
-           <img src="${quiz.icon}" alt="${quiz.altText}" ${index > 6 ? 'loading="lazy"' : ''} decoding="async"
+           <img src="${safeIcon}" alt="${safeAltText}" ${index > 6 ? 'loading="lazy"' : ''} decoding="async"
                 class="h-full w-full object-contain transition-transform duration-300 group-hover:scale-110 shrink-0"
                 style="display: block;">
          </div>
          
          <div class="flex-grow min-w-0 overflow-hidden">
-           <h3 class="text-base font-bold text-gray-800 dark:text-gray-100 font-kanit leading-tight transition-colors ${titleHoverClass} line-clamp-2" title="${quiz.title}">
-             ${quiz.title}
-           </h3>
+           <${headingTag} class="text-base font-bold text-gray-800 dark:text-gray-100 font-kanit leading-tight transition-colors ${titleHoverClass} line-clamp-2" title="${safeTitle}">
+             <a href="${safeUrl}" class="quiz-card-link after:absolute after:inset-0 focus:outline-none">${safeTitle}</a>
+           </${headingTag}>
            ${badgesHTML}
            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">จำนวน ${totalQuestions} ข้อ</p>
          </div>
        </div>
        <p class="text-gray-600 dark:text-gray-400 text-xs leading-relaxed mt-3 flex-grow line-clamp-2">
-         ${quiz.description}
+         ${safeDescription}
        </p>
        <div class="progress-footer-wrapper mt-auto pt-3">${progressHTML}</div>
      `;
@@ -508,35 +518,40 @@ export function initializePage() {
 
     /**
      * Creates a nested accordion element for a sub-category.
-     * @param {string} subCategoryTitle - The title for the sub-category accordion.
-     * @param {Array<object>} quizzes - An array of quiz objects for this sub-category.
-     * @param {string} colorName - The base color name (e.g., 'blue') for styling.
-     * @returns {HTMLElement} The created accordion element.
      * @param {object} groupData - The group object containing title, quizzes, level, and shortTitle.
+     * @param {string} colorName - The base color name (e.g., 'blue') for styling.
+     * @param {string} [categoryKey] - Parent category key.
+     * @returns {HTMLElement} The created accordion element.
      */
     function createSubCategoryAccordion(groupData, colorName, categoryKey) {
       const theme = getColorTheme(colorName);
       const accordion = document.createElement('div');
       accordion.className = 'sub-accordion py-1';
 
-      const toggleHeader = document.createElement('div');
+      const subPanelId = `sub-content-${categoryKey || 'cat'}-${++subAccordionCounter}`;
+      const toggleHeader = document.createElement('button');
+      toggleHeader.type = 'button';
       // A slightly different style for the sub-header
-      toggleHeader.className = `sub-section-toggle flex justify-between items-center cursor-pointer p-3 rounded-lg ${theme.subHeader} transition-colors`;
+      toggleHeader.className = `sub-section-toggle w-full text-left flex justify-between items-center cursor-pointer p-3 rounded-lg ${theme.subHeader} transition-colors`;
       toggleHeader.setAttribute('aria-expanded', 'false');
+      toggleHeader.setAttribute('aria-controls', subPanelId);
       toggleHeader.dataset.level = groupData.level;
       toggleHeader.dataset.shortTitle = groupData.shortTitle; // Add short title to dataset
       toggleHeader.innerHTML = `
         <div class="flex-grow min-w-0">
-            <h4 class="font-bold text-sm ${theme.subTitle} truncate pr-2">${groupData.title}</h4>
+            <h3 class="font-bold text-sm ${theme.subTitle} truncate pr-2">${escapeHtml(groupData.title)}</h3>
         </div>
         <div class="flex items-center gap-2 flex-shrink-0">
             <span class="px-2 py-0.5 text-xs font-semibold ${theme.subBadge} rounded-full">${groupData.quizzes.length} ชุด</span>
-            <svg class="chevron-icon h-5 w-5 text-gray-500 dark:text-gray-400 transition-transform duration-300 flex-shrink-0" width="20" height="20" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+            <svg class="chevron-icon h-5 w-5 text-gray-500 dark:text-gray-400 transition-transform duration-300 flex-shrink-0" width="20" height="20" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
         </div>
     `;
 
       const contentDiv = document.createElement("div");
+      contentDiv.id = subPanelId;
+      contentDiv.setAttribute('role', 'region');
       contentDiv.className = "sub-section-content grid grid-rows-[0fr] transition-[grid-template-rows] duration-500 ease-in-out";
+      contentDiv.inert = true;
 
       const innerContentWrapper = document.createElement("div");
       innerContentWrapper.className = "inner-content-wrapper overflow-hidden";
@@ -547,7 +562,7 @@ export function initializePage() {
       // Only create quiz cards if there are quizzes to display.
       if (groupData.quizzes && groupData.quizzes.length > 0) {
         groupData.quizzes.forEach((quiz, index) => {
-          const card = createQuizCard(quiz, index);
+          const card = createQuizCard(quiz, index, 'h4');
           quizGrid.appendChild(card);
         });
       }
@@ -593,18 +608,19 @@ export function initializePage() {
       // Added a thick top border with the category color for better visual grouping.
       section.className = `section-accordion bg-white/80 dark:bg-gray-800/50 backdrop-blur-sm rounded-2xl border shadow-md overflow-hidden border-t-4 ${sectionBorderColor}`;
 
-      const toggleHeader = document.createElement("div");
+      const toggleHeader = document.createElement("button");
+      toggleHeader.type = "button";
       toggleHeader.id = `toggle-${categoryKey}`; // Add unique ID for targeting
       // Dynamic background color for header based on category, with even more subtle opacity in dark mode.
-      toggleHeader.className = `section-toggle flex justify-between items-center cursor-pointer p-4 ${theme.sectionHeader} transition-colors duration-200`;
+      toggleHeader.className = `section-toggle w-full text-left flex justify-between items-center cursor-pointer p-4 ${theme.sectionHeader} transition-colors duration-200`;
 
       // Handle titles with parentheses for better wrapping on small screens.
       const titleMatch = details.title.match(/(.+)\s+\((.+)\)/);
       let titleContent;
 
       if (titleMatch) {
-        const mainTitle = titleMatch[1];
-        const subTitle = titleMatch[2];
+        const mainTitle = escapeHtml(titleMatch[1]);
+        const subTitle = escapeHtml(titleMatch[2]);
         titleContent = `
         <h2 class="text-xl font-bold text-gray-800 dark:text-gray-200 font-kanit flex flex-wrap items-baseline gap-x-2 leading-tight">
           <span>${mainTitle}</span>
@@ -612,7 +628,7 @@ export function initializePage() {
         </h2>
       `;
       } else {
-        titleContent = `<h2 class="text-xl font-bold text-gray-800 dark:text-gray-200 font-kanit">${details.title}</h2>`;
+        titleContent = `<h2 class="text-xl font-bold text-gray-800 dark:text-gray-200 font-kanit">${escapeHtml(details.title)}</h2>`;
       }
 
       const iconBgClass = theme.iconBg; // Lighter, glowing background for dark mode
@@ -621,14 +637,14 @@ export function initializePage() {
       toggleHeader.innerHTML = `
       <div class="flex items-center min-w-0 gap-4">
         <div class="section-icon-container shrink-0 h-12 w-12 rounded-full flex items-center justify-center border-2 ${iconBorderClass} ${iconBgClass} transition-all duration-300 shadow-md ${theme.iconShadow} overflow-hidden" style="height: 3rem; width: 3rem; min-width: 3rem; min-height: 3rem; flex: 0 0 auto;">
-          <img src="${details.icon}" alt="${details.title} Icon" class="section-main-icon h-8 w-8 transition-transform duration-300 ease-in-out" style="height: 2rem; width: 2rem; display: block;">
+          <img src="${escapeHtml(details.icon)}" alt="${escapeHtml(details.title)} Icon" class="section-main-icon h-8 w-8 transition-transform duration-300 ease-in-out" style="height: 2rem; width: 2rem; display: block;">
         </div>
         <div class="min-w-0">
           ${titleContent}
           <p class="text-xs font-normal text-gray-500 dark:text-gray-400 -mt-1">${quizzes.length} ชุด</p>
         </div>
       </div>
-      <svg class="chevron-icon h-6 w-6 text-gray-500 dark:text-gray-400 transition-transform duration-300 flex-shrink-0" width="24" height="24" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
+      <svg class="chevron-icon h-6 w-6 text-gray-500 dark:text-gray-400 transition-transform duration-300 flex-shrink-0" width="24" height="24" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
     `;
       // Accessibility: Add ARIA attributes for the accordion header
       toggleHeader.setAttribute("aria-expanded", "false");
@@ -643,6 +659,8 @@ export function initializePage() {
       // Accessibility: Add ID and ARIA attributes for the content panel
       contentDiv.id = `content-${categoryKey}`;
       contentDiv.setAttribute("role", "region");
+      contentDiv.setAttribute("aria-labelledby", `toggle-${categoryKey}`);
+      contentDiv.inert = true;
 
       const hasSubCategories = ['PosnEarthScience', 'PosnAstroJunior', 'PosnAstroSenior', 'ChallengePOSN', 'AstronomyReview', 'PhysicsM4', 'PhysicsM5', 'PhysicsM6', 'EarthSpaceScienceBasic', 'EarthSpaceScienceAdvance'].includes(categoryKey);
 
@@ -654,7 +672,7 @@ export function initializePage() {
           const quizGrid = document.createElement("div");
           quizGrid.className = "quiz-grid-container p-4 md:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2";
           groupedData[0].quizzes.forEach((quiz, index) => {
-            const card = createQuizCard(quiz, index);
+            const card = createQuizCard(quiz, index, 'h3');
             quizGrid.appendChild(card);
           });
           innerContentWrapper.appendChild(quizGrid);
@@ -688,7 +706,7 @@ export function initializePage() {
         const quizGrid = document.createElement("div");
         quizGrid.className = "quiz-grid-container p-4 md:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2";
         quizzes.forEach((quiz, index) => {
-          const card = createQuizCard(quiz, index);
+          const card = createQuizCard(quiz, index, 'h3');
           quizGrid.appendChild(card);
         });
         innerContentWrapper.appendChild(quizGrid);
@@ -747,6 +765,9 @@ export function initializePage() {
       // --- 3. Handle visibility and button generation ---
       if (!activeToggle) {
         floatingNavContainer.classList.add('opacity-0', 'pointer-events-none', 'translate-y-full');
+        floatingNavContainer.inert = true;
+        document.body.dataset.floatingNavActive = 'false';
+        window.dispatchEvent(new CustomEvent('floating-nav-change'));
         return;
       }
 
@@ -807,7 +828,7 @@ export function initializePage() {
         const mainTitle = details.title.split('(')[0].trim();
         const button = createFloatingButton({
           ariaLabel: `ไปที่หมวดหมู่ ${mainTitle}`,
-          innerHTML: `<img src="${details.icon}" alt="${mainTitle} icon" class="h-5 w-5" style="height: 1.25rem; width: 1.25rem;">`,
+          innerHTML: `<img src="${escapeHtml(details.icon)}" alt="${escapeHtml(mainTitle)} icon" class="h-5 w-5" style="height: 1.25rem; width: 1.25rem;">`,
           onClick: (e) => {
             const targetToggle = document.getElementById(toggle.id); // Use closure to get the correct toggle
             if (targetToggle) {
@@ -833,7 +854,8 @@ export function initializePage() {
           fragment.appendChild(subSeparator);
 
           subToggles.forEach(subToggle => {
-            const subTitle = subToggle.querySelector('h4').textContent;
+            const headingEl = subToggle.querySelector('h3, h4');
+            const subTitle = headingEl ? headingEl.textContent : '';
 
             // Extract "บทที่ X" for the button text, otherwise use a short title.
             let buttonText;
@@ -846,7 +868,7 @@ export function initializePage() {
 
             const subButton = createFloatingButton({
               ariaLabel: `ไปที่ ${subTitle}`,
-              innerHTML: `<span class="text-xs font-bold whitespace-nowrap">${buttonText}</span>`,
+              innerHTML: `<span class="text-xs font-bold whitespace-nowrap">${escapeHtml(buttonText)}</span>`,
               classList: `flex items-center justify-center h-7 px-3 rounded-lg ${btnThemeClasses} shadow-sm border`,
               onClick: () => {
                 const isAlreadyOpen = subToggle.getAttribute('aria-expanded') === 'true';
@@ -869,6 +891,9 @@ export function initializePage() {
 
       // Show the nav (the container's transition will handle the fade/slide)
       floatingNavContainer.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-full');
+      floatingNavContainer.inert = false;
+      document.body.dataset.floatingNavActive = 'true';
+      window.dispatchEvent(new CustomEvent('floating-nav-change'));
       // No specific button animation needed here as requested.
     }
 
@@ -892,15 +917,15 @@ export function initializePage() {
       ]
     };
 
+    const getStandardQuizzes = () => quizList.filter(q => !q.isRemedialOnly);
+
     // NEW: Function to update stats based on selected track
     function updateHeaderStats(track) {
       if (!quizListHeader || !quizCountDisplay) return;
 
       const targetCategories = TRACK_MAPPING[track];
-      // Filter quizzes based on the track's categories
-      const filteredQuizzes = quizList.filter(q => {
-        // If no categories defined for the track, assume all? Or none?
-        // For safety, if targetCategories is undefined, show 0.
+      // Filter quizzes based on the track's categories (exclude remedial-only quizzes)
+      const filteredQuizzes = getStandardQuizzes().filter(q => {
         return targetCategories && targetCategories.includes(q.category);
       });
 
@@ -909,23 +934,32 @@ export function initializePage() {
 
       if (totalQuizCount > 0) {
         quizCountDisplay.innerHTML = `
-        <div>
+        <span class="block">
             <span class="text-sm font-bold">แบบฝึกหัดทั้งหมด</span> 
             <span class="text-sm font-bold text-teal-600 dark:text-teal-400 ml-2">${totalQuizCount} ชุด</span>
-        </div>
-        <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">จำนวนคำถามทั้งหมด ${totalQuestionsCount.toLocaleString()} ข้อ</div>
+        </span>
+        <span class="block text-xs text-gray-500 dark:text-gray-400 mt-1">จำนวนคำถามทั้งหมด ${totalQuestionsCount.toLocaleString()} ข้อ</span>
       `;
         quizListHeader.classList.remove('hidden');
+        quizListHeader.classList.add('flex');
       } else {
-        // Optionally hide or show "0 items"
         quizListHeader.classList.add('hidden');
+        quizListHeader.classList.remove('flex');
       }
     }
     // --- TRACK SWITCHER & CATEGORY RENDERING ---
 
     const container = document.getElementById("quiz-categories-container");
     let currentlyOpenSectionToggle = null;
-    let currentTrack = localStorage.getItem('selectedTrack') || 'high_school';
+    let currentTrack = 'high_school';
+    try {
+      const savedTrack = localStorage.getItem('selectedTrack');
+      if (savedTrack && TRACK_MAPPING[savedTrack]) {
+        currentTrack = savedTrack;
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsing contexts.
+    }
 
     function updateTrackButtonStyles() {
       const btnHighSchool = document.getElementById('track-btn-high-school');
@@ -934,7 +968,7 @@ export function initializePage() {
       if (!btnHighSchool || !btnPosn) return;
 
       // Base classes for layout and transition
-      const baseClasses = "relative flex-1 flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-bold rounded-xl transition-all duration-300 transform scale-100 focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-gray-900";
+      const baseClasses = "relative flex-1 flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-bold rounded-xl transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-gray-900";
 
       // Reset base classes
       btnHighSchool.className = baseClasses;
@@ -942,18 +976,22 @@ export function initializePage() {
 
       // Active & Inactive Styles
       // HS: Blue Gradient
-      const activeHS = "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg shadow-blue-500/30 scale-105 z-10 ring-2 ring-white/20";
+      const activeHS = "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg shadow-blue-500/30 z-10 ring-2 ring-white/20";
       // POSN: Purple Gradient
-      const activePOSN = "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg shadow-purple-500/30 scale-105 z-10 ring-2 ring-white/20";
+      const activePOSN = "bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg shadow-purple-500/30 z-10 ring-2 ring-white/20";
 
       const inactive = "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/50 hover:text-gray-900 dark:hover:text-gray-200";
 
       if (currentTrack === 'high_school') {
         btnHighSchool.classList.add(...activeHS.split(" "));
         btnPosn.classList.add(...inactive.split(" "));
+        btnHighSchool.setAttribute('aria-pressed', 'true');
+        btnPosn.setAttribute('aria-pressed', 'false');
       } else {
         btnPosn.classList.add(...activePOSN.split(" "));
         btnHighSchool.classList.add(...inactive.split(" "));
+        btnPosn.setAttribute('aria-pressed', 'true');
+        btnHighSchool.setAttribute('aria-pressed', 'false');
       }
     }
 
@@ -963,13 +1001,13 @@ export function initializePage() {
 
       // Improved container with glass effect and padding
       switcherContainer.innerHTML = `
-        <div class="relative flex p-1.5 bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm max-w-lg mx-auto">
+        <div class="relative flex p-1.5 bg-white/80 dark:bg-gray-800/80 backdrop-blur-md rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm max-w-lg mx-auto" role="group" aria-label="เลือกสายการเรียน">
            <!-- High School Button -->
            <button 
+              type="button"
               id="track-btn-high-school"
-              onclick="window.switchTrack('high_school')"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                 <path d="M10.394 2.08a1 1 0 00-.788 0l-7 3a1 1 0 000 1.84L5.25 8.051a.999.999 0 01.356-.257l4-1.714a1 1 0 11.788 1.838L7.667 9.088l1.94.831a1 1 0 00.787 0l7-3a1 1 0 000-1.838l-7-3zM3.31 9.397L5 10.12v4.102a8.969 8.969 0 00-1.05-.174 1 1 0 01-.89-.89 11.115 11.115 0 01.25-3.762zM9.3 16.573A9.026 9.026 0 007 14.935v-3.957l1.818.78a3 3 0 002.364 0l5.508-2.361a11.026 11.026 0 01.25 3.762 1 1 0 01-.89.89 8.968 8.968 0 00-5.35 2.524 1 1 0 01-1.4 0zM6 18a1 1 0 001-1v-2.065a8.935 8.935 0 00-2-.712V17a1 1 0 001 1z" />
               </svg>
               <span>ฟิสิกส์ & วิทย์โลก ม.ปลาย</span>
@@ -977,24 +1015,30 @@ export function initializePage() {
            
            <!-- POSN Button -->
            <button 
+              type="button"
               id="track-btn-posn"
-              onclick="window.switchTrack('posn')"
            >
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                 <path fill-rule="evenodd" d="M12.395 2.553a1 1 0 00-1.45-.385c-.345.23-.614.558-.822.88-.214.33-.403.713-.57 1.116-.334.804-.614 1.768-.84 2.734a31.365 31.365 0 00-.613 3.58 2.64 2.64 0 01-.945-1.067c-.328-.68-.398-1.534-.398-2.654A1 1 0 005.05 6.05 6.981 6.981 0 003 11a7 7 0 1011.95-4.95c-.592-.591-.98-.985-1.348-1.467-.363-.476-.724-1.063-1.207-2.03zM12.12 15.12A3 3 0 017 13s.879.5 2.5.5c0-1 .5-4 1.25-4.5.5 1 .786 1.293 1.371 1.879A2.99 2.99 0 0113 13a2.99 2.99 0 01-.879 2.121z" clip-rule="evenodd" />
               </svg>
               <span>สอวน. วิทย์โลก & ดาราศาสตร์</span>
            </button>
         </div>
       `;
+      switcherContainer.querySelector('#track-btn-high-school')?.addEventListener('click', () => window.switchTrack('high_school'));
+      switcherContainer.querySelector('#track-btn-posn')?.addEventListener('click', () => window.switchTrack('posn'));
       updateTrackButtonStyles();
     }
 
     // Expose to window
     window.switchTrack = (track) => {
-      if (currentTrack === track) return;
+      if (!TRACK_MAPPING[track] || currentTrack === track) return;
       currentTrack = track;
-      localStorage.setItem('selectedTrack', track);
+      try {
+        localStorage.setItem('selectedTrack', track);
+      } catch {
+        // Ignore storage write failures.
+      }
       updateTrackButtonStyles();
       updateHeaderStats(track); // Update stats when track changes
       renderCategories();
@@ -1005,8 +1049,8 @@ export function initializePage() {
       if (!container) return;
       currentlyOpenSectionToggle = null;
 
-      // Filter and Sort Logic
-      const groupedQuizzes = quizList.reduce((acc, quiz) => {
+      // Filter and Sort Logic (exclude remedial-only quizzes)
+      const groupedQuizzes = getStandardQuizzes().reduce((acc, quiz) => {
         const category = quiz.category || "Uncategorized";
         if (!acc[category]) acc[category] = [];
         acc[category].push(quiz);
@@ -1036,15 +1080,10 @@ export function initializePage() {
       // Render
       const fragment = document.createDocumentFragment();
 
-      // Add Track Switcher Button Row (if it was inside container, but we moved it out. Placeholder logic remains)
-
       if (sortedCategories.length === 0) {
-        // Only show empty state if we really have no content for this track
-        // (Maybe allow showing "All" fallback?)
-
         container.innerHTML = `
             <div class="text-center py-16 text-gray-400 dark:text-gray-500">
-                <svg class="w-16 h-16 mx-auto mb-4 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <svg class="w-16 h-16 mx-auto mb-4 text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                 <p>ไม่พบรายการแบบฝึกหัดในหมวดนี้</p>
                 <p class="text-sm mt-2">โปรดลองเลือกหมวดอื่น</p>
             </div>
@@ -1059,31 +1098,24 @@ export function initializePage() {
         container.appendChild(fragment);
       }
 
-      // Updates Listeners
-      setTimeout(() => {
-        const sectionToggles = getSectionToggles();
-
-        // Remove old listeners? No easy way to remove anonymous listeners.
-        // But recreating elements (innerHTML = "") clears old listeners on those elements.
-        // So we just attach new ones.
-
-        sectionToggles.forEach((toggle) => {
-          toggle.addEventListener("click", () => {
-            const isThisTheCurrentlyOpen = currentlyOpenSectionToggle === toggle;
-            if (isThisTheCurrentlyOpen) {
-              toggleAccordion(toggle, "close");
-              currentlyOpenSectionToggle = null;
-            } else {
-              if (currentlyOpenSectionToggle) toggleAccordion(currentlyOpenSectionToggle, "close");
-              toggleAccordion(toggle, "open");
-              currentlyOpenSectionToggle = toggle;
-            }
-            updateFloatingNav(currentlyOpenSectionToggle, sectionToggles);
-          });
+      // Bind section toggle listeners synchronously now that DOM is attached.
+      const sectionToggles = getSectionToggles();
+      sectionToggles.forEach((toggle) => {
+        toggle.addEventListener("click", () => {
+          const isThisTheCurrentlyOpen = currentlyOpenSectionToggle === toggle;
+          if (isThisTheCurrentlyOpen) {
+            toggleAccordion(toggle, "close");
+            currentlyOpenSectionToggle = null;
+          } else {
+            if (currentlyOpenSectionToggle) toggleAccordion(currentlyOpenSectionToggle, "close");
+            toggleAccordion(toggle, "open");
+            currentlyOpenSectionToggle = toggle;
+          }
+          updateFloatingNav(currentlyOpenSectionToggle, sectionToggles);
         });
+      });
 
-        updateFloatingNav(null, sectionToggles); // Initial nav update
-      }, 50);
+      updateFloatingNav(null, sectionToggles); // Initial nav update
     }
 
     // --- INITIALIZE UI ---
@@ -1094,9 +1126,55 @@ export function initializePage() {
     // Create and append the floating navigation container
     const floatingNavContainer = document.createElement('div');
     floatingNavContainer.id = 'floating-nav-container';
-    floatingNavContainer.className = 'fixed bottom-4 left-1/2 p-2 bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm shadow-xl rounded-t-xl transform -translate-x-1/2 opacity-0 pointer-events-none translate-y-full transition-all duration-300 z-40 border border-gray-200 dark:border-gray-700 max-w-[95vw] overflow-x-auto overflow-y-hidden modern-scrollbar';
+    floatingNavContainer.className = 'fixed bottom-4 left-1/2 p-2 bg-white/60 dark:bg-gray-900/60 backdrop-blur-sm shadow-xl rounded-xl transform -translate-x-1/2 opacity-0 pointer-events-none translate-y-full transition-all duration-300 z-30 border border-gray-200 dark:border-gray-700 max-w-[95vw] overflow-x-auto overflow-y-hidden modern-scrollbar';
+    floatingNavContainer.inert = true;
     floatingNavContainer.innerHTML = `<div id="floating-nav-buttons" class="flex flex-row flex-nowrap items-center gap-2"></div>`;
     document.body.appendChild(floatingNavContainer);
+
+    /**
+     * Switches track if needed, expands a category section matching a `#category-...` hash, and scrolls to it.
+     * @param {string} targetId
+     */
+    function openCategoryByHash(targetId) {
+      if (!targetId || !targetId.startsWith('#category-')) return;
+
+      let targetSection = null;
+      try {
+        targetSection = document.querySelector(targetId);
+      } catch {
+        return;
+      }
+
+      // If category belongs to the inactive track, switch tracks first before opening
+      if (!targetSection) {
+        const categoryKey = targetId.replace(/^#category-/, '');
+        const targetTrack = Object.keys(TRACK_MAPPING).find(t => TRACK_MAPPING[t].includes(categoryKey));
+        if (targetTrack && targetTrack !== currentTrack && typeof window.switchTrack === 'function') {
+          window.switchTrack(targetTrack);
+          let newSection = null;
+          try {
+            newSection = document.querySelector(targetId);
+          } catch {
+            return;
+          }
+          const newToggle = newSection?.querySelector('.section-toggle');
+          if (newToggle) newToggle.click();
+          if (newSection) setTimeout(() => scrollToElement(newSection), SCROLL_DELAY);
+        }
+        return;
+      }
+
+      const targetToggle = targetSection.querySelector('.section-toggle');
+      if (targetToggle) {
+        const isAlreadyOpen = targetToggle.getAttribute('aria-expanded') === 'true';
+        if (!isAlreadyOpen) {
+          targetToggle.click();
+        } else {
+          updateFloatingNav(targetToggle, getSectionToggles());
+        }
+        setTimeout(() => scrollToElement(targetSection), SCROLL_DELAY);
+      }
+    }
 
     /**
      * Handles clicks on navigation links (e.g., in the header) that point to category sections.
@@ -1108,44 +1186,13 @@ export function initializePage() {
       if (!navLink) return;
 
       event.preventDefault();
-      const targetId = navLink.hash;
-      let targetSection = document.querySelector(targetId);
-
-      // If category belongs to the inactive track, switch tracks first before opening
-      if (!targetSection) {
-        const categoryKey = targetId.replace(/^#category-/, '');
-        const targetTrack = Object.keys(TRACK_MAPPING).find(t => TRACK_MAPPING[t].includes(categoryKey));
-        if (targetTrack && targetTrack !== currentTrack && typeof window.switchTrack === 'function') {
-          window.switchTrack(targetTrack);
-          setTimeout(() => {
-            const newSection = document.querySelector(targetId);
-            const newToggle = newSection?.querySelector('.section-toggle');
-            if (newToggle) newToggle.click();
-            if (newSection) setTimeout(() => scrollToElement(newSection), SCROLL_DELAY);
-          }, 80);
-        }
-        return;
-      }
-
-      const targetToggle = targetSection.querySelector('.section-toggle');
-      if (targetToggle) {
-        const isAlreadyOpen = targetToggle.getAttribute('aria-expanded') === 'true';
-        if (!isAlreadyOpen) {
-          // Programmatically click the toggle to trigger all associated logic
-          // (closing other sections, updating floating nav, etc.)
-          targetToggle.click();
-        } else {
-          // If the section is already open, the click won't change the state,
-          // so we need to manually ensure the floating nav is visible and updated.
-          updateFloatingNav(targetToggle, getSectionToggles());
-        }
-        // Use a longer timeout here as well to ensure any closing animation has finished
-        // before scrolling, which gives a more stable final position. The animation
-        // is 500ms, so we wait slightly longer.
-        setTimeout(() => scrollToElement(targetSection), SCROLL_DELAY);
-      }
+      openCategoryByHash(navLink.hash);
     }
     document.addEventListener('click', handleCategoryNavigation);
+    window.addEventListener('hashchange', () => openCategoryByHash(window.location.hash));
+    if (window.location.hash && window.location.hash.startsWith('#category-')) {
+      openCategoryByHash(window.location.hash);
+    }
 
     /**
      * Handles the logic when a reset progress button is clicked.
@@ -1162,6 +1209,7 @@ export function initializePage() {
 
       const onConfirm = () => {
         authManager.deleteQuizHistoryItem(key);
+        window.dispatchEvent(new CustomEvent("quiz-progress-changed"));
         const progressWrapper = card.querySelector(".progress-footer-wrapper");
         if (!progressWrapper) return;
         const newProgress = getQuizProgress(key, totalQuestions);
@@ -1186,10 +1234,13 @@ export function initializePage() {
     const randomQuizBtn = document.getElementById("random-quiz-btn");
     if (randomQuizBtn) {
       randomQuizBtn.addEventListener("click", () => {
-        if (quizList && quizList.length > 0) {
-          const randomIndex = Math.floor(Math.random() * quizList.length);
-          const randomQuizUrl = quizList[randomIndex].url;
-          window.location.href = randomQuizUrl;
+        const standardQuizzes = getStandardQuizzes();
+        const targetCategories = TRACK_MAPPING[currentTrack] || [];
+        const trackPool = standardQuizzes.filter(q => targetCategories.includes(q.category));
+        const pool = trackPool.length > 0 ? trackPool : standardQuizzes;
+        if (pool.length > 0) {
+          const randomIndex = Math.floor(Math.random() * pool.length);
+          window.location.href = pool[randomIndex].url;
         }
       });
     }
@@ -1229,18 +1280,30 @@ export function initializePage() {
 
         if (currentProgress.isFinished) {
           event.preventDefault();
-          const cardTitleEl = card.querySelector("h3");
+          const cardTitleEl = card.querySelector("h3, h4");
           openCompletedQuizModal({
             title: cardTitleEl ? cardTitleEl.textContent.trim() : "แบบทดสอบ",
-            url: card.href,
+            url: card.dataset.quizUrl || card.href,
             storageKey,
-            triggerElement: card,
+            triggerElement: card.querySelector("a.quiz-card-link") || card,
             modal: completedModal,
             onStartOver: (k) => authManager.deleteQuizHistoryItem(k),
           });
         }
       });
     }
+
+    window.addEventListener("auth-synced", () => {
+      if (!container) return;
+      container.querySelectorAll(".quiz-card").forEach((card) => {
+        const key = card.dataset.storageKey;
+        const totalQuestions = parseInt(card.dataset.totalQuestions, 10);
+        const progressWrapper = card.querySelector(".progress-footer-wrapper");
+        const quiz = quizList.find((q) => q.storageKey === key);
+        if (!key || !progressWrapper || !quiz) return;
+        progressWrapper.innerHTML = createProgressHTML(getQuizProgress(key, totalQuestions), quiz);
+      });
+    });
 
   } catch (error) {
     console.error("Failed to initialize main page:", error);
