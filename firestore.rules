@@ -10,8 +10,14 @@ service cloud.firestore {
       // =========================================================================
       // 🚨 จุดที่ 1: สิทธิ์การเขียนข้อมูลโปรไฟล์และ XP (Collection 'users')
       // =========================================================================
-      // ปัจจุบัน: เปิดให้หน้าเว็บเซฟคะแนนตัวเองได้ (เผื่อกรณีคุณยังไม่ได้ใช้ Cloud Functions 100%)
-      allow write: if request.auth != null && request.auth.uid == userId; 
+      // ปัจจุบัน: เปิดให้หน้าเว็บเซฟคะแนนตัวเองได้ แต่ห้ามผู้ใช้เพิ่มหรือแก้ไขฟิลด์ role เอง
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+                    && !request.resource.data.keys().hasAny(['role']);
+      allow update: if request.auth != null
+                    && request.auth.uid == userId
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']);
+      allow delete: if request.auth != null && request.auth.uid == userId; 
       
       // 🛡️ อนาคต (เมื่อคุณย้ายการคำนวณ XP ไปบน Cloud Functions หมดแล้ว):
       // ให้ลบบรรทัด "ปัจจุบัน" ข้างบนทิ้ง แล้วเอาเครื่องหมาย // ออกจากบรรทัดข้างล่างนี้แทน

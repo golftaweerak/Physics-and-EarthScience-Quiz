@@ -83,7 +83,9 @@ describe('Sitewide Quick Sweep Regression Checks', () => {
     expect(leaderboardSrc).toContain('isSafeAvatarUrl');
     expect(leaderboardSrc).toContain('data-user-key="${escapeHtml(userKey)}"');
     expect(leaderboardSrc).toContain('escapeHtml(formatLeaderboardDisplayName(');
-    expect(leaderboardSrc).toMatch(/try\s*\{\s*lastData\s*=\s*JSON\.parse\(localStorage\.getItem\(storageKey\)\)/);
+    expect(leaderboardSrc).toContain('getDailyRankDelta');
+    const leaderboardUtilsSrc = readRepoFile('scripts/leaderboard-utils.js');
+    expect(leaderboardUtilsSrc).toMatch(/try\s*\{[\s\S]*?JSON\.parse\([\s\S]*?\}\s*catch/);
 
     const profileModalSrc = readRepoFile('scripts/profile-modal.js');
     expect(profileModalSrc).toMatch(/import \{[^}]*escapeHtml[^}]*\} from '\.\/utils\.js'/);

@@ -4,6 +4,7 @@ import { collection, query, orderBy, limit, getDocs, where, getCountFromServer }
 import { XP_THRESHOLDS, TRACK_TITLES, PROFICIENCY_GROUPS, getLevelBorderClass, getAvatarFrameClass } from './gamification.js';
 import { openProfileModal } from './profile-modal.js';
 import { escapeHtml, isSafeAvatarUrl, toSafeInt, formatLeaderboardDisplayName } from './utils.js';
+import { computeLeaderboardScore, rankLeaderboardEntries, getDailyRankDelta } from './leaderboard-utils.js';
 
 function getLevelInfoForLeaderboard(xp, type) {
     let track = 'overall';
@@ -34,27 +35,6 @@ function getLevelInfoForLeaderboard(xp, type) {
     const titleIndex = Math.min(Math.max(0, level - 1), titles.length - 1);
     const title = titles[titleIndex];
     return { level, title };
-}
-
-function computeUserScore(user, type) {
-    let score = toSafeInt(user[type], 0);
-    const trackMap = {
-        physicsTrackXP: 'physics',
-        earthTrackXP: 'earth',
-        posnEarthTrackXP: 'posn_earth',
-        posnAstroTrackXP: 'posn_astro',
-    };
-    const track = trackMap[type];
-    if (track) {
-        let calculatedTrackXP = 0;
-        for (const group of Object.values(PROFICIENCY_GROUPS)) {
-            if (group.track === track) {
-                calculatedTrackXP += toSafeInt(user[group.field], 0);
-            }
-        }
-        score = Math.max(score, calculatedTrackXP);
-    }
-    return score;
 }
 
 export async function initializeLeaderboard() {
@@ -107,20 +87,7 @@ export async function initializeLeaderboard() {
 
             const leaderboard = [];
             querySnapshot.forEach((doc) => {
-                const raw = doc.data() || {};
-                leaderboard.push({
-                    id: doc.id,
-                    ...raw,
-                    _computedScore: computeUserScore(raw, type),
-                    _safeLevel: Math.max(1, toSafeInt(raw.level, 1)),
-                });
-            });
-
-            // Re-sort deterministically using sanitized numeric scores
-            leaderboard.sort((a, b) => {
-                if (b._computedScore !== a._computedScore) return b._computedScore - a._computedScore;
-                if (b._safeLevel !== a._safeLevel) return b._safeLevel - a._safeLevel;
-                return String(a.displayName || '').localeCompare(String(b.displayName || ''), 'th');
+                leaderboard.push({ id: doc.id, ...(doc.data() || {}) });
             });
 
             if (leaderboard.length === 0) {
@@ -128,17 +95,19 @@ export async function initializeLeaderboard() {
                 return;
             }
 
+            const rankedLeaderboard = rankLeaderboardEntries(leaderboard, type);
+
             const currentUser = authManager?.currentUser;
             const currentUserId = currentUser ? currentUser.uid : null;
             const localState = (await authManager.loadUserData()) || {};
             if (requestId !== activeRequestId) return;
 
-            const userInTop50 = leaderboard.some(u => u.id === currentUserId);
+            const userInTop50 = rankedLeaderboard.some(entry => entry.user.id === currentUserId);
             let userRankData = null;
 
             if (!userInTop50 && currentUserId) {
                 try {
-                    const userScore = computeUserScore(localState, type);
+                    const userScore = computeLeaderboardScore(localState, type);
                     const rankQuery = query(usersRef, where(type, '>', userScore));
                     const snapshot = await authManager.retryOperation(() => getCountFromServer(rankQuery));
                     if (requestId !== activeRequestId) return;
@@ -167,17 +136,7 @@ export async function initializeLeaderboard() {
                 }
             }
 
-            // Standard competition ranks (ties share the same rank)
-            let prevScore = null;
-            let prevRank = 0;
-            const rankedLeaderboard = leaderboard.map((user, index) => {
-                const rank = user._computedScore === prevScore ? prevRank : index + 1;
-                prevScore = user._computedScore;
-                prevRank = rank;
-                return { user, rank };
-            });
-
-            // --- Rank Change Logic (Local Tracking) ---
+            // --- Daily Rank Change Logic (Shared with profile.html) ---
             let myRankChange = null;
             if (currentUserId) {
                 let currentRank = null;
@@ -188,25 +147,7 @@ export async function initializeLeaderboard() {
                     currentRank = userRankData.rank;
                 }
 
-                if (typeof currentRank === 'number') {
-                    const storageKey = `lb_last_rank_${type}_${currentUserId}`;
-                    let lastData = null;
-                    try {
-                        lastData = JSON.parse(localStorage.getItem(storageKey));
-                    } catch {
-                        lastData = null;
-                    }
-
-                    if (lastData && typeof lastData.rank === 'number') {
-                        myRankChange = lastData.rank - currentRank;
-                    }
-
-                    try {
-                        localStorage.setItem(storageKey, JSON.stringify({ rank: currentRank, timestamp: Date.now() }));
-                    } catch {
-                        // Ignore storage quota / private-mode errors
-                    }
-                }
+                myRankChange = getDailyRankDelta(type, currentUserId, currentRank);
             }
 
             userLookup.clear();
@@ -222,9 +163,12 @@ export async function initializeLeaderboard() {
                     const isUp = change > 0;
                     const colorClass = isUp ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400';
                     const icon = isUp ? '▲' : '▼';
-                    changeHtml = `<div class="text-[10px] font-bold ${colorClass} flex items-center justify-center -mt-1">${icon} ${Math.abs(change)}</div>`;
+                    const titleText = isUp
+                        ? `อันดับขึ้น ${change} อันดับจากต้นวัน`
+                        : `อันดับลง ${Math.abs(change)} อันดับจากต้นวัน`;
+                    changeHtml = `<div class="text-[10px] font-bold ${colorClass} flex items-center justify-center -mt-1" title="${titleText}">${icon} ${Math.abs(change)}</div>`;
                 } else if (change === 0) {
-                    changeHtml = `<div class="text-[10px] font-bold text-gray-400 flex items-center justify-center -mt-1">-</div>`;
+                    changeHtml = `<div class="text-[10px] font-bold text-gray-400 flex items-center justify-center -mt-1" title="อันดับคงที่">-</div>`;
                 }
 
                 let rankIcon = rank;

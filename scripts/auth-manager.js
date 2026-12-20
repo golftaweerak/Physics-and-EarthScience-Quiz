@@ -4,6 +4,117 @@ import { signInWithPopup, signOut, onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, setDoc, updateDoc, collection, getDocs, writeBatch, deleteDoc, terminate } from "firebase/firestore";
 import { showToast } from './toast.js';
 
+const ADDITIVE_COUNTERS = [
+    'quizzesCompleted',
+    'totalQuestionsAnswered',
+    'totalCorrectAnswers',
+    'perfectScores',
+    'highScores80',
+    'weekendQuizzesCompleted',
+];
+
+const SET_UNION_ARRAYS = [
+    'badges',
+    'unlockedAchievements',
+    'achievements',
+    'inventory',
+];
+
+/**
+ * Returns a shallow copy of a plain user payload object without the `role` field.
+ * Clients must never create or modify `role` on their own user document.
+ * @param {object} data
+ * @returns {object}
+ */
+export function sanitizeUserPayload(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+    const copy = { ...data };
+    delete copy.role;
+    return copy;
+}
+
+/**
+ * Resolves the authoritative XP value from a user data object (`xp` preferred over legacy `totalXP`).
+ * @param {object | null | undefined} data
+ * @returns {number}
+ */
+export function resolveUserXP(data) {
+    if (!data || typeof data !== 'object') return 0;
+    if (data.xp !== undefined && data.xp !== null) {
+        const val = Number(data.xp);
+        if (Number.isFinite(val)) return val;
+    }
+    if (data.totalXP !== undefined && data.totalXP !== null) {
+        const val = Number(data.totalXP);
+        if (Number.isFinite(val)) return val;
+    }
+    return 0;
+}
+
+/**
+ * Returns true when local guest data holds meaningful progress worth merging into Cloud.
+ * @param {object | null | undefined} localData
+ * @returns {boolean}
+ */
+export function hasGuestProgress(localData) {
+    if (!localData || typeof localData !== 'object' || Array.isArray(localData)) return false;
+    return (
+        resolveUserXP(localData) > 0 ||
+        Number(localData.quizzesCompleted || 0) > 0 ||
+        Number(localData.totalQuestionsAnswered || 0) > 0
+    );
+}
+
+/**
+ * Merges un-synced local guest progress into existing Cloud user data without overwriting Cloud identity/config
+ * or copying privileged fields such as `role`.
+ * @param {object} cloudData
+ * @param {object} localData
+ * @returns {object}
+ */
+export function mergeGuestWithCloudData(cloudData, localData) {
+    const baseCloud = cloudData && typeof cloudData === 'object' ? cloudData : {};
+    const baseLocal = localData && typeof localData === 'object' ? localData : {};
+    const merged = { ...baseCloud };
+
+    const mergedXP = resolveUserXP(baseCloud) + resolveUserXP(baseLocal);
+    merged.xp = mergedXP;
+    if ('totalXP' in baseCloud || 'totalXP' in baseLocal) {
+        merged.totalXP = mergedXP;
+    }
+
+    for (const key of Object.keys(baseLocal)) {
+        if (
+            key.endsWith('XP') &&
+            key !== 'xp' &&
+            key !== 'totalXP' &&
+            key !== 'totalSpentXP'
+        ) {
+            const localVal = Number(baseLocal[key]);
+            if (Number.isFinite(localVal) && localVal > 0) {
+                merged[key] = (Number(baseCloud[key]) || 0) + localVal;
+            }
+        }
+    }
+
+    for (const key of ADDITIVE_COUNTERS) {
+        const localVal = Number(baseLocal[key]);
+        if (Number.isFinite(localVal) && localVal > 0) {
+            merged[key] = (Number(baseCloud[key]) || 0) + localVal;
+        }
+    }
+
+    for (const key of SET_UNION_ARRAYS) {
+        const localArr = Array.isArray(baseLocal[key]) ? baseLocal[key] : [];
+        if (localArr.length > 0) {
+            const cloudArr = Array.isArray(baseCloud[key]) ? baseCloud[key] : [];
+            merged[key] = Array.from(new Set([...cloudArr, ...localArr]));
+        }
+    }
+
+    return merged;
+}
+
 class AuthManagerInternal {
     constructor() {
         this.currentUser = null;
@@ -379,18 +490,21 @@ class AuthManagerInternal {
         if (this.currentUser && !this.isCloudSyncInProgress) {
             try {
                 const userRef = doc(db, "users", this.currentUser.uid);
-                // ใช้ setDoc แบบ merge: true เพื่อไม่ให้ข้อมูลอื่นหาย
-                await this.retryOperation(() => setDoc(userRef, data, { merge: true }));
+                const safeData = sanitizeUserPayload(data);
+                // ใช้ setDoc แบบ merge: true เพื่อไม่ให้ข้อมูลอื่นหาย (รวมถึง role บน Cloud)
+                await this.retryOperation(() => setDoc(userRef, safeData, { merge: true }));
                 this.updateLastSyncTime();
 
                 // อัปเดต Leaderboard (ถ้ามี)
-                if (data.totalXP) {
+                const resolvedXP = resolveUserXP(safeData);
+                if (resolvedXP > 0) {
                     const leaderboardRef = doc(db, "leaderboard", this.currentUser.uid);
                     await this.retryOperation(() => setDoc(leaderboardRef, {
                         displayName: this.currentUser.displayName || "Anonymous",
                         photoURL: this.currentUser.photoURL,
-                        totalXP: data.totalXP,
-                        level: data.level || 1,
+                        xp: resolvedXP,
+                        totalXP: resolvedXP,
+                        level: safeData.level || 1,
                         lastUpdated: new Date()
                     }, { merge: true }));
                 }
@@ -403,16 +517,65 @@ class AuthManagerInternal {
     // ฟังก์ชัน Sync ข้อมูลกับ Cloud เมื่อล็อกอิน
     async syncLocalToCloud(user) {
         if (!user) return;
+        const hadPriorCloudSync = Boolean(localStorage.getItem('last_cloud_sync'));
         const localDataString = localStorage.getItem(this.LOCAL_STORAGE_KEY);
+        let localData = null;
+        if (localDataString) {
+            try {
+                localData = JSON.parse(localDataString);
+            } catch (e) {
+                console.warn("AuthManager: Failed to parse local data for cloud sync:", e);
+            }
+        }
+
         const userRef = doc(db, "users", user.uid);
         const docSnap = await this.retryOperation(() => getDoc(userRef));
         if (!docSnap) return;
 
         if (docSnap.exists()) {
-            // กรณี: มีข้อมูลบน Cloud อยู่แล้ว (อาจจะเล่นเครื่องอื่นหรือล็อกอินเครื่องใหม่)
+            const cloudData = docSnap.data();
+
+            // กรณี: เล่นแบบ Guest บนเครื่องใหม่ (ยังไม่เคยซิงค์ Cloud) แล้วค่อยล็อกอินบัญชีเดิมที่มีข้อมูลบน Cloud
+            if (!hadPriorCloudSync && hasGuestProgress(localData)) {
+                const guestXP = resolveUserXP(localData);
+                const mergedData = mergeGuestWithCloudData(cloudData, localData);
+                const safePayload = sanitizeUserPayload(mergedData);
+                const resolvedXP = resolveUserXP(safePayload);
+
+                await this.retryOperation(() => setDoc(userRef, safePayload, { merge: true }));
+
+                if (resolvedXP > 0) {
+                    await this.retryOperation(() => setDoc(doc(db, "leaderboard", user.uid), {
+                        displayName: user.displayName || "Anonymous",
+                        photoURL: user.photoURL,
+                        xp: resolvedXP,
+                        totalXP: resolvedXP,
+                        level: safePayload.level || 1,
+                        lastUpdated: new Date()
+                    }, { merge: true }));
+                }
+
+                try {
+                    localStorage.setItem(this.LOCAL_STORAGE_KEY, JSON.stringify(mergedData));
+                    this.updateLastSyncTime();
+                } catch (e) {
+                    console.warn("AuthManager: Failed to save merged cloud data to local storage:", e);
+                }
+
+                showToast(
+                    'ผสานข้อมูลสำเร็จ',
+                    guestXP > 0
+                        ? `รวมคะแนนจากการเล่นก่อนเข้าสู่ระบบ (+${guestXP.toLocaleString()} XP) เข้ากับบัญชีของคุณแล้ว!`
+                        : 'รวมความคืบหน้าจากการเล่นก่อนเข้าสู่ระบบเข้ากับบัญชีของคุณแล้ว!',
+                    '☁️',
+                    'success'
+                );
+                return;
+            }
+
+            // กรณี: มีข้อมูลบน Cloud อยู่แล้ว และเคยซิงค์แล้วหรือไม่มีข้อมูล Guest ค้างอยู่
             // กลยุทธ์: ใช้ข้อมูลบน Cloud เป็นหลัก (Overwrite Local)
             console.log("Found cloud data, syncing to local...");
-            const cloudData = docSnap.data();
             try {
                 localStorage.setItem(this.LOCAL_STORAGE_KEY, JSON.stringify(cloudData));
                 this.updateLastSyncTime();
@@ -423,24 +586,20 @@ class AuthManagerInternal {
         }
 
         // กรณี: ผู้ใช้ใหม่บน Cloud แต่มีข้อมูลในเครื่อง (ผู้เรียนเก่าเพิ่งล็อกอิน)
-        if (!localDataString) return;
-        let localData;
-        try {
-            localData = JSON.parse(localDataString);
-        } catch (e) {
-            console.warn("AuthManager: Failed to parse local data for cloud migration:", e);
-            return;
-        }
+        if (!localData) return;
 
+        const safeLocalData = sanitizeUserPayload(localData);
         console.log("Migrating local data to cloud...");
-        await this.retryOperation(() => setDoc(userRef, localData));
+        await this.retryOperation(() => setDoc(userRef, safeLocalData));
 
-        if (localData.totalXP) {
+        const resolvedXP = resolveUserXP(safeLocalData);
+        if (resolvedXP > 0) {
             await this.retryOperation(() => setDoc(doc(db, "leaderboard", user.uid), {
                 displayName: user.displayName,
                 photoURL: user.photoURL,
-                totalXP: localData.totalXP,
-                level: localData.level || 1,
+                xp: resolvedXP,
+                totalXP: resolvedXP,
+                level: safeLocalData.level || 1,
                 lastUpdated: new Date()
             }));
         }

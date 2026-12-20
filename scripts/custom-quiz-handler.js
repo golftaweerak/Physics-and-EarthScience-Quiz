@@ -28,6 +28,19 @@ const RANDOM_ROW_COLORS = {
 const getQuizBasePath = () => (window.location.pathname.includes('/quiz/') ? '../' : './');
 
 /**
+ * Builds the quiz URL for a custom quiz, appending `&action=resume` when the quiz is in progress.
+ * @param {string} customId
+ * @param {{ hasProgress?: boolean, isFinished?: boolean }} [progress={}]
+ * @param {string} [basePath='']
+ * @returns {string}
+ */
+export function buildCustomQuizUrl(customId, progress = {}, basePath = '') {
+    const isInProgress = Boolean(progress?.hasProgress && !progress?.isFinished);
+    const base = `${basePath}quiz/index.html?id=${encodeURIComponent(customId)}`;
+    return isInProgress ? `${base}&action=resume` : base;
+}
+
+/**
  * Safely retrieves and parses the list of custom quizzes from localStorage.
  * If the user is logged in, it syncs the local list with Firestore.
  * @returns {Array} An array of custom quiz objects, or an empty array if none exist or data is corrupt.
@@ -707,8 +720,9 @@ export function initializeCustomQuizHandler() {
         savedQuizzes.forEach((quiz, index) => {
             const totalQuestions = quiz.questions.length;
             const progress = getQuizProgress(quiz.storageKey, totalQuestions);
-            const buttonText = progress.hasProgress ? "ทำต่อ" : "เริ่มทำ";
-            const quizUrl = `${getQuizBasePath()}quiz/index.html?id=${quiz.customId}`;
+            const isInProgress = progress.hasProgress && !progress.isFinished;
+            const buttonText = progress.isFinished ? "ดูผล / ทำใหม่" : (isInProgress ? "ทำต่อ" : "เริ่มทำ");
+            const quizUrl = buildCustomQuizUrl(quiz.customId, progress, getQuizBasePath());
 
             const timerDescription = getTimerDescription(quiz.timerMode, quiz.customTime);
             const timestamp = parseInt(quiz.customId.split('_')[1], 10);

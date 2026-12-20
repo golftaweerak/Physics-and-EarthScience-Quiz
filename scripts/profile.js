@@ -21,6 +21,7 @@ import { showToast } from './toast.js';
 import { collection, query, orderBy, limit, getDocs, where, getCountFromServer } from "firebase/firestore";
 import { db } from './firebase-config.js';
 import { escapeHtml, isSafeAvatarUrl, toSafeInt, formatLeaderboardDisplayName } from './utils.js';
+import { computeLeaderboardScore, rankLeaderboardEntries, getDailyRankDelta } from './leaderboard-utils.js';
 import { SiteConfig } from './site-config.js';
 import { subCategoryData } from '../data/sub-category-data.js';
 import {
@@ -1486,17 +1487,19 @@ function setupLeaderboardSystem(game) {
                 return;
             }
 
+            const rankedLeaderboard = rankLeaderboardEntries(leaderboard, type);
+
             const currentUser = game.authManager?.currentUser;
             const currentUserId = currentUser ? currentUser.uid : null;
 
             // Check if user is in top 10
-            const userInTop10 = leaderboard.some(u => u.id === currentUserId);
+            const userInTop10 = rankedLeaderboard.some(entry => entry.user.id === currentUserId);
             let userRankData = null;
 
             // If user not in top 10 and logged in, fetch their rank
             if (!userInTop10 && currentUserId) {
                 try {
-                    const userScore = game.state[type] || 0;
+                    const userScore = computeLeaderboardScore(game.state, type);
 
                     // -- BEGIN CACHE LOGIC --
                     const cacheKey = `cached_rank_${type}_${currentUserId}`;
@@ -1534,6 +1537,7 @@ function setupLeaderboardSystem(game) {
                         avatar: game.state.avatar,
                         selectedTitle: game.state.selectedTitle,
                         score: userScore,
+                        _computedScore: userScore,
                         isMe: true,
                         level: game.state.level // เพิ่ม level เพื่อให้ renderRow ใช้งานได้
                     };
@@ -1555,9 +1559,10 @@ function setupLeaderboardSystem(game) {
                             }
                         }
 
+                        const fallbackScore = computeLeaderboardScore(game.state, type);
                         localStorage.setItem(CACHE_KEY, JSON.stringify({
                             rank: fallbackRank,
-                            score: game.state[type] || 0, // Use current score for consistency
+                            score: fallbackScore, // Use current score for consistency
                             timestamp: Date.now(), // Set timestamp
                             isFailure: true // Flag so we wait 4 hours instead of 5 mins
                         }));
@@ -1568,7 +1573,8 @@ function setupLeaderboardSystem(game) {
                             displayName: game.state.displayName,
                             avatar: game.state.avatar,
                             selectedTitle: game.state.selectedTitle,
-                            score: game.state[type] || 0,
+                            score: fallbackScore,
+                            _computedScore: fallbackScore,
                             isMe: true,
                             level: game.state.level
                         };
@@ -1578,46 +1584,20 @@ function setupLeaderboardSystem(game) {
                 }
             }
 
-            // --- RANK CHANGE LOGIC ---
-            const getDailyRankAnchor = (leaderboardType, currentRank) => {
-                try {
-                    const today = new Date().toDateString();
-                    const key = `leaderboard_anchor_${leaderboardType}_${currentUserId}`;
-                    const stored = localStorage.getItem(key);
-
-                    if (stored) {
-                        const data = JSON.parse(stored);
-                        if (data.date === today) {
-                            return data.rank;
-                        }
-                    }
-
-                    // New day or no anchor, set current rank as anchor
-                    localStorage.setItem(key, JSON.stringify({ date: today, rank: currentRank }));
-                    return currentRank;
-                } catch (e) {
-                    console.warn("Rank anchor error:", e);
-                    return currentRank;
-                }
-            };
-
-            // Calculate anchor for the current user
+            // --- DAILY RANK CHANGE LOGIC (Shared with leaderboard.html) ---
             let rankChangeHtml = '';
             if (userInTop10 || userRankData) {
                 const myCurrentRank = userInTop10
-                    ? (leaderboard.findIndex(u => u.id === currentUserId) + 1)
+                    ? (rankedLeaderboard.find(entry => entry.user.id === currentUserId)?.rank ?? null)
                     : userRankData.rank;
 
-                const anchorRank = getDailyRankAnchor(type, myCurrentRank);
-                const delta = (typeof myCurrentRank === 'number' && typeof anchorRank === 'number')
-                    ? anchorRank - myCurrentRank
-                    : 0; // Positive = Improved (e.g. 10 -> 5, delta = 5)
+                const delta = getDailyRankDelta(type, currentUserId, myCurrentRank);
 
-                if (delta > 0) {
-                    rankChangeHtml = `<span class="text-[10px] sm:text-xs font-bold text-green-500 flex items-center gap-0.5" title="อันดับขึ้น ${delta} อันดับจากเมื่อเช้า">▲ ${delta}</span>`;
-                } else if (delta < 0) {
-                    rankChangeHtml = `<span class="text-[10px] sm:text-xs font-bold text-red-500 flex items-center gap-0.5" title="อันดับลง ${Math.abs(delta)} อันดับจากเมื่อเช้า">▼ ${Math.abs(delta)}</span>`;
-                } else {
+                if (delta !== null && delta > 0) {
+                    rankChangeHtml = `<span class="text-[10px] sm:text-xs font-bold text-green-500 flex items-center gap-0.5" title="อันดับขึ้น ${delta} อันดับจากต้นวัน">▲ ${delta}</span>`;
+                } else if (delta !== null && delta < 0) {
+                    rankChangeHtml = `<span class="text-[10px] sm:text-xs font-bold text-red-500 flex items-center gap-0.5" title="อันดับลง ${Math.abs(delta)} อันดับจากต้นวัน">▼ ${Math.abs(delta)}</span>`;
+                } else if (delta === 0) {
                     rankChangeHtml = `<span class="text-[10px] sm:text-xs font-bold text-gray-300 dark:text-gray-600" title="อันดับคงที่">-</span>`;
                 }
             }
@@ -1627,25 +1607,9 @@ function setupLeaderboardSystem(game) {
             const renderRow = (user, rank, isMe) => {
 
                 let rankDisplay = `<span class="font-bold text-gray-500 w-6 text-center text-sm sm:text-base">${rank}</span>`;
-                let score = isMe && user.score !== undefined ? toSafeInt(user.score, 0) : toSafeInt(user[type], 0);
-
-                // Fallback: Calculate score from sub-proficiencies if missing or zero
-                if (score === 0 && (type.includes('TrackXP'))) {
-                    let calculatedScore = 0;
-                    let targetTrack = 'overall';
-
-                    const configCat = SiteConfig.categories.find(c => c.id === type);
-                    if (configCat && configCat.track) targetTrack = configCat.track;
-
-                    if (targetTrack !== 'overall') {
-                        for (const group of Object.values(PROFICIENCY_GROUPS)) {
-                            if (group.track === targetTrack) {
-                                calculatedScore += toSafeInt(user[group.field], 0);
-                            }
-                        }
-                        if (calculatedScore > score) score = calculatedScore;
-                    }
-                }
+                const score = isMe && user.score !== undefined
+                    ? toSafeInt(user.score, 0)
+                    : (user._computedScore !== undefined ? toSafeInt(user._computedScore, 0) : computeLeaderboardScore(user, type));
                 if (score > 0) {
                     if (rank === 1) rankDisplay = `<span class="text-xl sm:text-2xl">🥇</span>`;
                     if (rank === 2) rankDisplay = `<span class="text-xl sm:text-2xl">🥈</span>`;
@@ -1724,7 +1688,7 @@ function setupLeaderboardSystem(game) {
                 `;
             };
 
-            let listHtml = leaderboard.map((user, index) => renderRow(user, index + 1, user.id === currentUserId)).join('');
+            let listHtml = rankedLeaderboard.map(({ user, rank }) => renderRow(user, rank, user.id === currentUserId)).join('');
 
             if (userRankData) {
                 listHtml += `
