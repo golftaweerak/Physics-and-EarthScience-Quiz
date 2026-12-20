@@ -81,12 +81,15 @@ function initializeAuthUI() {
         }
 
         // Update initial state
+        const loginHint = document.getElementById('user-hub-login-hint');
         const user = authManager.currentUser;
         if (user) {
             if (loginBtn) loginBtn.classList.add('hidden');
+            if (loginHint) loginHint.classList.add('hidden');
             if (logoutBtn) logoutBtn.classList.remove('hidden');
         } else {
             if (loginBtn) loginBtn.classList.remove('hidden');
+            if (loginHint) loginHint.classList.remove('hidden');
             if (logoutBtn) logoutBtn.classList.add('hidden');
         }
         updateSchoolOnlyNav(user);
@@ -98,12 +101,15 @@ function initializeAuthUI() {
     // Subscribe to auth changes
     authManager.onUserChange(user => {
         const loginBtn = document.getElementById('user-hub-login-btn');
+        const loginHint = document.getElementById('user-hub-login-hint');
         const logoutBtn = document.getElementById('user-hub-logout-btn');
         if (user) {
             if (loginBtn) loginBtn.classList.add('hidden');
+            if (loginHint) loginHint.classList.add('hidden');
             if (logoutBtn) logoutBtn.classList.remove('hidden');
         } else {
             if (loginBtn) loginBtn.classList.remove('hidden');
+            if (loginHint) loginHint.classList.remove('hidden');
             if (logoutBtn) logoutBtn.classList.add('hidden');
         }
         updateSchoolOnlyNav(user);

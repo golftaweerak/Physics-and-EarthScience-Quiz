@@ -1,5 +1,5 @@
 import { ModalHandler } from './modal-handler.js';
-import { shuffleArray } from './utils.js';
+import { shuffleArray, findNextUnansweredIndex } from './utils.js';
 import { Gamification, SHOP_ITEMS, PROFICIENCY_GROUPS, calculateQuizXPBreakdown, getFeverMultiplier } from './gamification.js';
 import { showToast } from './toast.js';
 import { db } from './firebase-config.js';
@@ -553,6 +553,9 @@ function switchScreen(toScreen) {
   const fromScreen = state.activeScreen;
 
   if (toScreen) {
+    if (toScreen === elements.startScreen) {
+      document.documentElement.classList.remove('quiz-skip-start-screen');
+    }
     const pendingToTimer = screenHideTimers.get(toScreen);
     if (pendingToTimer) {
       clearTimeout(pendingToTimer);
@@ -3441,12 +3444,18 @@ async function endChallengeEarly() {
 
 function resumeQuiz(savedState) {
   loadStateFromSave(savedState);
+  state.currentQuestionIndex = findNextUnansweredIndex(
+    state.userAnswers,
+    state.currentQuestionIndex,
+    state.shuffledQuestions.length
+  );
   setFloatingNav(true); // Activate the floating navigation bar for the resumed session
   state.sessionStartTime = Date.now(); // Start tracking time for the new session
 
   if (elements.startScreen) {
     elements.startScreen.classList.add('hidden');
   }
+  document.documentElement.classList.remove('quiz-skip-start-screen');
   switchScreen(elements.quizScreen);
   elements.quizTitleDisplay.textContent = state.quizTitle; // FIX: Set the title when resuming
   showQuestion();

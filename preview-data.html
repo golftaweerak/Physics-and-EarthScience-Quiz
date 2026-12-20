@@ -97,7 +97,7 @@
     <!-- Shared Sticky Header -->
     <div id="main_header-placeholder" class="fixed top-0 left-0 w-full z-50"></div>
 
-    <div class="container mx-auto px-4 sm:px-8" style="padding-top: var(--header-height-offset, 5rem);">
+    <div id="preview-data-shell" class="hidden container mx-auto px-4 sm:px-8" style="padding-top: var(--header-height-offset, 5rem);">
         <!-- Developer Tool Banner -->
         <div class="max-w-4xl mx-auto mb-6 p-4 bg-yellow-100 dark:bg-yellow-900/50 border-l-4 border-yellow-500 text-yellow-800 dark:text-yellow-200 rounded-r-lg"
             role="alert">
@@ -375,10 +375,6 @@
 
             <!-- Use the more robust loader for better error handling -->
             <script src="./scripts/preview-loader.js" type="module"></script>
-            <script type="module">
-        import { Gamification } from './scripts/gamification.js';
-        new Gamification();
-    </script>
 </body>
 
 </html>

@@ -11,6 +11,10 @@
         if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
           document.documentElement.classList.add('dark');
         }
+        var action = new URLSearchParams(window.location.search).get('action');
+        if (action === 'resume' || action === 'view_results') {
+          document.documentElement.classList.add('quiz-skip-start-screen');
+        }
       } catch (e) {}
     })();
   </script>
@@ -35,6 +39,10 @@
   <link rel="icon" href="../assets/icons/exam.png" type="image/png">
 
   <style>
+    html.quiz-skip-start-screen #start-screen {
+      display: none;
+    }
+
     /* Premium Glassmorphic Attributes */
     .glass-card {
       background: rgba(255, 255, 255, 0.7);

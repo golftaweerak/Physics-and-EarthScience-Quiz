@@ -1,7 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { formatLeaderboardDisplayName, isSchoolEmail } from '../scripts/utils.js';
+import {
+  formatLeaderboardDisplayName,
+  isSchoolEmail,
+  findNextUnansweredIndex,
+  clampCalculatorPosition,
+} from '../scripts/utils.js';
+import { ModalHandler } from '../scripts/modal-handler.js';
 import {
   buildResumeQuizUrl,
   getQuizDiscoveryStatus,
@@ -246,5 +252,117 @@ describe('Carbon Polish Fixes — Regression Guards', () => {
     expect(fs.existsSync(path.join(ROOT_DIR, 'data/phy_m5/phy_m5_midterm-exam-2-data.js'))).toBe(true);
     expect(fs.existsSync(path.join(ROOT_DIR, 'data/phy_m5/phy_m5_final-exam-1-data.js'))).toBe(false);
     expect(fs.existsSync(path.join(ROOT_DIR, 'data/phy_m5/phy_m5_final-exam-2-data.js'))).toBe(false);
+  });
+
+  it('findNextUnansweredIndex jumps cleanly to the next unanswered question and wraps around', () => {
+    // Current question unanswered -> stay on it
+    expect(findNextUnansweredIndex(['a', null, null], 1, 3)).toBe(1);
+    // Q1 & Q2 answered while index stuck at 1 -> jump to Q3 (index 2)
+    expect(findNextUnansweredIndex(['a', 'b', null, null], 1, 4)).toBe(2);
+    // Last question answered while Q2 skipped -> wrap around to index 1
+    expect(findNextUnansweredIndex(['a', null, 'c', 'd'], 3, 4)).toBe(1);
+    // All answered -> clamped current index
+    expect(findNextUnansweredIndex(['a', 'b', 'c'], 5, 3)).toBe(2);
+    // Empty/null input -> 0
+    expect(findNextUnansweredIndex([], 0, 0)).toBe(0);
+    expect(findNextUnansweredIndex(null, 2, 0)).toBe(0);
+  });
+
+  it('prevents start-screen flash and advances resumed index in quiz/index.html and scripts/quiz-logic.js', () => {
+    const htmlSrc = readRepoFile('quiz/index.html');
+    expect(htmlSrc).toContain("document.documentElement.classList.add('quiz-skip-start-screen')");
+    expect(htmlSrc).toContain('html.quiz-skip-start-screen #start-screen');
+
+    const logicSrc = readRepoFile('scripts/quiz-logic.js');
+    expect(logicSrc).toContain('findNextUnansweredIndex(');
+    expect(logicSrc).toContain("if (toScreen === elements.startScreen)");
+    expect(logicSrc).toContain("document.documentElement.classList.remove('quiz-skip-start-screen')");
+  });
+});
+
+describe('Packages 1-3 — Security, Scores UX & Carbon Polish Guards', () => {
+  it('locks student_scores and scores_summaries in firestore.rules to @promma.ac.th auth', () => {
+    const rulesSrc = readRepoFile('firestore.rules');
+    const studentMatch = rulesSrc.match(/match \/student_scores\/\{studentId\}[\s\S]*?\}/);
+    const summaryMatch = rulesSrc.match(/match \/scores_summaries\/\{semesterId\}[\s\S]*?\}/);
+    expect(studentMatch?.[0]).toContain("@promma\\\\.ac\\\\.th$");
+    expect(summaryMatch?.[0]).toContain("@promma\\\\.ac\\\\.th$");
+    expect(studentMatch?.[0]).not.toContain('allow read: if true');
+    expect(summaryMatch?.[0]).not.toContain('allow read: if true');
+  });
+
+  it('clampCalculatorPosition keeps draggable calculator within desktop and mobile viewports', () => {
+    // Desktop: clamped inside [0, 1280-360] x [0, 800-56]
+    expect(clampCalculatorPosition(-50, -20, 360, 520, 1280, 800)).toEqual({ left: 0, top: 0 });
+    expect(clampCalculatorPosition(1200, 900, 360, 520, 1280, 800)).toEqual({ left: 920, top: 744 });
+    // Normal position unchanged
+    expect(clampCalculatorPosition(200, 120, 360, 520, 1280, 800)).toEqual({ left: 200, top: 120 });
+    // Narrow mobile (calculator slightly wider than viewport)
+    expect(clampCalculatorPosition(-100, -10, 420, 520, 390, 844)).toEqual({ left: -30, top: 0 });
+    expect(clampCalculatorPosition(100, 900, 420, 520, 390, 844)).toEqual({ left: 0, top: 788 });
+  });
+
+  it('ModalHandler respects closeOnBackdropClick and closeOnEscape options', () => {
+    document.body.innerHTML = `
+      <div id="test-protected-modal" class="modal hidden">
+        <div class="modal-container"><button type="button">OK</button></div>
+      </div>
+    `;
+    const modal = new ModalHandler('test-protected-modal', {
+      closeOnBackdropClick: false,
+      closeOnEscape: false,
+    });
+    modal.open();
+    expect(modal.isOpen).toBe(true);
+
+    // Backdrop click should NOT close or queue close
+    modal.modal.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(modal.isOpen).toBe(true);
+    expect(modal.pendingClose).toBe(false);
+
+    // Escape key should NOT close or queue close
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(modal.isOpen).toBe(true);
+    expect(modal.pendingClose).toBe(false);
+
+    // Explicit close still triggers closing (or queues close while opening animation runs)
+    modal.close();
+    expect(!modal.isOpen || modal.pendingClose).toBe(true);
+  });
+
+  it('keeps preview-data gate, scores UX, header shortcut, custom quiz start text, and 2-tier leaderboard intact', () => {
+    const previewHtml = readRepoFile('preview-data.html');
+    expect(previewHtml).toContain('id="preview-data-shell"');
+    expect(previewHtml).not.toContain('new Gamification()');
+
+    const previewLoader = readRepoFile('scripts/preview-loader.js');
+    expect(previewLoader).toContain('isTeacherAccount');
+    expect(previewLoader).toContain('verifyDevPassword');
+
+    const scoresHtml = readRepoFile('scores.html');
+    expect(scoresHtml).toContain('<title>ค้นหาคะแนนรายบุคคล');
+    expect(scoresHtml).toContain('เช่น 42472, 4/1 หรือ ห้อง 1');
+
+    const scoresHandler = readRepoFile('scripts/scores-handler.js');
+    expect(scoresHandler).toContain('autoLoadedOwnScore');
+
+    const headerHtml = readRepoFile('public/components/main_header.html');
+    expect(headerHtml).toContain('ดูคะแนนของฉัน');
+    expect(headerHtml).toContain('id="user-hub-login-hint"');
+
+    const modalsHtml = readRepoFile('public/components/modals_common.html');
+    expect(modalsHtml).not.toContain('<span class="sr-only">เริ่ม</span>');
+    expect(modalsHtml).toMatch(/id="open-remedial-quiz-modal-btn"\s+data-school-only="true"/);
+
+    const menuSrc = readRepoFile('scripts/menu-handler.js');
+    expect(menuSrc).toContain('action=resume');
+
+    const lbHtml = readRepoFile('leaderboard.html');
+    expect(lbHtml).toContain('leaderboard-group-btn');
+    expect(lbHtml).not.toContain('new Gamification()');
+
+    const challengeSrc = readRepoFile('scripts/challenge-manager.js');
+    expect(challengeSrc).toContain('closeOnBackdropClick: false');
+    expect(challengeSrc).toContain('ensureLoggedInForChallenge');
   });
 });

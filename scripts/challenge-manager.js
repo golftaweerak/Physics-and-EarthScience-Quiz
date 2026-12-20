@@ -48,7 +48,10 @@ export class ChallengeManager {
     if (!this.isInitialized) {
       this.isInitialized = true;
       delete window.challengeContext;
-      this.lobbyModal = new ModalHandler('lobby-modal');
+      this.lobbyModal = new ModalHandler('lobby-modal', {
+        closeOnBackdropClick: false,
+        closeOnEscape: false,
+      });
       this.checkPendingLobby();
     }
 
@@ -165,12 +168,16 @@ export class ChallengeManager {
     this._safeBind(this.dom.menuBtn, 'click', () => this.openMainMenu());
     this._safeBind(this.dom.headerMenuBtn, 'click', () => this.openMainMenu());
 
-    this._safeBind(this.dom.createBtn, 'click', () => {
+    this._safeBind(this.dom.createBtn, 'click', async () => {
+      const ok = await this.ensureLoggedInForChallenge();
+      if (!ok) return;
       this.mainMenuModal.close();
       this.openModeSelection();
     });
 
-    this._safeBind(this.dom.joinBtn, 'click', () => {
+    this._safeBind(this.dom.joinBtn, 'click', async () => {
+      const ok = await this.ensureLoggedInForChallenge();
+      if (!ok) return;
       this.mainMenuModal.close();
       this.openJoinModal();
     });
@@ -483,6 +490,18 @@ export class ChallengeManager {
     }
 
     this.quizModal.open();
+  }
+
+  async ensureLoggedInForChallenge() {
+    const user = await authManager.waitForAuthReady();
+    if (user) return true;
+    showToast('กรุณาเข้าสู่ระบบก่อน', 'ต้องเข้าสู่ระบบด้วย Google ก่อนสร้างหรือเข้าร่วมห้อง', '🔐', 'info');
+    try {
+      await authManager.login();
+    } catch {
+      // User canceled popup or popup blocked
+    }
+    return Boolean(authManager.currentUser);
   }
 
   openJoinModal() {

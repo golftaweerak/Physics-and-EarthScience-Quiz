@@ -24,10 +24,16 @@ async function main() {
 
         const mainContent = document.getElementById('main-content');
         let scoresInitialized = false;
+        const handleAccessModalEscape = (e) => {
+            if (e.key === 'Escape') {
+                window.location.href = './index.html';
+            }
+        };
 
         const unlockScores = async () => {
             if (scoresInitialized) return;
             scoresInitialized = true;
+            document.removeEventListener('keydown', handleAccessModalEscape);
             document.body.style.overflow = '';
             const modal = document.getElementById('access-denied-modal');
             if (modal) modal.classList.add('hidden', 'opacity-0');
@@ -44,23 +50,45 @@ async function main() {
             if (modal) {
                 document.body.style.overflow = 'hidden';
                 modal.classList.remove('hidden');
+                const iconWrap = document.getElementById('access-denied-icon-wrap');
+                const titleEl = document.getElementById('access-denied-title');
+                const bodyEl = document.getElementById('access-denied-body');
                 const loginBtn = document.getElementById('access-denied-login-btn');
-                if (loginBtn) {
-                    if (!user) {
-                        loginBtn.textContent = 'เข้าสู่ระบบด้วยบัญชีโรงเรียน';
+
+                if (!user) {
+                    if (iconWrap) {
+                        iconWrap.className = 'mx-auto flex items-center justify-center h-20 w-20 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 mb-6 shadow-inner';
                     }
-                    if (!loginBtn.dataset.bound) {
-                        loginBtn.dataset.bound = 'true';
-                        loginBtn.addEventListener('click', () => {
-                            authManager.login().catch(console.error);
-                        });
+                    if (titleEl) titleEl.textContent = 'เข้าสู่ระบบด้วยบัญชีโรงเรียน';
+                    if (bodyEl) {
+                        bodyEl.innerHTML = 'กรุณาเข้าสู่ระบบด้วยอีเมล <span class="font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded">@promma.ac.th</span> เพื่อดูคะแนนและสถานะการส่งงานของคุณ';
                     }
+                    if (loginBtn) loginBtn.textContent = 'เข้าสู่ระบบด้วย Google';
+                } else {
+                    if (iconWrap) {
+                        iconWrap.className = 'mx-auto flex items-center justify-center h-20 w-20 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 mb-6 shadow-inner';
+                    }
+                    if (titleEl) titleEl.textContent = 'สงวนสิทธิ์เฉพาะอีเมลโรงเรียน';
+                    if (bodyEl) {
+                        bodyEl.innerHTML = 'บัญชีปัจจุบันไม่ใช่อีเมล <span class="font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded">@promma.ac.th</span> กรุณาเปลี่ยนบัญชีโรงเรียนเพื่อเข้าใช้งาน';
+                    }
+                    if (loginBtn) loginBtn.textContent = 'เปลี่ยนบัญชีโรงเรียน';
                 }
+
+                if (loginBtn && !loginBtn.dataset.bound) {
+                    loginBtn.dataset.bound = 'true';
+                    loginBtn.addEventListener('click', () => {
+                        authManager.login().catch(console.error);
+                    });
+                }
+
+                document.addEventListener('keydown', handleAccessModalEscape);
                 requestAnimationFrame(() => {
                     requestAnimationFrame(() => {
                         modal.classList.remove('opacity-0');
                         const content = modal.querySelector('.transform');
                         if (content) content.classList.replace('scale-95', 'scale-100');
+                        loginBtn?.focus();
                     });
                 });
             }

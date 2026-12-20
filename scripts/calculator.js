@@ -4,6 +4,7 @@
  */
 
 import * as math from 'mathjs';
+import { clampCalculatorPosition } from './utils.js';
 // Expose for compatibility and tests
 if (typeof window !== 'undefined') {
   window.math = math;
@@ -1247,8 +1248,17 @@ export class ScientificCalculator {
     if (!this.isDragging) return;
     const dx = e.clientX - this.dragStartX;
     const dy = e.clientY - this.dragStartY;
-    this.container.style.left = (this.modalX + dx) + 'px';
-    this.container.style.top = (this.modalY + dy) + 'px';
+    const rect = this.container.getBoundingClientRect();
+    const clamped = clampCalculatorPosition(
+      this.modalX + dx,
+      this.modalY + dy,
+      rect.width,
+      rect.height,
+      window.innerWidth,
+      window.innerHeight
+    );
+    this.container.style.left = clamped.left + 'px';
+    this.container.style.top = clamped.top + 'px';
   }
   stopDragging() { this.isDragging = false; }
 

@@ -26,6 +26,9 @@ function createMenuItemHTML(quiz, getQuizUrl, currentQuizId, basePath = './') {
     const iconAlt = quiz.altText || 'ไอคอนแบบทดสอบ';
 
     const progress = getQuizProgress(storageKey, totalQuestions);
+    const resolvedLinkUrl = (!progress.isFinished && progress.hasProgress && progress.answeredCount > 0 && !/[?&]action=/.test(linkUrl))
+        ? `${linkUrl}${linkUrl.includes('?') ? '&' : '?'}action=resume`
+        : linkUrl;
     let progressHtml = '';
     let activeClass = '';
     let titlePrefix = '';
@@ -53,7 +56,7 @@ function createMenuItemHTML(quiz, getQuizUrl, currentQuizId, basePath = './') {
         iconContainerExtraClass = 'scale-110 shadow-lg shadow-blue-500/40';
     }
 
-    const safeLinkUrl = escapeHtml(linkUrl);
+    const safeLinkUrl = escapeHtml(resolvedLinkUrl);
     const safeStorageKey = escapeHtml(storageKey);
     const safeTitle = escapeHtml(quiz.title || '');
     const safeIconUrl = escapeHtml(iconUrl);

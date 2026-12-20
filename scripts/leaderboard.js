@@ -340,17 +340,50 @@ export async function initializeLeaderboard() {
         }
     };
 
-    tabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            tabs.forEach(t => {
-                t.className = "leaderboard-tab whitespace-nowrap py-2 px-4 rounded-full text-sm font-bold transition-all bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600";
-                t.setAttribute('aria-selected', 'false');
-            });
-            tab.className = "leaderboard-tab whitespace-nowrap py-2 px-4 rounded-full text-sm font-bold transition-all bg-blue-600 text-white shadow-md";
-            tab.setAttribute('aria-selected', 'true');
-            renderList(tab.dataset.type);
+    const groupButtons = document.querySelectorAll('.leaderboard-group-btn');
+    const activateTab = (tab) => {
+        if (!tab) return;
+        tabs.forEach(t => {
+            t.classList.remove('bg-blue-600', 'text-white', 'shadow-md');
+            t.classList.add('bg-gray-100', 'dark:bg-gray-700', 'text-gray-600', 'dark:text-gray-300', 'hover:bg-gray-200', 'dark:hover:bg-gray-600');
+            t.setAttribute('aria-selected', 'false');
         });
+        tab.classList.remove('bg-gray-100', 'dark:bg-gray-700', 'text-gray-600', 'dark:text-gray-300', 'hover:bg-gray-200', 'dark:hover:bg-gray-600');
+        tab.classList.add('bg-blue-600', 'text-white', 'shadow-md');
+        tab.setAttribute('aria-selected', 'true');
+        renderList(tab.dataset.type);
+    };
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => activateTab(tab));
     });
+
+    if (groupButtons.length > 0) {
+        const setActiveGroup = (groupName, shouldLoadFirst = true) => {
+            groupButtons.forEach(btn => {
+                const isActive = btn.dataset.group === groupName;
+                btn.setAttribute('aria-pressed', String(isActive));
+                btn.className = isActive
+                    ? 'leaderboard-group-btn whitespace-nowrap py-1.5 px-3.5 rounded-lg text-xs sm:text-sm font-bold font-kanit transition-all bg-slate-800 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm'
+                    : 'leaderboard-group-btn whitespace-nowrap py-1.5 px-3.5 rounded-lg text-xs sm:text-sm font-semibold font-kanit transition-all bg-gray-100 dark:bg-gray-700/70 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600';
+            });
+
+            let firstTab = null;
+            tabs.forEach(tab => {
+                const matches = tab.dataset.group === groupName;
+                tab.classList.toggle('hidden', !matches);
+                if (matches && !firstTab) firstTab = tab;
+            });
+            if (shouldLoadFirst && firstTab) {
+                activateTab(firstTab);
+            }
+        };
+
+        groupButtons.forEach(btn => {
+            btn.addEventListener('click', () => setActiveGroup(btn.dataset.group, true));
+        });
+        setActiveGroup('overview', false);
+    }
 
     if (typeof authManager.waitForAuthReady === 'function') {
         await authManager.waitForAuthReady();

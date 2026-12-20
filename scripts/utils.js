@@ -155,3 +155,55 @@ export function formatLeaderboardDisplayName(rawName) {
 
   return roomLabel ? `${shortName} (${roomLabel})` : shortName;
 }
+
+/**
+ * Returns the next unanswered question index starting from currentIndex (wrapping around),
+ * or the clamped currentIndex if all questions are answered.
+ * @param {Array<unknown> | null | undefined} userAnswers
+ * @param {number} [currentIndex=0]
+ * @param {number} [totalQuestions=0]
+ * @returns {number}
+ */
+export function findNextUnansweredIndex(userAnswers, currentIndex = 0, totalQuestions = 0) {
+  const len = Number(totalQuestions) > 0
+    ? Number(totalQuestions)
+    : (Array.isArray(userAnswers) ? userAnswers.length : 0);
+  if (len <= 0) return 0;
+
+  const idx = Math.max(0, Math.min(Math.floor(Number(currentIndex) || 0), len - 1));
+  if (!Array.isArray(userAnswers) || userAnswers[idx] == null) return idx;
+
+  for (let i = idx + 1; i < len; i++) {
+    if (userAnswers[i] == null) return i;
+  }
+  for (let i = 0; i < idx; i++) {
+    if (userAnswers[i] == null) return i;
+  }
+  return idx;
+}
+
+/**
+ * Clamps a draggable calculator window so its header and close button remain
+ * inside the visible viewport on both desktop and mobile screens.
+ * @param {number} x
+ * @param {number} y
+ * @param {number} width
+ * @param {number} height
+ * @param {number} viewportWidth
+ * @param {number} viewportHeight
+ * @returns {{ left: number, top: number }}
+ */
+export function clampCalculatorPosition(x, y, width, height, viewportWidth, viewportHeight) {
+  const safeW = Number(width) || 0;
+  const safeVW = Number(viewportWidth) || 0;
+  const safeVH = Number(viewportHeight) || 0;
+
+  const minX = safeW > safeVW ? safeVW - safeW : 0;
+  const maxX = safeW > safeVW ? 0 : Math.max(0, safeVW - safeW);
+  const maxY = Math.max(0, safeVH - 56);
+
+  return {
+    left: Math.min(Math.max(Number(x) || 0, minX), maxX),
+    top: Math.min(Math.max(Number(y) || 0, 0), maxY),
+  };
+}

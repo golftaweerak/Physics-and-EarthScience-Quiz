@@ -130,12 +130,18 @@ export async function initializeScoreSearch() {
     const downloadOverrideFileBtn = document.getElementById('download-override-file-btn');
 
     const semesterSelector = document.getElementById('semester-selector');
+    let currentDisplayedStudent = null;
     if (semesterSelector) {
         semesterSelector.value = getCurrentSemester();
         semesterSelector.addEventListener('change', () => {
             setCurrentSemester(semesterSelector.value);
-            // Refresh the page or just clear results and reload data
-            window.location.reload();
+            const nextUrl = new URL(window.location.href);
+            const activeId = (studentIdInput.value || currentDisplayedStudent?.id || '').trim();
+            if (/^\d{5}$/.test(activeId)) {
+                nextUrl.searchParams.set('id', activeId);
+                nextUrl.searchParams.set('auto', '1');
+            }
+            window.location.href = nextUrl.toString();
         });
     }
 
@@ -179,8 +185,9 @@ export async function initializeScoreSearch() {
         return;
     }
 
-    // --- Quick Student Shortcut for Logged-in Users ---
+    // --- Quick Student Shortcut & Auto-load for Logged-in Students ---
     const quickUserContainer = document.getElementById('quick-user-container');
+    let autoLoadedOwnScore = false;
     const updateQuickUserButton = (user) => {
         if (!quickUserContainer) return;
         if (!user || !user.email) {
@@ -204,13 +211,20 @@ export async function initializeScoreSearch() {
                 clearBtn.classList.remove('hidden');
                 searchScores();
             });
+
+            const urlId = new URLSearchParams(window.location.search).get('id');
+            if (!autoLoadedOwnScore && !urlId && !studentIdInput.value.trim()) {
+                autoLoadedOwnScore = true;
+                studentIdInput.value = studentId;
+                clearBtn.classList.remove('hidden');
+                searchScores();
+            }
         } else {
             quickUserContainer.classList.add('hidden');
             quickUserContainer.innerHTML = '';
         }
     };
 
-    let currentDisplayedStudent = null;
     if (authManager.currentUser) {
         updateQuickUserButton(authManager.currentUser);
     }

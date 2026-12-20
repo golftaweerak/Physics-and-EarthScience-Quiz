@@ -28,14 +28,28 @@ function pruneDisconnectedModals() {
 }
 
 export class ModalHandler {
-    /** @param {string} modalId The ID of the modal element. */
-    constructor(modalId) {
+    /**
+     * @param {string} modalId The ID of the modal element.
+     * @param {{ closeOnBackdropClick?: boolean, closeOnEscape?: boolean }} [options]
+     */
+    constructor(modalId, options = {}) {
+        const normalizedOptions = {
+            closeOnBackdropClick: options.closeOnBackdropClick !== false,
+            closeOnEscape: options.closeOnEscape !== false,
+        };
         const existing = modalRegistry.get(modalId);
         if (existing && existing.modal && existing.modal.isConnected) {
+            if (options.closeOnBackdropClick !== undefined) {
+                existing.options.closeOnBackdropClick = normalizedOptions.closeOnBackdropClick;
+            }
+            if (options.closeOnEscape !== undefined) {
+                existing.options.closeOnEscape = normalizedOptions.closeOnEscape;
+            }
             return existing;
         }
 
         this.modalId = modalId;
+        this.options = normalizedOptions;
         this.modal = document.getElementById(modalId);
 
         // Bind methods before early return so lazy resolution in open() keeps valid handlers.
@@ -74,6 +88,7 @@ export class ModalHandler {
             closeButtons.forEach((btn) => btn.addEventListener("click", this.close));
             // Updated to handle a separate overlay div for backdrop clicks
             this.modal.addEventListener("click", (e) => {
+                if (!this.options.closeOnBackdropClick) return;
                 // Close if the click is on the modal's immediate background (the flex container) or on a specific overlay element.
                 if (e.target === this.modal || e.target.hasAttribute('data-modal-overlay')) {
                     this.close();
@@ -238,7 +253,9 @@ export class ModalHandler {
         }
 
         if (e.key === "Escape") {
-            this.close();
+            if (this.options.closeOnEscape) {
+                this.close();
+            }
             return;
         }
 
