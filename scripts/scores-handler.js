@@ -212,8 +212,10 @@ export async function initializeScoreSearch() {
                 searchScores();
             });
 
-            const urlId = new URLSearchParams(window.location.search).get('id');
-            if (!autoLoadedOwnScore && !urlId && !studentIdInput.value.trim()) {
+            const urlParamsForQuick = new URLSearchParams(window.location.search);
+            const urlId = urlParamsForQuick.get('id');
+            const urlRoom = urlParamsForQuick.get('room');
+            if (!autoLoadedOwnScore && !urlId && !urlRoom && !studentIdInput.value.trim()) {
                 autoLoadedOwnScore = true;
                 studentIdInput.value = studentId;
                 clearBtn.classList.remove('hidden');
@@ -450,9 +452,10 @@ export async function initializeScoreSearch() {
         }
     });
 
-    // Check for student ID in URL parameters on page load
+    // Check for student ID or room in URL parameters on page load
     const urlParams = new URLSearchParams(window.location.search);
     const studentIdFromUrl = urlParams.get('id');
+    const roomFromUrl = urlParams.get('room');
     const autoSearch = urlParams.get('auto');
 
     if (studentIdFromUrl && /^\d{5}$/.test(studentIdFromUrl)) {
@@ -461,6 +464,16 @@ export async function initializeScoreSearch() {
 
         // Only auto-search if the 'auto=1' parameter is also present (wait for auth first)
         if (autoSearch === '1') {
+            if (typeof authManager.waitForAuthReady === 'function') {
+                await authManager.waitForAuthReady();
+            }
+            searchScores();
+        }
+    } else if (roomFromUrl) {
+        const normalizedRoom = parseRoomQuery(roomFromUrl);
+        if (normalizedRoom) {
+            studentIdInput.value = /^\d{1,2}$/.test(roomFromUrl.trim()) ? `ห้อง ${normalizedRoom}` : roomFromUrl.trim();
+            clearBtn.classList.remove('hidden');
             if (typeof authManager.waitForAuthReady === 'function') {
                 await authManager.waitForAuthReady();
             }

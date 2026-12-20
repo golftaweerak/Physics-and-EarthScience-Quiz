@@ -65,6 +65,45 @@ function mulberry32(a) {
     }
 }
 
+/**
+ * Checks whether a quiz catalog item belongs to a Boss Raid / random category filter.
+ * Always excludes remedial-only quiz sets and keeps astronomy topics out of the Geo-Titan (earth) pool.
+ */
+export function matchesBossCategory(q, categoryFilter = 'all') {
+    if (!q || q.isRemedialOnly) return false;
+    const filter = String(categoryFilter || 'all').toLowerCase();
+    if (filter === 'all') return true;
+
+    const qCat = String(q.category || '').toLowerCase();
+    const qSub = String(q.subCategory || '').toLowerCase();
+    const qTitle = String(q.title || '').toLowerCase();
+    const qId = String(q.id || '').toLowerCase();
+
+    const isAstronomy = qCat.includes('astro')
+        || qSub.includes('ดาราศาสตร์')
+        || qSub.includes('เอกภพ')
+        || qSub.includes('ดาวฤกษ์')
+        || qSub.includes('ระบบสุริยะ')
+        || qTitle.includes('ดาราศาสตร์')
+        || qTitle.includes('เอกภพ')
+        || qTitle.includes('ดาวฤกษ์')
+        || qId.includes('astro')
+        || qId.includes('junior')
+        || qId.includes('senior');
+
+    if (filter === 'physics') {
+        return qCat.includes('physics') || qId.includes('phy_');
+    }
+    if (filter === 'astronomy') {
+        return isAstronomy;
+    }
+    if (filter === 'earth') {
+        const isEarthPool = qCat.includes('earth') || qId.includes('ess_') || qId.includes('posn_earth') || /^es\d|esr\d/.test(qId);
+        return isEarthPool && !isAstronomy;
+    }
+    return false;
+}
+
 export async function initializeQuiz() {
     // Use import.meta.glob to allow water importing
     const dataModules = getDataModules();
@@ -259,20 +298,7 @@ export async function initializeQuiz() {
             populatePage(titleText, subText);
 
             const promises = quizList.map(async (q) => {
-                if (!q) return null;
-                // Category Filter
-                if (categoryFilter !== 'all') {
-                    const qCat = (q.category || '').toLowerCase();
-                    const qSub = (q.subCategory || '').toLowerCase();
-                    const qId = (q.id || '').toLowerCase();
-
-                    let isMatch = false;
-                    if (categoryFilter === 'physics' && (qCat.includes('physics') || qId.startsWith('phy_'))) isMatch = true;
-                    else if (categoryFilter === 'earth' && (qCat.includes('earth') || qId.startsWith('ess_'))) isMatch = true;
-                    else if (categoryFilter === 'astronomy' && (qCat.includes('astro') || qSub.includes('ดาราศาสตร์') || qId.includes('astro'))) isMatch = true;
-
-                    if (!isMatch) return null;
-                }
+                if (!matchesBossCategory(q, categoryFilter)) return null;
 
                 // Fix for missing path prefixes (matching logic in data-manager.js):
                 const targetQuizId = q.id;

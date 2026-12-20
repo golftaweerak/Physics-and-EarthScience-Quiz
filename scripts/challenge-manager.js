@@ -391,8 +391,11 @@ export class ChallengeManager {
       console.warn("Failed to load custom quizzes, proceeding with built-in only:", e);
     }
 
-    // Merge lists (exclude remedial-only quizzes from multiplayer selector)
-    const allQuizzes = [...quizList.filter(q => !q.isRemedialOnly), ...customQuizzes];
+    // Merge lists (exclude remedial-only and custom remedial quizzes from multiplayer selector)
+    const nonRemedialCustomQuizzes = customQuizzes.filter(
+      q => q && !q.isRemedial && !String(q.customId || '').startsWith('remedial_')
+    );
+    const allQuizzes = [...quizList.filter(q => !q.isRemedialOnly), ...nonRemedialCustomQuizzes];
 
     // Group quizzes by category
     const groupedQuizzes = allQuizzes.reduce((acc, quiz) => {

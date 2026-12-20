@@ -1017,7 +1017,7 @@ export class Gamification {
 
                 const isQuizSubdir = window.location.pathname.includes('/quiz/');
                 const basePath = isQuizSubdir ? '../' : './';
-                if (bossLink) bossLink.href = `${basePath}quiz/index.html?id=random&category=${boss.category || 'all'}`;
+                if (bossLink) bossLink.href = `${basePath}quiz/index.html?id=random&category=${boss.category || 'all'}&mode=boss`;
             }
         }
 
