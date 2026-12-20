@@ -1,0 +1,41 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+    width=10.5cm,
+    height=6.8cm,
+    xmin=0, xmax=10.5,
+    ymin=-6, ymax=6,
+    axis lines=box,
+    axis line style={line width=0.95pt, color=tbink},
+    grid=major,
+    grid style={dotted, tbmuted!55},
+    xtick={0,1,2,3,4,5,6,7,8,9,10},
+    ytick={-6,-4,-2,0,2,4,6},
+    tick label style={font=\small, color=tbink},
+    title={กราฟความสัมพันธ์ระหว่างความเร็วกับเวลา ($v$–$t$)},
+    title style={font=\small\bfseries, color=navy, yshift=3pt},
+    xlabel={เวลา $t$ (s)},
+    ylabel={ความเร็ว $v$ (m/s)},
+    label style={font=\small\bfseries, color=navy},
+    legend pos=south west,
+    legend style={font=\small, draw=tbrule, fill=white, fill opacity=0.95, text opacity=1},
+    axis background/.style={fill=tbsoft!55},
+]
+    % Zero velocity baseline
+    \draw[tbink, line width=0.95pt] (axis cs:0,0) -- (axis cs:10.5,0);
+
+    % Object A: crosses v = 0 at t = 5 s
+    \addplot[color=navy, line width=1.8pt] coordinates {(0,5) (5,0) (10,-5)};
+    \addlegendentry{วัตถุ A}
+
+    % Object B: constant positive velocity v = 2 m/s
+    \addplot[color=rose, line width=1.8pt] coordinates {(0,2) (10,2)};
+    \addlegendentry{วัตถุ B}
+
+    % Highlight crossing point for A
+    \fill[navy] (axis cs:5,0) circle (2.8pt);
+\end{axis}
+\end{tikzpicture}
+\end{document}

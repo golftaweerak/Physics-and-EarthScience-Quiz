@@ -1,0 +1,206 @@
+\input{tikz_common}
+
+% Spectral class colors (soft, high-contrast on white)
+\definecolor{specO}{RGB}{155, 178, 255}
+\definecolor{specB}{RGB}{178, 204, 255}
+\definecolor{specA}{RGB}{216, 228, 255}
+\definecolor{specF}{RGB}{246, 245, 228}
+\definecolor{specG}{RGB}{255, 240, 186}
+\definecolor{specK}{RGB}{255, 210, 152}
+\definecolor{specM}{RGB}{255, 174, 138}
+
+% Star marker colors
+\definecolor{starBlue}{RGB}{59, 130, 246}
+\definecolor{starBlueWhite}{RGB}{147, 197, 253}
+\definecolor{starWhite}{RGB}{226, 232, 240}
+\definecolor{starGold}{RGB}{250, 204, 21}
+\definecolor{starOrange}{RGB}{249, 115, 22}
+\definecolor{starRed}{RGB}{220, 38, 38}
+
+\begin{document}
+\begin{tikzpicture}
+\begin{loglogaxis}[
+    name=hrplot,
+    width=12.2cm,
+    height=9.6cm,
+    xmin=2400, xmax=45000,
+    ymin=1e-4, ymax=1e6,
+    x dir=reverse,
+    axis lines=box,
+    axis line style={line width=0.95pt, color=tbink},
+    grid=major,
+    grid style={dotted, tbmuted!45},
+    xtick={40000, 20000, 10000, 6000, 3000},
+    xticklabels={40{,}000, 20{,}000, 10{,}000, 6{,}000, 3{,}000},
+    minor xtick={30000, 15000, 8000, 5000, 4000},
+    ytick={1e-4, 1e-2, 1, 1e2, 1e4, 1e6},
+    yticklabels={$10^{-4}$, $10^{-2}$, $1$, $10^{2}$, $10^{4}$, $10^{6}$},
+    tick label style={font=\small, color=tbink},
+    xlabel={อุณหภูมิผิว $T_{\mathrm{eff}}$ (K) — ร้อน (ซ้าย) $\rightarrow$ เย็น (ขวา)},
+    ylabel={กำลังส่องสว่าง ($L / L_\odot$)},
+    label style={font=\small\bfseries, color=navy},
+    xlabel style={yshift=-4pt},
+    ylabel style={yshift=4pt},
+    axis background/.style={fill=tbsoft!65},
+    clip=true,
+]
+    % ---- Region 1: Main Sequence band (soft diagonal strip) ----
+    \draw[
+        line width=18pt,
+        line cap=round,
+        color=starBlue!22,
+        opacity=0.9
+    ] plot[smooth] coordinates {
+        (36000, 2.2e5)
+        (20000, 8e3)
+        (10500, 55)
+        (5778, 1.0)
+        (4100, 0.09)
+        (2950, 1.6e-3)
+    };
+    \draw[
+        line width=8pt,
+        line cap=round,
+        color=starBlue!30,
+        opacity=0.55
+    ] plot[smooth] coordinates {
+        (36000, 2.2e5)
+        (20000, 8e3)
+        (10500, 55)
+        (5778, 1.0)
+        (4100, 0.09)
+        (2950, 1.6e-3)
+    };
+
+    % ---- Region 2: Supergiants (upper horizontal band) ----
+    \fill[amber!16, draw=amber!60, line width=0.8pt, dashed, rounded corners=16pt]
+        (axis cs:28000, 1.8e4) rectangle (axis cs:3050, 3.8e5);
+
+    % ---- Region 3: Red Giants (right-center closed blob in real log coords) ----
+    \fill[starOrange!18, draw=starOrange!65, line width=0.8pt, dashed]
+        plot[smooth cycle, tension=0.8] coordinates {
+            (4900, 35)
+            (5150, 260)
+            (4550, 1400)
+            (3550, 1600)
+            (3050, 520)
+            (3250, 75)
+            (4050, 28)
+        };
+
+    % ---- Region 4: White Dwarfs (bottom-left diagonal strip) ----
+    \draw[
+        line width=18pt,
+        line cap=round,
+        color=teal!20,
+        opacity=0.95
+    ] plot[smooth] coordinates {
+        (30000, 0.08)
+        (16000, 6e-3)
+        (8000, 4e-4)
+    };
+    \draw[
+        teal!70, line width=0.75pt, dashed
+    ] plot[smooth] coordinates {
+        (30000, 0.08)
+        (16000, 6e-3)
+        (8000, 4e-4)
+    };
+
+    % ---- Subtle region labels ----
+    \node[labelbox, text=amber!90!black, font=\footnotesize\bfseries, align=center]
+        at (axis cs:7600, 2.0e5) {ดาวยักษ์ใหญ่\\(Supergiants)};
+    \node[labelbox, text=starOrange!85!black, font=\footnotesize\bfseries, align=center]
+        at (axis cs:4050, 4200) {ดาวยักษ์แดง\\(Red Giants)};
+    \node[labelbox, text=navy, font=\footnotesize\bfseries, rotate=-39, align=center]
+        at (axis cs:14800, 1200) {แถบหลัก (Main Sequence)};
+    \node[labelbox, text=teal!90!black, font=\footnotesize\bfseries, align=center]
+        at (axis cs:15000, 3.2e-4) {ดาวแคระขาว\\(White Dwarfs)};
+
+    % ---- Representative real stars ----
+    % Spica (B1III-IV, Main Sequence-ish hot star)
+    \addplot[only marks, mark=*, mark size=3.3pt,
+             mark options={fill=starBlue, draw=navy, line width=0.7pt}]
+        coordinates {(22400, 1.2e4)};
+    \node[labelbox, text=navy, font=\scriptsize\bfseries, below left=3pt]
+        at (axis cs:22400, 1.2e4) {Spica};
+
+    % Rigel (Blue Supergiant)
+    \addplot[only marks, mark=*, mark size=4.6pt,
+             mark options={fill=starBlueWhite, draw=navy, line width=0.8pt}]
+        coordinates {(12100, 1.2e5)};
+    \node[labelbox, text=navy, font=\scriptsize\bfseries, below=5pt]
+        at (axis cs:12100, 1.2e5) {Rigel};
+
+    % Betelgeuse (Red Supergiant)
+    \addplot[only marks, mark=*, mark size=5.4pt,
+             mark options={fill=starRed!85, draw=rose!80!black, line width=0.8pt}]
+        coordinates {(3600, 1.2e5)};
+    \node[labelbox, text=rose!85!black, font=\scriptsize\bfseries, below=6pt]
+        at (axis cs:3600, 1.2e5) {Betelgeuse};
+
+    % Aldebaran (Red Giant)
+    \addplot[only marks, mark=*, mark size=4.0pt,
+             mark options={fill=starOrange, draw=amber!80!black, line width=0.75pt}]
+        coordinates {(3910, 440)};
+    \node[labelbox, text=amber!85!black, font=\scriptsize\bfseries, below=4.5pt]
+        at (axis cs:3910, 440) {Aldebaran};
+
+    % Sirius A (Main Sequence)
+    \addplot[only marks, mark=*, mark size=3.2pt,
+             mark options={fill=starWhite, draw=navy, line width=0.75pt}]
+        coordinates {(9940, 25)};
+    \node[labelbox, text=navy, font=\scriptsize\bfseries, below left=3pt]
+        at (axis cs:9940, 25) {Sirius A};
+
+    % Sun (G2V, highlighted)
+    \addplot[only marks, mark=*, mark size=4.1pt,
+             mark options={fill=starGold, draw=amber!90!black, line width=1.0pt}]
+        coordinates {(5778, 1.0)};
+    \node[labelbox, text=amber!90!black, font=\scriptsize\bfseries, above right=3pt, align=left]
+        at (axis cs:5778, 1.0) {ดวงอาทิตย์\\(Sun, G2V)};
+
+    % Proxima Centauri (Red Dwarf)
+    \addplot[only marks, mark=*, mark size=2.8pt,
+             mark options={fill=starRed, draw=rose!85!black, line width=0.7pt}]
+        coordinates {(3040, 1.7e-3)};
+    \node[labelbox, text=rose!85!black, font=\scriptsize\bfseries, left=4pt, align=right]
+        at (axis cs:3040, 1.7e-3) {Proxima Cen};
+
+    % Sirius B (White Dwarf)
+    \addplot[only marks, mark=*, mark size=2.7pt,
+             mark options={fill=starWhite, draw=teal!90!black, line width=0.85pt}]
+        coordinates {(25200, 0.056)};
+    \node[labelbox, text=teal!90!black, font=\scriptsize\bfseries, above right=2.5pt]
+        at (axis cs:25200, 0.056) {Sirius B};
+
+\end{loglogaxis}
+
+% ---- Top Spectral Class Ribbon (O B A F G K M) ----
+% Precomputed Python log10 fractions along reversed x-axis [45000 -> 0, 2400 -> 1]
+% (avoids PGF math Dimension too large on log10(45000))
+\path (hrplot.north west) coordinate (NW)
+      (hrplot.north east) coordinate (NE);
+
+\def\bandBot{0.0}
+\def\bandTop{0.58}
+\foreach \lbl/\fL/\fR/\col in {
+    O/0.0000/0.1383/specO,
+    B/0.1383/0.5131/specB,
+    A/0.5131/0.6113/specA,
+    F/0.6113/0.6874/specF,
+    G/0.6874/0.7362/specG,
+    K/0.7362/0.8523/specK,
+    M/0.8523/1.0000/specM%
+}{
+    \coordinate (pL) at ($(NW)!\fL!(NE)$);
+    \coordinate (pR) at ($(NW)!\fR!(NE)$);
+    \fill[\col, draw=tbink, line width=0.6pt]
+        ($(pL)+(0,\bandBot)$) rectangle ($(pR)+(0,\bandTop)$);
+    \node[font=\small\bfseries, text=tbink]
+        at ($(pL)!0.5!(pR)+(0,{0.5*(\bandBot+\bandTop)})$) {\lbl};
+}
+\node[font=\small\bfseries, text=navy, above=3pt]
+    at ($(NW)!0.5!(NE)+(0,\bandTop)$) {ชนิดสเปกตรัม (Spectral Class)};
+\end{tikzpicture}
+\end{document}

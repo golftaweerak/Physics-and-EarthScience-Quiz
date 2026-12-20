@@ -1,0 +1,41 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+    width=10.5cm,
+    height=6.8cm,
+    xmin=0, xmax=11,
+    ymin=0, ymax=25,
+    axis lines=box,
+    axis line style={line width=0.95pt, color=tbink},
+    grid=major,
+    grid style={dotted, tbmuted!55},
+    xtick={0,2,4,6,8,10},
+    ytick={0,5,10,15,20,25},
+    tick label style={font=\small, color=tbink},
+    title={กราฟความสัมพันธ์ระหว่างแรงกับการกระจัด ($F$–$s$)},
+    title style={font=\small\bfseries, color=navy, yshift=3pt},
+    xlabel={การกระจัด $s$ (m)},
+    ylabel={แรง $F$ (N)},
+    label style={font=\small\bfseries, color=navy},
+    axis background/.style={fill=tbsoft!55},
+]
+    % Shaded trapezoid area
+    \addplot[draw=none, fill=teal!18] coordinates {
+        (0,0) (4,20) (8,20) (10,0)
+    } \closedcycle;
+
+    % Force-displacement polyline
+    \addplot[
+        color=navy,
+        line width=1.7pt,
+        mark=*,
+        mark size=2.6pt,
+        mark options={fill=white, draw=navy, line width=1.1pt}
+    ] coordinates {
+        (0,0) (4,20) (8,20) (10,0)
+    };
+\end{axis}
+\end{tikzpicture}
+\end{document}

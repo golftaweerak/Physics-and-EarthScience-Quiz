@@ -68,7 +68,6 @@ function mulberry32(a) {
 export async function initializeQuiz() {
     // Use import.meta.glob to allow water importing
     const dataModules = getDataModules();
-    console.log('[DEBUG] quiz-loader: Available modules keys:', Object.keys(dataModules));
 
     // Find quizzes-list in the glob mapping
     const quizzesListKey = Object.keys(dataModules).find(k => k.endsWith('quizzes-list.js'));
@@ -79,7 +78,6 @@ export async function initializeQuiz() {
     const urlParams = new URLSearchParams(window.location.search);
     const seedParam = urlParams.get('seed');
     const quizId = urlParams.get('id') || urlParams.get('mode');
-    console.log('[DEBUG] quiz-loader: quizId=', quizId);
     const lobbyId = urlParams.get('lobbyId');
     const action = urlParams.get('action');
 
@@ -107,8 +105,8 @@ export async function initializeQuiz() {
         }
     }
 
-    // --- NEW: Handle Custom Quiz ---
-    if (quizId && quizId.startsWith('custom_')) {
+    // --- NEW: Handle Custom & Remedial Quiz ---
+    if (quizId && (quizId.startsWith('custom_') || quizId.startsWith('remedial_'))) {
         let customQuizData = null;
         const allCustomQuizzes = await getSavedCustomQuizzes();
         customQuizData = allCustomQuizzes.find(q => q.customId === quizId);
@@ -150,9 +148,21 @@ export async function initializeQuiz() {
         }
 
         const isChallenge = !!seedParam || !!lobbyId;
+        const isRemedial = Boolean(customQuizData.isRemedial || quizId.startsWith('remedial_'));
+        const passingScore = Number(customQuizData.passingScore) || (isRemedial ? 3 : null);
 
-        // Pass finalTimerMode and isChallenge to init
-        initQuizApp(customQuizData.questions, customQuizData.storageKey, customQuizData.title, finalCustomTime, action, isChallenge, lives, finalTimerMode);
+        // Pass finalTimerMode, isChallenge, and remedial metadata to init
+        initQuizApp(
+            customQuizData.questions,
+            customQuizData.storageKey,
+            customQuizData.title,
+            finalCustomTime,
+            action,
+            isChallenge,
+            lives,
+            finalTimerMode,
+            { isRemedial, passingScore }
+        );
         return;
     }
 
@@ -364,7 +374,6 @@ export async function initializeQuiz() {
                 return k.endsWith(expectedSuffix) || possibleFolders.some(f => k.endsWith(`${f}${expectedSuffix}`));
             }
         });
-        console.log('[DEBUG] quiz-loader: Resolved scriptPath=', scriptPath);
 
         if (!dataModules[scriptPath]) {
             console.error('[DEBUG] quiz-loader: Exact match failed for', scriptPath);

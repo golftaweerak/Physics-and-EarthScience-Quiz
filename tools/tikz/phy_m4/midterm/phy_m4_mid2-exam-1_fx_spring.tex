@@ -1,0 +1,43 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}[scale=1.0]
+    % Subtle horizontal guide grid line at F0
+    \draw[tbrule, line width=0.55pt] (0,3.2) -- (7.6,3.2);
+
+    % Axes with arrowheads
+    \draw[tbink, line width=1.15pt, -{Stealth[length=6pt, width=4.2pt]}] (0,0) -- (7.8,0)
+        node[below=6pt, pos=0.5, font=\small\bfseries, text=navy] {};
+    \draw[tbink, line width=1.15pt, -{Stealth[length=6pt, width=4.2pt]}] (0,0) -- (0,5.8);
+
+    \node[font=\small\bfseries, text=navy] at (3.9,-0.88) {ระยะยืด $x$};
+    \node[font=\small\bfseries, text=navy, rotate=90] at (-0.98,2.9) {แรงดึง $F$};
+    \node[font=\small, text=tbink] at (-0.25,-0.28) {$0$};
+
+    % Spring lines (X steeper -> higher k, Y shallower -> lower k)
+    \draw[rose, line width=1.75pt] (0,0) -- (3.6,5.2)
+        node[font=\normalsize\bfseries, text=rose, above=3pt] {X};
+    \draw[navy, line width=1.75pt] (0,0) -- (7.0,5.2)
+        node[font=\normalsize\bfseries, text=navy, above=3pt] {Y};
+
+    % Intersection coordinates at y = 3.2:
+    % X: x = 3.2 * (3.6 / 5.2) = 2.2154
+    % Y: x = 3.2 * (7.0 / 5.2) = 4.3077
+    \coordinate (IX) at (2.2154,3.2);
+    \coordinate (IY) at (4.3077,3.2);
+
+    % Dashed projection lines
+    \draw[tbink, densely dashed, line width=0.9pt] (0,3.2) -- (IY);
+    \draw[rose!85, densely dashed, line width=0.9pt] (IX) -- (2.2154,0);
+    \draw[navy!85, densely dashed, line width=0.9pt] (IY) -- (4.3077,0);
+
+    % Intersection dots
+    \fill[rose] (IX) circle (2.8pt);
+    \fill[navy] (IY) circle (2.8pt);
+
+    % Axis value labels
+    \node[font=\small\bfseries, text=tbink, left=5pt] at (0,3.2) {$F_0$};
+    \node[font=\small\bfseries, text=rose, below=4pt] at (2.2154,0) {$x_X$};
+    \node[font=\small\bfseries, text=navy, below=4pt] at (4.3077,0) {$x_Y$};
+\end{tikzpicture}
+\end{document}

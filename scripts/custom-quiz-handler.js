@@ -243,7 +243,7 @@ export function buildGroupedQuizData(allQuestions) {
         const m5Root = grouped['PhysicsM5'];
 
         Object.keys(m4Root).forEach(chapterKey => {
-            if (chapterKey.startsWith('บทที่ 8') || chapterKey.includes('ปลายภาค')) {
+            if (chapterKey.startsWith('บทที่ 8') || chapterKey.includes('ซิมเปิลฮาร์มอนิก')) {
                 if (!m5Root[chapterKey]) {
                     m5Root[chapterKey] = m4Root[chapterKey];
                 } else {
@@ -317,7 +317,8 @@ function safeSaveCustomQuizzesList(savedQuizzes) {
  * @returns {object} The newly created custom quiz object.
  */
 async function createAndSaveCustomQuiz(quizData) {
-    const customId = `custom_${Date.now()}`; // Unique ID for the custom quiz
+    const prefix = quizData.isRemedial ? 'remedial' : 'custom';
+    const customId = `${prefix}_${Date.now()}`; // Unique ID for the custom/remedial quiz
     const newCustomQuiz = {
         customId: customId,
         title: quizData.title || `Custom Quiz ${new Date().toLocaleDateString('th-TH')}`,
@@ -363,7 +364,6 @@ async function createAndSaveCustomQuiz(quizData) {
  * Initializes all functionality related to creating and managing custom quizzes.
  */
 export function initializeCustomQuizHandler() {
-    console.log('[DEBUG] custom-quiz-handler: initializeCustomQuizHandler called');
 
     // ... (existing code) ...
     let quizDataCache = null; // Cache for fetched quiz data
@@ -674,23 +674,41 @@ export function initializeCustomQuizHandler() {
      * @param {object} progress - The progress object from getQuizProgress.
      * @returns {string} The HTML string for the progress section, or an empty string if no progress.
      */
-    function createCustomQuizProgressHTML(progress) {
+    function createCustomQuizProgressHTML(progress, quiz = null) {
         if (!progress.hasProgress) return '';
 
-        const progressText = progress.isFinished
-            ? `ทำเสร็จแล้ว (${progress.score}/${progress.totalQuestions})`
-            : `ทำต่อ (${progress.answeredCount}/${progress.totalQuestions})`;
+        const isRemedial = Boolean(quiz?.isRemedial || progress.isRemedial);
+        const passingScore = Number(quiz?.passingScore || progress.passingScore) || 3;
+        const remedialPassed = isRemedial && (progress.remedialPassed || progress.score >= passingScore);
 
-        const progressBarColor = progress.isFinished ? 'bg-green-500' : 'bg-blue-500';
+        let progressText;
+        let progressBarColor;
+        let displayPercent = progress.percentage;
+
+        if (isRemedial && progress.isFinished) {
+            if (remedialPassed) {
+                progressText = `ผ่านสอบซ่อมแล้ว (${progress.score}/${passingScore})`;
+                progressBarColor = 'bg-green-500';
+                displayPercent = 100;
+            } else {
+                progressText = `ยังไม่ผ่านสอบซ่อม (${progress.score}/${progress.totalQuestions})`;
+                progressBarColor = 'bg-red-500';
+            }
+        } else {
+            progressText = progress.isFinished
+                ? `ทำเสร็จแล้ว (${progress.score}/${progress.totalQuestions})`
+                : `ทำต่อ (${progress.answeredCount}/${progress.totalQuestions})`;
+            progressBarColor = progress.isFinished ? 'bg-green-500' : 'bg-blue-500';
+        }
 
         return `
             <div>
                 <div class="flex justify-between items-center text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
                     <span>${progressText}</span>
-                    <span>${progress.percentage}%</span>
+                    <span>${displayPercent}%</span>
                 </div>
                 <div class="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700">
-                    <div class="${progressBarColor} h-2 rounded-full" style="width: ${progress.percentage}%"></div>
+                    <div class="${progressBarColor} h-2 rounded-full" style="width: ${displayPercent}%"></div>
                 </div>
             </div>
         `;
@@ -754,7 +772,7 @@ export function initializeCustomQuizHandler() {
 
             let footerHtml;
             if (progress.hasProgress) {
-                const progressHtml = createCustomQuizProgressHTML(progress);
+                const progressHtml = createCustomQuizProgressHTML(progress, quiz);
                 footerHtml = `
                 <div class="mt-auto pt-4 flex items-center gap-4">
                     <a href="${quizUrl}" class="start-custom-quiz-btn flex-shrink-0 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-bold transition shadow-sm hover:shadow-md">${buttonText}</a>
@@ -887,11 +905,52 @@ export function initializeCustomQuizHandler() {
         const badgeConditionEl = document.getElementById("custom-quiz-badge-condition");
 
         if (isRemedialMode) {
-            const checkedTopics = document.querySelectorAll('#custom-quiz-category-selection input.remedial-topic-checkbox:checked');
-            const checkedChapters = document.querySelectorAll('#custom-quiz-category-selection input.remedial-chapter-checkbox:checked');
+            const checkedTopics = Array.from(document.querySelectorAll('#custom-quiz-category-selection input.remedial-topic-checkbox:checked'));
+            const checkedChapters = Array.from(document.querySelectorAll('#custom-quiz-category-selection input.remedial-chapter-checkbox:checked'));
             const hasSelection = checkedTopics.length > 0 || checkedChapters.length > 0;
             if (totalCountDisplay) totalCountDisplay.textContent = hasSelection ? "5" : "0";
-            if (badgeConditionEl) badgeConditionEl.classList.add('hidden');
+            if (badgeConditionEl) {
+                if (!hasSelection) {
+                    badgeConditionEl.classList.add('hidden');
+                } else if (quizDataCache && quizDataCache._grouped) {
+                    const selectedChapterKeys = new Set(checkedChapters.map(cb => `${cb.dataset.subject}___${cb.dataset.chapter}`));
+                    const selectedTopicKeys = new Set(checkedTopics.map(cb => `${cb.dataset.subject}___${cb.dataset.chapter}___${cb.dataset.specific}`));
+                    const { totalAvailable } = selectBalancedRemedialQuestions(quizDataCache._grouped, selectedChapterKeys, selectedTopicKeys, 5);
+                    const contentContainer = badgeConditionEl.querySelector('#badge-content-container') || badgeConditionEl.querySelector('div.flex');
+                    badgeConditionEl.classList.remove('hidden', 'opacity-0', 'translate-y-[-20px]', 'bg-white/95', 'dark:bg-gray-800/95', 'bg-yellow-50/95', 'dark:bg-yellow-900/80', 'border-yellow-400', 'bg-green-50/95', 'dark:bg-green-900/90', 'border-green-500');
+                    badgeConditionEl.classList.add('opacity-100', 'translate-y-0');
+
+                    if (totalAvailable < 5) {
+                        badgeConditionEl.classList.add('bg-yellow-50/95', 'dark:bg-yellow-900/80', 'border-yellow-400');
+                        if (contentContainer) {
+                            contentContainer.innerHTML = `
+                                <svg class="h-6 w-6 text-yellow-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <div>
+                                    <p class="font-bold text-gray-800 dark:text-gray-100 text-sm">ข้อเขียนยังไม่พอ</p>
+                                    <p class="text-xs text-gray-600 dark:text-gray-300 mt-1">คลังข้อเขียนที่เลือกมี ${totalAvailable} ข้อ (ต้องการอย่างน้อย 5 ข้อ กรุณาเลือกบทเพิ่ม)</p>
+                                </div>
+                            `;
+                        }
+                    } else {
+                        badgeConditionEl.classList.add('bg-green-50/95', 'dark:bg-green-900/90', 'border-green-500');
+                        if (contentContainer) {
+                            contentContainer.innerHTML = `
+                                <svg class="h-6 w-6 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <div>
+                                    <p class="font-bold text-gray-800 dark:text-gray-100 text-sm">พร้อมสอบซ่อมแล้ว</p>
+                                    <p class="text-xs text-gray-600 dark:text-gray-300 mt-1">พร้อมสุ่มข้อเขียน 5 ข้อ (จากคลัง ${totalAvailable} ข้อ)</p>
+                                </div>
+                            `;
+                        }
+                    }
+                } else {
+                    badgeConditionEl.classList.add('hidden');
+                }
+            }
             return;
         }
 
@@ -2118,8 +2177,19 @@ export function initializeCustomQuizHandler() {
                 return q;
             });
 
+            const dateStr = new Date().toLocaleDateString('th-TH');
+            const selectedChaptersList = Array.from(new Set([
+                ...checkedChapters.map(cb => cb.dataset.chapter),
+                ...checkedTopics.map(cb => cb.dataset.chapter),
+            ].filter(Boolean)));
+            const remedialTitle = selectedChaptersList.length === 1
+                ? `สอบซ่อม: ${selectedChaptersList[0]} (${dateStr})`
+                : (selectedChaptersList.length > 1
+                    ? `สอบซ่อม: ${selectedChaptersList[0]} +${selectedChaptersList.length - 1} บท (${dateStr})`
+                    : `สอบซ่อม (${dateStr})`);
+
             const remedialQuiz = await createAndSaveCustomQuiz({
-                title: `สอบซ่อม (${new Date().toLocaleDateString('th-TH')})`,
+                title: remedialTitle,
                 questions: reconstructed,
                 description: `โหมดสอบซ่อม: สุ่มข้อเขียน 5 ข้อ (จับเวลารวม 10 นาที | ผ่านเกณฑ์ 3/5 ข้อ)`,
                 timerMode: 'overall',

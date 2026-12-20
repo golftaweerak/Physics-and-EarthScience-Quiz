@@ -1,0 +1,33 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}[scale=1.08]
+    % Origin knot
+    \coordinate (O) at (0,0);
+
+    % Layer 1: Vertical dashed reference axis upward
+    \draw[tbmuted, densely dashed, line width=0.95pt, -{Stealth[length=5pt, width=3.8pt]}]
+        (O) -- (0,2.75);
+
+    % Layer 2: Tensions T1 (horizontal left) & T2 (37 deg from vertical)
+    \draw[force, line width=1.45pt] (O) -- (-2.55,0)
+        node[labelbox, text=rose, font=\normalsize\bfseries, left=4pt] {$T_1$};
+
+    \coordinate (T2end) at (53:2.95); % 90 - 37 = 53 deg from +x axis
+    \draw[force, line width=1.45pt] (O) -- (T2end)
+        node[labelbox, text=rose, font=\normalsize\bfseries, above right=2pt] {$T_2$};
+
+    % Angle arc between T2 (53 deg) and vertical reference (90 deg)
+    \draw[teal, line width=0.95pt] (90:0.95) arc (90:53:0.95);
+    \node[labelbox, text=teal, font=\small\bfseries] at (71.5:1.30) {$37^\circ$};
+
+    % Layer 3: Vertical rope and suspended weight W = 80 N
+    \draw[weightforce, line width=1.35pt] (O) -- (0,-1.52);
+    \draw[tbink, fill=tbrule!65, line width=1.15pt] (0,-2.00) circle (0.48);
+    \node[font=\small\bfseries, text=navy] at (0,-2.00) {$W$};
+    \node[labelbox, text=navy, font=\normalsize\bfseries, right=6pt] at (0.48,-2.00) {$W = \SI{80}{N}$};
+
+    % Layer 4: Knot ring on top
+    \draw[tbink, fill=white, line width=1.15pt] (O) circle (0.095);
+\end{tikzpicture}
+\end{document}

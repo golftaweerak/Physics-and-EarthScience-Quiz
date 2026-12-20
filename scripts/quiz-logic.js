@@ -32,27 +32,33 @@ const config = {
   soundOffIcon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" clip-rule="evenodd" /><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l-2-2m0 0l-2-2m2 2l-2 2m2-2l2-2" /></svg>`,
   resultMessages: {
     perfect: {
-      title: "สุดยอดไปเลย!",
-      message: "ทำคะแนนเต็มได้แบบนี้ ความเข้าใจเป็นเลิศ!",
-      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>`,
+      title: "คะแนนเต็มสุดยอด!",
+      message: "ทำได้เต็ม 100% ความเข้าใจแม่นยำเป็นเลิศ!",
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8M12 17v4M7 4h10v4a5 5 0 01-10 0V4zM7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3" /></svg>`,
       colorClass: "text-yellow-400",
+    },
+    excellent: {
+      title: "ยอดเยี่ยมมาก!",
+      message: "คะแนนระดับท็อป ความเข้าใจเรื่องนี้แม่นยำมาก!",
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15l-3.5 2 1-4-3-2.6 4-.3L12 6.5l1.5 3.6 4 .3-3 2.6 1 4L12 15z" /><path stroke-linecap="round" stroke-linejoin="round" d="M9 19l-1 3 4-2 4 2-1-3" /></svg>`,
+      colorClass: "text-amber-500",
     },
     great: {
       title: "เก่งมาก!",
-      message: "เก่งมาก! ความรู้แน่นจริงๆ",
-      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.196-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.783-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>`,
+      message: "พื้นฐานความรู้แน่นและแม่นยำมาก",
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.196-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.783-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>`,
       colorClass: "text-blue-500",
     },
     good: {
       title: "ทำได้ดี!",
-      message: "ทำได้ดี! ทบทวนอีกนิดหน่อยจะสมบูรณ์แบบเลย",
-      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.085c-.5 0-.975.335-1.175.808l-2 5m7 5h2.833l3.5-7A2 2 0 0017.263 5h-4.017c-.163 0-.326-.02-.485-.06L7 6" /></svg>`,
+      message: "ทบทวนจุดที่พลาดอีกนิดจะสมบูรณ์แบบเลย",
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.085c-.5 0-.975.335-1.175.808l-2 5m7 5h2.833l3.5-7A2 2 0 0017.263 5h-4.017c-.163 0-.326-.02-.485-.06L7 6" /></svg>`,
       colorClass: "text-green-500",
     },
     effort: {
       title: "พยายามได้ดีมาก!",
-      message: "ไม่เป็นไรนะ สู้ๆ แล้วลองพยายามอีกครั้ง!",
-      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.898 20.562L16.25 22l-.648-1.437a3.375 3.375 0 00-2.456-2.456L12 18.25l1.438-.648a3.375 3.375 0 002.456-2.456L16.25 14l.648 1.437a3.375 3.375 0 002.456 2.456L20.75 18.25l-1.438.648a3.375 3.375 0 00-2.456 2.456z" /></svg>`,
+      message: "ลองทบทวนเฉลยข้อที่ผิดแล้วกลับมาลองใหม่อีกครั้งนะ!",
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.898 20.562L16.25 22l-.648-1.437a3.375 3.375 0 00-2.456-2.456L12 18.25l1.438-.648a3.375 3.375 0 002.456-2.456L16.25 14l.648 1.437a3.375 3.375 0 002.456 2.456L20.75 18.25l-1.438.648a3.375 3.375 0 00-2.456 2.456z" /></svg>`,
       colorClass: "text-gray-500",
     },
   },
@@ -170,7 +176,7 @@ function ensurePowerUpModalExists() {
  * @param {number} lives - Initial lives for Survival mode
  * @param {string} timerMode - Timer mode from custom quiz settings (optional)
  */
-export function init(quizData, storageKey, quizTitle, customTime, action, isChallenge = false, lives = 1, timerMode = null) {
+export function init(quizData, storageKey, quizTitle, customTime, action, isChallenge = false, lives = 1, timerMode = null, options = {}) {
   // Ensure the power-up modal exists in the DOM
   ensurePowerUpModalExists();
 
@@ -279,9 +285,36 @@ export function init(quizData, storageKey, quizTitle, customTime, action, isChal
   bindEventListeners();
   initializeSound();
   // NEW: Set quiz metadata
-  state.isCustomQuiz = storageKey.startsWith('quizState-custom_');
-  state.isRemedial = storageKey.includes('remedial_') || (quizTitle && quizTitle.includes('สอบซ่อม'));
+  state.isCustomQuiz = storageKey.startsWith('quizState-custom_') || storageKey.startsWith('quizState-remedial_');
+  state.isRemedial = Boolean(options?.isRemedial) || storageKey.includes('remedial_') || Boolean(quizTitle && quizTitle.includes('สอบซ่อม'));
+  state.passingScore = Number(options?.passingScore) || 3;
+  state.isFinished = false;
   state.questionCount = quizData.length;
+
+  // Configure start-screen timer / remedial rules banner
+  const timerOptionsEl = document.getElementById('timer-options');
+  const remedialRulesBanner = document.getElementById('remedial-rules-banner');
+  if (state.isRemedial) {
+    state.timerMode = 'overall';
+    state.customTime = (customTime && customTime > 0) ? customTime : 600;
+    if (timerOptionsEl) timerOptionsEl.classList.add('hidden');
+    if (remedialRulesBanner) {
+      remedialRulesBanner.classList.remove('hidden');
+      const totalEl = document.getElementById('remedial-total-q');
+      const timeMinEl = document.getElementById('remedial-time-min');
+      const passEl = document.getElementById('remedial-pass-q');
+      if (totalEl) totalEl.textContent = String(state.questionCount);
+      if (timeMinEl) timeMinEl.textContent = String(Math.max(1, Math.round(state.customTime / 60)));
+      if (passEl) passEl.textContent = String(state.passingScore);
+    }
+  } else {
+    if (remedialRulesBanner) remedialRulesBanner.classList.add('hidden');
+    if (timerOptionsEl) timerOptionsEl.classList.remove('hidden');
+    if (timerMode === 'overall' || timerMode === 'perQuestion' || timerMode === 'none') {
+      const radio = document.querySelector(`input[name="timer-mode"][value="${timerMode}"]`);
+      if (radio) radio.checked = true;
+    }
+  }
 
   // --- NEW: Parse Challenge Params ---
   const urlParams = new URLSearchParams(window.location.search);
@@ -351,6 +384,7 @@ function updateMetaThemeColor(themeClass) {
  * as it won't count for certain daily quests.
  */
 function showQuestionCountWarning() {
+  if (state.isRemedial) return;
   if (state.questionCount > 0 && state.questionCount < 20) {
     const startScreen = elements.startScreen;
     const startBtn = elements.startBtn;
@@ -367,7 +401,7 @@ function showQuestionCountWarning() {
           <span class="text-xl flex-shrink-0">📜</span>
           <div>
             <p class="font-bold mb-1">ข้อแนะนำสำหรับภารกิจ</p>
-            <p>แบบทดสอบนี้มี <span class="font-bold underline">${state.questionCount} ข้อ</span> ซึ่งไม่ถึงเกณฑ์ 20 ข้อ จึงจะไม่ถูกนับในภารกิจประจำวันบางประเภท (เช่น ภารกิจทำคะแนนเต็ม หรือภารกิจจบชุดชุดแบบทดสอบ)</p>
+            <p>แบบทดสอบนี้มี <span class="font-bold underline">${state.questionCount} ข้อ</span> ซึ่งไม่ถึงเกณฑ์ 20 ข้อ จึงจะไม่ถูกนับในภารกิจประจำวันบางประเภท (เช่น ภารกิจทำคะแนนเต็ม หรือภารกิจจบชุดแบบทดสอบ)</p>
           </div>
         </div>
       `;
@@ -444,7 +478,7 @@ function updateNextButtonAppearance(action) {
     buttonIcon = config.icons.submit;
     buttonTitle = 'ส่งคำตอบ';
     elements.nextBtn.classList.add(...submitClasses);
-  } else if ((isLastQuestion || (state.isRemedial && state.score >= 3)) && isAnswered) {
+  } else if ((isLastQuestion || (state.isRemedial && state.score >= (state.passingScore || 3))) && isAnswered) {
     buttonText = 'ดูผลสรุป';
     buttonIcon = config.icons.submit;
     buttonTitle = 'ดูผลสรุป';
@@ -606,6 +640,26 @@ function renderMath(element) {
   }
 }
 
+function updateScoreCounterDisplay() {
+  if (!elements.scoreCounter) return;
+  const pill = document.getElementById('score-counter-pill') || elements.scoreCounter.parentElement;
+  if (state.isRemedial) {
+    const passTarget = state.passingScore || 3;
+    elements.scoreCounter.textContent = `ผ่านเกณฑ์: ${state.score}/${passTarget}`;
+    if (pill) {
+      if (state.score >= passTarget) {
+        pill.classList.remove('bg-blue-500/10', 'dark:bg-blue-400/10', 'text-blue-600', 'dark:text-blue-400', 'border-blue-500/20');
+        pill.classList.add('bg-emerald-500/15', 'dark:bg-emerald-400/15', 'text-emerald-700', 'dark:text-emerald-300', 'border-emerald-500/30');
+      } else {
+        pill.classList.remove('bg-emerald-500/15', 'dark:bg-emerald-400/15', 'text-emerald-700', 'dark:text-emerald-300', 'border-emerald-500/30');
+        pill.classList.add('bg-blue-500/10', 'dark:bg-blue-400/10', 'text-blue-600', 'dark:text-blue-400', 'border-blue-500/20');
+      }
+    }
+  } else {
+    elements.scoreCounter.textContent = `คะแนน: ${state.score}`;
+  }
+}
+
 function updateProgressBar() {
   if (!elements.progressBar) return;
   const progressPercentage =
@@ -756,6 +810,9 @@ function renderPowerUps(animateItemId = null) {
     if (item.id === 'item_time_freeze' && state.timerMode === 'none') {
       return ''; // Hide time freeze if no timer
     }
+    if (item.id === 'item_xp_2x' && state.isRemedial) {
+      return ''; // Remedial Mode awards 0 XP; prevent wasting 250 XP
+    }
     if (item.id === 'item_streak_freeze') {
       return ''; // Never show streak freeze in quiz (it's for profile)
     }
@@ -788,7 +845,7 @@ function renderPowerUps(animateItemId = null) {
     } else if (count > 0) {
       btnClass += "bg-white/60 dark:bg-gray-800/60 text-blue-600 dark:text-blue-400 border-blue-200/50 dark:border-blue-700/50 hover:bg-white dark:hover:bg-gray-800 hover:border-blue-400 cursor-pointer transform hover:scale-105";
     } else {
-      btnClass += "bg-gray-100/30 dark:bg-gray-800/20 text-gray-400 dark:text-gray-500 border-transparent cursor-pointer hover:bg-gray-200/40";
+      btnClass += "bg-gray-100/80 dark:bg-slate-800/75 text-gray-600 dark:text-slate-300 border-gray-300/70 dark:border-slate-600/70 cursor-pointer hover:bg-gray-200/80 dark:hover:bg-slate-700/80";
     }
 
     return `
@@ -809,6 +866,10 @@ function renderPowerUps(animateItemId = null) {
 }
 
 function handlePowerUpClick(itemId) {
+  if (itemId === 'item_xp_2x' && state.isRemedial) {
+    showToast('ใช้ไม่ได้ในโหมดสอบซ่อม', 'โหมดสอบซ่อมไม่คิดแต้ม XP จึงไม่สามารถใช้คูณ XP x2 ได้', 'ℹ️', 'info');
+    return;
+  }
   const count = state.game.getItemCount(itemId);
 
   if (count <= 0) {
@@ -1153,8 +1214,9 @@ function applyRangeHint() {
   let min = correctAnswer - (rangeWidth / 2) + offset;
   let max = correctAnswer + (rangeWidth / 2) + offset;
 
-  // Round for cleaner display
-  const decimals = currentQuestion.decimalPlaces || 0;
+  // Round for cleaner display (preserve decimal precision if answer has decimals)
+  const fracDigits = (String(correctAnswer).split('.')[1] || '').length;
+  const decimals = Math.max(currentQuestion.decimalPlaces || 0, Math.min(2, fracDigits));
   showToast('สโคปคำตอบ', `คำตอบอยู่ระหว่าง ${min.toFixed(decimals)} ถึง ${max.toFixed(decimals)}`, '🎯', 'info');
 }
 
@@ -1321,7 +1383,7 @@ function evaluateMultipleAnswer() {
 
   if (isCorrect) {
     state.score++;
-    elements.scoreCounter.textContent = `คะแนน: ${state.score}`;
+    updateScoreCounterDisplay();
     state.game.incrementCorrectStreak();
     handleAnswerComboAndBoss(true, state.userAnswers[state.currentQuestionIndex]);
     if (state.isSoundEnabled) state.correctSound.play().catch(e => console.error("Error playing sound:", e));
@@ -1421,7 +1483,7 @@ function evaluateFillInAnswer() {
 
   if (isCorrect) {
     state.score++;
-    elements.scoreCounter.textContent = `คะแนน: ${state.score}`;
+    updateScoreCounterDisplay();
     state.game.incrementCorrectStreak();
     handleAnswerComboAndBoss(true, state.userAnswers[state.currentQuestionIndex]);
     if (state.isSoundEnabled) state.correctSound.play().catch(e => console.error("Error playing sound:", e));
@@ -1517,7 +1579,7 @@ function evaluateFillInNumberAnswer() {
 
   if (isCorrect) {
     state.score++;
-    elements.scoreCounter.textContent = `คะแนน: ${state.score}`;
+    updateScoreCounterDisplay();
     answerInput.classList.remove('border-gray-300', 'dark:border-gray-600');
     answerInput.classList.add('bg-green-100', 'dark:bg-green-900/30', 'border-green-500', 'dark:border-green-600', 'text-green-800', 'dark:text-green-300', 'anim-correct-pop');
     state.game.incrementCorrectStreak();
@@ -1633,7 +1695,7 @@ function selectAnswer(e) {
 
     }
     state.score++; // Still counts as correct
-    elements.scoreCounter.textContent = `คะแนน: ${state.score}`;
+    updateScoreCounterDisplay();
     state.game.incrementCorrectStreak();
     handleAnswerComboAndBoss(true, state.userAnswers[state.currentQuestionIndex]);
 
@@ -1762,7 +1824,7 @@ function handleNextButtonClick() {
   // If we reach here, the question has been answered.
   const isLastQuestion = state.currentQuestionIndex === state.shuffledQuestions.length - 1;
 
-  if (isLastQuestion || (state.isRemedial && state.score >= 3)) {
+  if (isLastQuestion || (state.isRemedial && state.score >= (state.passingScore || 3))) {
     showResults();
   } else {
     showNextQuestion();
@@ -1805,9 +1867,12 @@ function showResults(isViewOnly = false) {
   const totalQuestions = state.shuffledQuestions.length;
   const answeredCount = state.userAnswers.filter(ans => ans !== null).length;
   const correctAnswers = state.userAnswers.filter(ans => ans && ans.isCorrect).length;
-  const effectiveTotalForStats = (state.isRemedial && correctAnswers >= 3 && answeredCount > 0) ? answeredCount : totalQuestions;
+  const passTarget = state.passingScore || 3;
+  const effectiveTotalForStats = (state.isRemedial && correctAnswers >= passTarget && answeredCount > 0) ? answeredCount : totalQuestions;
   const incorrectAnswersCount = Math.max(0, effectiveTotalForStats - correctAnswers);
   const percentage = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
+
+  state.isFinished = true;
 
   // Sync state.score just in case it's used elsewhere
   state.score = correctAnswers;
@@ -1911,8 +1976,15 @@ function showResults(isViewOnly = false) {
     }
   }
 
-  // Get the appropriate message and icon based on the score
-  const resultInfo = getResultInfo(percentage);
+  // Get the appropriate message and icon based on the score (or remedial pass/fail)
+  const resultInfo = getResultInfo(percentage, {
+    isRemedial: state.isRemedial,
+    correctAnswers,
+    answeredCount,
+    totalQuestions,
+    passingScore: passTarget,
+    formattedTime,
+  });
 
   // --- GAMIFICATION: Calculate XP and Check Badges ---
   let xpEarned = 0;
@@ -2060,19 +2132,19 @@ function showResults(isViewOnly = false) {
         newBadges = result.newBadges || [];
         newAchievements = result.newAchievements || [];
         completedQuests = result.completedQuests || [];
-      }
 
-      // Final display breakdown reflecting actual replay multiplier / daily custom cap
-      xpBreakdown = calculateQuizXPBreakdown({
-        answers: xpAnswerEntries,
-        perkLevels,
-        xpMultiplier: state.xpMultiplier || 1,
-        replayMultiplier: result?.appliedReplayMultiplier ?? 1,
-        dailyCustomCapReached: Boolean(result?.dailyCustomCapReached),
-      });
-      xpEarned = xpBreakdown.netXP;
-      physicsXP = xpBreakdown.physicsXP;
-      earthXP = xpBreakdown.earthXP;
+        // Final display breakdown reflecting actual replay multiplier / daily custom cap
+        xpBreakdown = calculateQuizXPBreakdown({
+          answers: xpAnswerEntries,
+          perkLevels,
+          xpMultiplier: state.xpMultiplier || 1,
+          replayMultiplier: result?.appliedReplayMultiplier ?? 1,
+          dailyCustomCapReached: Boolean(result?.dailyCustomCapReached),
+        });
+        xpEarned = xpBreakdown.netXP;
+        physicsXP = xpBreakdown.physicsXP;
+        earthXP = xpBreakdown.earthXP;
+      }
 
       // Play Sounds for Gamification
       if (state.isSoundEnabled && levelResult) {
@@ -2119,10 +2191,12 @@ function showResults(isViewOnly = false) {
   // Prepare stats object for the layout builder
   const stats = {
     totalQuestions,
+    answeredCount,
     totalScore: state.quizData.length,
     correctAnswers,
     incorrectAnswersCount,
     percentage,
+    passingScore: passTarget,
     formattedTime,
     formattedAverageTime,
     performanceSummary,
@@ -2185,10 +2259,10 @@ function showResults(isViewOnly = false) {
 
   } else {
     elements.restartBtn?.classList.remove('hidden');
-    // Restore default text and style just in case
+    // Restore default text and style matching quiz/index.html
     if (elements.restartBtn) {
       elements.restartBtn.textContent = 'ทำแบบทดสอบอีกครั้ง';
-      elements.restartBtn.className = "w-full sm:w-auto flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg text-lg transition duration-300 shadow-md hover:shadow-lg";
+      elements.restartBtn.className = "w-full sm:w-auto flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black py-4 px-6 rounded-2xl text-lg transition duration-300 shadow-xl shadow-blue-500/20 active:scale-95";
       elements.restartBtn.onclick = null; // Remove dynamic handler to fallback to default or re-bind default in bindEventListeners
     }
     elements.backToLobbyBtn?.classList.add('hidden');
@@ -2197,8 +2271,13 @@ function showResults(isViewOnly = false) {
   // Switch to the result screen
   switchScreen(elements.resultScreen);
 
-  // It's celebration time!
-  triggerConfetti();
+  // Celebrate only on strong scores or passing remedial mode
+  const shouldCelebrate = state.isRemedial
+    ? (correctAnswers >= passTarget)
+    : (percentage >= 75);
+  if (shouldCelebrate) {
+    triggerConfetti();
+  }
 
   // Save the final state. This is important for the 'view results' feature.
   saveQuizState();
@@ -2278,13 +2357,51 @@ async function triggerConfetti() {
 // --- Result Screen Helpers ---
 
 /**
- * Determines the appropriate result message object based on the score percentage.
+ * Determines the appropriate result message object based on score percentage or remedial pass/fail criteria.
  * @param {number} percentage The user's score percentage.
- * @returns {object} The result message object from the config.
+ * @param {object} [options] Optional remedial mode details.
+ * @returns {object} The result message object with optional circle overrides.
  */
-function getResultInfo(percentage) {
-  if (percentage >= 90) {
+export function getResultInfo(percentage, options = {}) {
+  if (options && options.isRemedial) {
+    const passingScore = Number(options.passingScore) || 3;
+    const correct = Number(options.correctAnswers ?? 0);
+    const answered = Number(options.answeredCount ?? 0);
+    const total = Number(options.totalQuestions ?? 5);
+    const isPassed = correct >= passingScore;
+    const timeSuffix = options.formattedTime ? ` · ใช้เวลา ${options.formattedTime}` : '';
+
+    if (isPassed) {
+      return {
+        title: "ผ่านการสอบซ่อมแล้ว!",
+        message: `ตอบถูกครบเกณฑ์ ${correct}/${passingScore} ข้อ (ทำไป ${answered} จาก ${total} ข้อ${timeSuffix})`,
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>`,
+        colorClass: "text-emerald-500",
+        circlePercent: 100,
+        circleMainText: "ผ่าน",
+        circleSubText: `${correct}/${passingScore} ข้อ (ครบเกณฑ์)`,
+        circleColorClass: "text-emerald-500",
+        isPassed: true,
+      };
+    }
+
+    return {
+      title: "ยังไม่ผ่านเกณฑ์สอบซ่อม",
+      message: `ทำถูก ${correct}/${total} ข้อ (ต้องการอย่างน้อย ${passingScore} ข้อ) ลองทบทวนเฉลยแล้วสอบใหม่อีกครั้งนะ`,
+      icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>`,
+      colorClass: "text-rose-500",
+      circlePercent: Math.min(100, Math.round((correct / passingScore) * 100)),
+      circleMainText: `${correct}/${passingScore}`,
+      circleSubText: "ยังไม่ถึงเกณฑ์ผ่าน",
+      circleColorClass: "text-rose-500",
+      isPassed: false,
+    };
+  }
+
+  if (percentage >= 100) {
     return config.resultMessages.perfect;
+  } else if (percentage >= 90) {
+    return config.resultMessages.excellent;
   } else if (percentage >= 75) {
     return config.resultMessages.great;
   } else if (percentage >= 50) {
@@ -2528,27 +2645,11 @@ function buildResultsLayout(resultInfo, stats) {
   const messageContainer = document.createElement("div");
   messageContainer.className = "text-center";
   messageContainer.innerHTML = `
-        <div class="w-16 h-16 mx-auto mb-3 ${resultInfo.colorClass}">${resultInfo.icon}</div>
+        <div class="w-16 h-16 mx-auto mb-3 flex items-center justify-center ${resultInfo.colorClass}">${resultInfo.icon}</div>
         <h2 class="text-3xl font-bold text-gray-800 dark:text-gray-100">${resultInfo.title}</h2>
         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">จากชุดข้อสอบ: <span class="font-semibold">${escapeHtml(state.quizTitle)}</span></p>
         <p class="mt-2 text-lg text-gray-600 dark:text-gray-300">${resultInfo.message}</p>
     `;
-
-  if (state.isRemedial || (state.quizTitle && state.quizTitle.includes('สอบซ่อม'))) {
-    const isPassed = stats.correctAnswers >= 3;
-    const badgeBanner = document.createElement("div");
-    badgeBanner.className = `w-full max-w-xl p-4 rounded-xl text-center shadow-lg font-bold text-lg mb-2 flex items-center justify-center gap-3 ${
-      isPassed 
-        ? "bg-green-100 dark:bg-green-900/60 text-green-800 dark:text-green-200 border-2 border-green-500" 
-        : "bg-red-100 dark:bg-red-900/60 text-red-800 dark:text-red-200 border-2 border-red-500"
-    }`;
-    badgeBanner.innerHTML = isPassed
-      ? `<svg class="w-8 h-8 text-green-600 dark:text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-         <span>ผ่านการสอบซ่อม! (ทำถูกต้อง ${stats.correctAnswers}/5 ข้อ)</span>`
-      : `<svg class="w-8 h-8 text-red-600 dark:text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-         <span>ยังไม่ผ่านการสอบซ่อม (ทำได้ ${stats.correctAnswers}/5 ข้อ - ต้องการอย่างน้อย 3 ข้อ)</span>`;
-    layoutContainer.appendChild(badgeBanner);
-  }
 
   layoutContainer.appendChild(messageContainer);
 
@@ -2558,6 +2659,10 @@ function buildResultsLayout(resultInfo, stats) {
     "w-full grid grid-cols-1 md:grid-cols-2 items-center gap-8 p-6 bg-white dark:bg-gray-800/50 rounded-xl shadow-md border border-gray-200 dark:border-gray-700";
 
   // --- 2a. Progress Circle ---
+  const circlePercent = resultInfo.circlePercent ?? stats.percentage;
+  const circleMainText = resultInfo.circleMainText ?? `${stats.percentage}%`;
+  const circleSubText = resultInfo.circleSubText ?? "คะแนนรวม";
+  const circleColorClass = resultInfo.circleColorClass ?? "text-blue-500";
   const progressContainer = document.createElement("div");
   progressContainer.className = "relative w-40 h-40 mx-auto flex-shrink-0";
   progressContainer.innerHTML = `
@@ -2565,25 +2670,25 @@ function buildResultsLayout(resultInfo, stats) {
             <path class="text-gray-200 dark:text-gray-700"
                 stroke="currentColor" stroke-width="2.5" fill="none"
                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-            <path class="text-blue-500"
+            <path data-role="progress-ring" class="${circleColorClass}"
                 stroke="currentColor" stroke-width="2.5" fill="none"
                 stroke-linecap="round"
                 stroke-dasharray="0, 100"
                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
         </svg>
-        <div class="absolute inset-0 flex flex-col items-center justify-center">
-            <span class="text-4xl font-bold text-gray-700 dark:text-gray-200">${stats.percentage}%</span>
-            <span class="text-sm text-gray-500 dark:text-gray-400">คะแนนรวม</span>
+        <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
+            <span class="text-3xl sm:text-4xl font-bold text-gray-700 dark:text-gray-200 tabular-nums">${escapeHtml(circleMainText)}</span>
+            <span class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">${escapeHtml(circleSubText)}</span>
         </div>
     `;
   dataContainer.appendChild(progressContainer);
 
   // Animate the circle
   setTimeout(() => {
-    const circlePath = progressContainer.querySelector("path.text-blue-500");
+    const circlePath = progressContainer.querySelector('path[data-role="progress-ring"]');
     if (circlePath) {
       circlePath.style.transition = "stroke-dasharray 1s ease-out";
-      circlePath.style.strokeDasharray = `${stats.percentage}, 100`;
+      circlePath.style.strokeDasharray = `${circlePercent}, 100`;
     }
   }, 100);
 
@@ -2622,8 +2727,49 @@ function buildResultsLayout(resultInfo, stats) {
   dataContainer.appendChild(statsContainer);
   layoutContainer.appendChild(dataContainer);
 
+  // --- Remedial Proof Card (screenshot-friendly for teacher verification) ---
+  if (state.isRemedial) {
+    const isPassed = Boolean(resultInfo.isPassed);
+    const user = authManager?.currentUser || null;
+    const identityText = user
+      ? `${user.displayName || 'ผู้เรียน'} (${user.email || 'ไม่มีอีเมล'})`
+      : 'ผู้ใช้งานทั่วไป (Guest)';
+    const finishedAt = new Date().toLocaleString('th-TH', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    const proofCard = document.createElement('div');
+    proofCard.id = 'remedial-proof-card';
+    proofCard.className = `w-full max-w-2xl mx-auto p-5 rounded-xl border-2 shadow-sm text-left ${
+      isPassed
+        ? 'bg-emerald-50/90 dark:bg-emerald-900/20 border-emerald-400 dark:border-emerald-600/60'
+        : 'bg-rose-50/90 dark:bg-rose-900/20 border-rose-300 dark:border-rose-600/60'
+    }`;
+    proofCard.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <span class="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">บัตรหลักฐานผลการสอบซ่อม</span>
+        <span class="px-3 py-0.5 rounded-full text-xs font-extrabold ${
+          isPassed
+            ? 'bg-emerald-600 text-white'
+            : 'bg-rose-600 text-white'
+        }">${isPassed ? 'ผ่านเกณฑ์' : 'ยังไม่ผ่านเกณฑ์'}</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-gray-800 dark:text-gray-100">
+        <div><span class="text-gray-500 dark:text-gray-400">ชุดสอบซ่อม:</span> <span class="font-semibold">${escapeHtml(state.quizTitle)}</span></div>
+        <div><span class="text-gray-500 dark:text-gray-400">ผู้สอบ:</span> <span class="font-semibold">${escapeHtml(identityText)}</span></div>
+        <div><span class="text-gray-500 dark:text-gray-400">ผลการทำ:</span> <span class="font-semibold tabular-nums">ทำไป ${stats.answeredCount ?? stats.correctAnswers}/${stats.totalQuestions} ข้อ · ถูก ${stats.correctAnswers} ข้อ</span></div>
+        <div><span class="text-gray-500 dark:text-gray-400">เวลาที่ใช้:</span> <span class="font-semibold tabular-nums">${escapeHtml(stats.formattedTime)}</span></div>
+        <div class="sm:col-span-2"><span class="text-gray-500 dark:text-gray-400">บันทึกเมื่อ:</span> <span class="font-semibold">${escapeHtml(finishedAt)}</span></div>
+      </div>
+      <p class="mt-3 pt-2 border-t border-gray-300/60 dark:border-gray-600/50 text-xs text-gray-600 dark:text-gray-300">
+        โหมดสอบซ่อมเน้นประเมินผ่านเกณฑ์ (ไม่คิดแต้ม XP — สามารถใช้ไอเทมตัวช่วยและคำใบ้ได้)
+      </p>
+    `;
+    layoutContainer.appendChild(proofCard);
+  }
+
   // --- NEW: XP Breakdown Section with Animation ---
-  const showXpPanel = stats.xpEarned > 0 || (stats.xpBreakdown && (stats.xpBreakdown.baseXP > 0 || stats.xpBreakdown.hintPenaltyXP > 0));
+  const showXpPanel = !state.isRemedial && (stats.xpEarned > 0 || (stats.xpBreakdown && (stats.xpBreakdown.baseXP > 0 || stats.xpBreakdown.hintPenaltyXP > 0)));
   if (showXpPanel) {
     const xpSection = document.createElement('div');
     xpSection.className = "w-full max-w-2xl mx-auto p-4 bg-white dark:bg-gray-800/50 rounded-xl border border-blue-100 dark:border-gray-700 shadow-sm overflow-hidden";
@@ -2868,12 +3014,19 @@ function startQuiz() {
   state.inQuizCombo = 0; // Reset in-quiz combo for new attempt
   state.xpMultiplier = 1; // Reset active x2 XP item multiplier for new attempt
 
-  // Only read timer mode if the controls are visible (i.e., on the start screen).
-  // On restart, it will reuse the previously selected mode.
+  // Only read timer mode if the controls are visible (i.e., on the start screen and not remedial).
+  // On restart or remedial mode, reuse the locked/previous timer mode.
+  const timerOptionsEl = document.getElementById('timer-options');
   const timerModeSelector = document.querySelector(
     'input[name="timer-mode"]:checked'
   );
-  if (timerModeSelector && state.activeScreen === elements.startScreen) {
+  if (
+    !state.isRemedial &&
+    timerOptionsEl &&
+    !timerOptionsEl.classList.contains('hidden') &&
+    timerModeSelector &&
+    state.activeScreen === elements.startScreen
+  ) {
     state.timerMode = timerModeSelector.value;
   }
   // Else: keep the existing state.timerMode (which might have been passed in init)
@@ -2898,9 +3051,10 @@ function startQuiz() {
   }
 
   state.score = 0;
+  state.isFinished = false;
   state.currentQuestionIndex = 0;
   state.userAnswers = new Array(state.shuffledQuestions.length).fill(null); // Pre-allocate array for answers
-  elements.scoreCounter.textContent = `คะแนน: ${state.score}`;
+  updateScoreCounterDisplay();
 
   showQuestion();
   saveQuizState();
@@ -3120,7 +3274,7 @@ function loadStateFromSave(savedState) {
   state.totalTimeSpent = savedState.totalTimeSpent || 0; // Load accumulated time
 
   // Update the score display on the UI to reflect the loaded score.
-  elements.scoreCounter.textContent = `คะแนน: ${state.score}`;
+  updateScoreCounterDisplay();
 }
 
 function saveQuizState() {
@@ -3143,6 +3297,9 @@ function saveQuizState() {
     timeLeft: state.timeLeft,
     initialTime: state.initialTime,
     totalTimeSpent: state.totalTimeSpent,
+    isFinished: Boolean(state.isFinished),
+    isRemedial: Boolean(state.isRemedial),
+    passingScore: state.passingScore || 3,
     lastAttemptTimestamp: Date.now(), // Add timestamp for recency tracking
   };
   try {
@@ -3506,8 +3663,15 @@ function checkForSavedQuiz(action) {
         savedState.shuffledQuestions.every(q => q && typeof q.type === 'string');
 
       if (isStateValid) {
+        const answeredLen = Array.isArray(savedState.userAnswers)
+          ? savedState.userAnswers.filter(a => a !== null).length
+          : 0;
+        const alreadyFinished = Boolean(savedState.isFinished)
+          || ((Boolean(savedState.isRemedial) || state.isRemedial) && (Number(savedState.score) || 0) >= (Number(savedState.passingScore) || state.passingScore || 3))
+          || (answeredLen >= savedState.shuffledQuestions.length);
+
         // State is valid and modern, show the resume prompt (or resume directly when requested).
-        if (savedState.userAnswers.filter(a => a !== null).length < savedState.shuffledQuestions.length) {
+        if (!alreadyFinished) {
           if (action === 'resume') {
             resumeQuiz(savedState);
             return;
@@ -3538,8 +3702,9 @@ function checkForSavedQuiz(action) {
   }
 
   // Case 3: Default case - no valid saved state or not resuming.
-  // If it's a custom quiz OR a challenge (multiplayer), we auto-start to skip redundant checks.
-  if (state.isCustomQuiz || state.isChallenge) {
+  // If it's a non-remedial custom quiz OR a challenge (multiplayer), auto-start to skip redundant checks.
+  // Remedial mode ALWAYS shows the Start Screen rules banner so students read the rules before the locked timer begins.
+  if ((state.isCustomQuiz && !state.isRemedial) || state.isChallenge) {
     // Explicitly hide start screen to prevent overlap since switchScreen won't hide it
     // if activeScreen is null (initial load).
     if (elements.startScreen) {
@@ -3572,7 +3737,11 @@ function stopTimer() {
   }
   state.isTimeFrozen = false;
   if (elements.timerDisplay) {
-    elements.timerDisplay.classList.remove('text-blue-500', 'animate-pulse');
+    elements.timerDisplay.classList.remove(
+      'text-blue-600', 'dark:text-blue-300', 'text-blue-500',
+      'bg-blue-500/15', 'dark:bg-blue-400/15', 'border-blue-500/40',
+      'animate-pulse'
+    );
   }
 }
 
@@ -3584,29 +3753,32 @@ function updateTimerDisplay() {
     .toString()
     .padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
 
-  // --- New: Update color based on time left ---
-  if (state.timerMode === "none" || state.initialTime <= 0) return;
+  // --- New: Update pill color (text + bg + border) based on time left ---
+  if (state.timerMode === "none" || state.initialTime <= 0 || state.isTimeFrozen) return;
 
   const percentage = (state.timeLeft / state.initialTime) * 100;
   const timerClasses = elements.timerDisplay.classList;
 
   // Remove all potential color classes to reset
   timerClasses.remove(
-    "text-green-600",
-    "dark:text-green-500",
-    "text-orange-500",
-    "dark:text-orange-400",
-    "text-red-600",
-    "dark:text-red-400"
+    "text-green-600", "dark:text-green-500",
+    "text-emerald-600", "dark:text-emerald-400",
+    "bg-emerald-500/10", "dark:bg-emerald-400/10", "border-emerald-500/20",
+    "text-orange-500", "dark:text-orange-400",
+    "bg-orange-500/10", "dark:bg-orange-400/10", "border-orange-500/20",
+    "text-red-600", "dark:text-red-400",
+    "bg-red-500/10", "dark:bg-red-400/10", "border-red-500/20",
+    "text-blue-600", "dark:text-blue-300", "text-blue-500",
+    "bg-blue-500/15", "dark:bg-blue-400/15", "border-blue-500/40"
   );
 
-  // Add the appropriate color class based on the percentage of time remaining
+  // Add the appropriate color classes based on the percentage of time remaining
   if (percentage > 50) {
-    timerClasses.add("text-green-600", "dark:text-green-500"); // Plenty of time
+    timerClasses.add("text-emerald-600", "dark:text-emerald-400", "bg-emerald-500/10", "dark:bg-emerald-400/10", "border-emerald-500/20");
   } else if (percentage > 25) {
-    timerClasses.add("text-orange-500", "dark:text-orange-400"); // Getting low
+    timerClasses.add("text-orange-500", "dark:text-orange-400", "bg-orange-500/10", "dark:bg-orange-400/10", "border-orange-500/20");
   } else {
-    timerClasses.add("text-red-600", "dark:text-red-400"); // Critically low
+    timerClasses.add("text-red-600", "dark:text-red-400", "bg-red-500/10", "dark:bg-red-400/10", "border-red-500/20");
   }
 
   // Add a pulsing animation when time is very low
@@ -3659,12 +3831,34 @@ function startTimer() {
 function freezeTime() {
   stopTimer();
   state.isTimeFrozen = true;
-  if (elements.timerDisplay) elements.timerDisplay.classList.add('text-blue-500', 'animate-pulse');
+  if (elements.timerDisplay) {
+    elements.timerDisplay.classList.remove(
+      'text-green-600', 'dark:text-green-500',
+      'text-emerald-600', 'dark:text-emerald-400',
+      'bg-emerald-500/10', 'dark:bg-emerald-400/10', 'border-emerald-500/20',
+      'text-orange-500', 'dark:text-orange-400',
+      'bg-orange-500/10', 'dark:bg-orange-400/10', 'border-orange-500/20',
+      'text-red-600', 'dark:text-red-400',
+      'bg-red-500/10', 'dark:bg-red-400/10', 'border-red-500/20'
+    );
+    elements.timerDisplay.classList.add(
+      'text-blue-600', 'dark:text-blue-300',
+      'bg-blue-500/15', 'dark:bg-blue-400/15', 'border-blue-500/40',
+      'animate-pulse'
+    );
+  }
 
   state.freezeTimeoutId = setTimeout(() => {
     state.freezeTimeoutId = null;
     state.isTimeFrozen = false;
-    if (elements.timerDisplay) elements.timerDisplay.classList.remove('text-blue-500', 'animate-pulse');
+    if (elements.timerDisplay) {
+      elements.timerDisplay.classList.remove(
+        'text-blue-600', 'dark:text-blue-300', 'text-blue-500',
+        'bg-blue-500/15', 'dark:bg-blue-400/15', 'border-blue-500/40',
+        'animate-pulse'
+      );
+    }
+    updateTimerDisplay();
     if (state.activeScreen === elements.quizScreen && state.timerMode !== 'none') {
       stopTimer();
       state.timerId = setInterval(tick, 1000); // Resume timer

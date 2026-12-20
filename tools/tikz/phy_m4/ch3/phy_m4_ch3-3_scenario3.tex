@@ -1,0 +1,24 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}[scale=1.05]
+    % Layer 1: Frictionless horizontal surface
+    \fill[ground] (-0.85,-0.28) rectangle (7.45,0);
+    \draw[tbink, line width=1.25pt] (-0.85,0) -- (7.45,0);
+    \node[labelbox, text=tbmuted] at (3.30,-0.58) {พื้นราบลื่น (ไม่มีแรงเสียดทาน)};
+
+    % Layer 2: Three touching blocks (m1=2 kg, m2=3 kg, m3=5 kg) with generous inner padding
+    \draw[block] (-0.25,0) rectangle (1.45,1.22);
+    \node[font=\small\bfseries, text=navy] at (0.60,0.61) {$m_1 = \SI{2}{kg}$};
+
+    \draw[block, fill=tbsoft!78!teal!12] (1.45,0) rectangle (3.20,1.22);
+    \node[font=\small\bfseries, text=navy] at (2.325,0.61) {$m_2 = \SI{3}{kg}$};
+
+    \draw[block, fill=tbsoft!82!amber!12] (3.20,0) rectangle (5.20,1.22);
+    \node[font=\small\bfseries, text=navy] at (4.20,0.61) {$m_3 = \SI{5}{kg}$};
+
+    % Layer 3: Pulling force F = 40 N to the right on m3
+    \draw[force, line width=1.5pt] (5.20,0.61) -- (7.00,0.61);
+    \node[labelbox, text=rose, font=\normalsize\bfseries, above=4pt] at (6.10,0.61) {$F = \SI{40}{N}$};
+\end{tikzpicture}
+\end{document}

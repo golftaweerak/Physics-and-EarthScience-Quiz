@@ -1,0 +1,38 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+    width=10.5cm,
+    height=6.8cm,
+    xmin=0, xmax=5,
+    ymin=0, ymax=25,
+    axis lines=box,
+    axis line style={line width=0.95pt, color=tbink},
+    grid=major,
+    grid style={dotted, tbmuted!55},
+    xtick={0,1,2,3,4,5},
+    ytick={0,5,10,15,20,25},
+    tick label style={font=\small, color=tbink},
+    title={กราฟความสัมพันธ์ระหว่างแรงกับเวลา ($F$–$t$)},
+    title style={font=\small\bfseries, color=navy, yshift=3pt},
+    xlabel={เวลา $t$ (s)},
+    ylabel={แรง $F$ (N)},
+    label style={font=\small\bfseries, color=navy},
+    axis background/.style={fill=tbsoft!55},
+]
+    \fill[teal!18] (axis cs:0,0) -- (axis cs:0,20) -- (axis cs:4,20) -- (axis cs:4,0) -- cycle;
+    \draw[tbmuted, densely dashed, line width=0.85pt] (axis cs:4,20) -- (axis cs:4,0);
+
+    \addplot[
+        color=navy,
+        line width=1.75pt,
+        mark=*,
+        mark size=2.6pt,
+        mark options={fill=white, draw=navy, line width=1.1pt}
+    ] coordinates {
+        (0,20) (4,20)
+    };
+\end{axis}
+\end{tikzpicture}
+\end{document}

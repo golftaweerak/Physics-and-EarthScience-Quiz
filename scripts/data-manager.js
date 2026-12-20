@@ -360,8 +360,13 @@ export function getQuizProgress(storageKey, totalQuestions) {
       ? savedState.userAnswers.filter((answer) => answer && answer.isCorrect).length
       : 0;
     const score = Math.max(Number(savedState.score) || 0, computedScore);
-    const isFinished = answeredCount >= actualTotalQuestions;
-    const percentage = actualTotalQuestions > 0 ? Math.round((answeredCount / actualTotalQuestions) * 100) : 0;
+    const isRemedial = Boolean(savedState.isRemedial || String(storageKey || '').includes('remedial_'));
+    const passingScore = Number(savedState.passingScore) || 3;
+    const remedialPassed = isRemedial && score >= passingScore;
+    const isFinished = Boolean(savedState.isFinished) || remedialPassed || (answeredCount >= actualTotalQuestions);
+    const percentage = (isFinished && remedialPassed)
+      ? 100
+      : (actualTotalQuestions > 0 ? Math.round((answeredCount / actualTotalQuestions) * 100) : 0);
     const lastAttemptTimestamp = savedState.lastAttemptTimestamp || 0; // Get timestamp from saved state
 
     return {
@@ -372,6 +377,9 @@ export function getQuizProgress(storageKey, totalQuestions) {
       answeredCount,
       totalQuestions: actualTotalQuestions,
       lastAttemptTimestamp,
+      isRemedial,
+      remedialPassed,
+      passingScore,
     };
   } catch (e) {
     console.error(`Could not parse saved state for ${storageKey}:`, e);

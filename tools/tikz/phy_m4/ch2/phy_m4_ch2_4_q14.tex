@@ -1,0 +1,38 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+    width=10.5cm,
+    height=6.8cm,
+    xmin=0, xmax=7,
+    ymin=-2, ymax=24,
+    axis lines=box,
+    axis line style={line width=0.95pt, color=tbink},
+    grid=major,
+    grid style={dotted, tbmuted!55},
+    xtick={0,1,2,3,4,5,6,7},
+    ytick={0,5,10,15,20},
+    tick label style={font=\small, color=tbink},
+    title={กราฟความสัมพันธ์ระหว่างตำแหน่งกับเวลา ($s$–$t$)},
+    title style={font=\small\bfseries, color=navy, yshift=3pt},
+    xlabel={เวลา $t$ (s)},
+    ylabel={ตำแหน่ง $s$ (m)},
+    label style={font=\small\bfseries, color=navy},
+    axis background/.style={fill=tbsoft!55},
+]
+    % Zero position baseline
+    \draw[tbink, line width=0.95pt] (axis cs:0,0) -- (axis cs:7,0);
+
+    \addplot[
+        color=teal!85!black,
+        line width=1.75pt,
+        mark=*,
+        mark size=2.6pt,
+        mark options={fill=white, draw=teal!85!black, line width=1.1pt}
+    ] coordinates {
+        (0,0) (2,20) (4,20) (6,0)
+    };
+\end{axis}
+\end{tikzpicture}
+\end{document}

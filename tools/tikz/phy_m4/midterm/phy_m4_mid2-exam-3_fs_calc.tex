@@ -1,0 +1,37 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+    width=10.5cm,
+    height=6.8cm,
+    xmin=-0.4, xmax=12.8,
+    ymin=-20, ymax=20,
+    axis lines=box,
+    axis line style={line width=0.95pt, color=tbink},
+    grid=major,
+    grid style={dotted, tbmuted!55},
+    xtick={0,2,4,6,8,10,12},
+    ytick={-16,-8,0,8,16},
+    tick label style={font=\small, color=tbink},
+    xlabel={การกระจัด $s$ (m)},
+    ylabel={แรงลัพธ์ $F$ (N)},
+    label style={font=\small\bfseries, color=navy},
+    axis background/.style={fill=tbsoft!55},
+]
+    % Zero force reference line
+    \draw[tbink, line width=0.95pt] (axis cs:-0.4,0) -- (axis cs:12.8,0);
+
+    % F-s curve
+    \addplot[
+        color=navy,
+        line width=1.75pt,
+        mark=*,
+        mark size=2.6pt,
+        mark options={fill=white, draw=navy, line width=1.1pt}
+    ] coordinates {
+        (0,16) (4,16) (8,0) (12,-16)
+    };
+\end{axis}
+\end{tikzpicture}
+\end{document}

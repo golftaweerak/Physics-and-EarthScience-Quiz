@@ -1,0 +1,44 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}[scale=1.02]
+    % Layer 1: Ceiling & support bracket
+    \fill[ground] (-1.95,3.25) rectangle (1.95,3.55);
+    \draw[tbink, line width=1.25pt] (-1.95,3.25) -- (1.95,3.25);
+
+    % Pulley mount bracket
+    \fill[tbrule!70, draw=tbink, line width=0.9pt] (-0.12,2.25) rectangle (0.12,3.25);
+
+    % Layer 2: String over pulley (radius = 0.56)
+    \def\R{0.56}
+    \coordinate (P) at (0,2.25);
+    \draw[tbink, line width=1.15pt] (-\R,2.25) -- (-\R,0.52);
+    \draw[tbink, line width=1.15pt] (\R,2.25) -- (\R,0.92);
+    \draw[tbink, line width=1.15pt] (-\R,2.25) arc (180:0:\R);
+
+    % Smooth pulley
+    \draw[pulley, fill=tbsoft] (P) circle (\R);
+    \draw[tbmuted, line width=0.7pt] (P) circle (0.39);
+    \fill[tbink] (P) circle (0.065);
+    \node[labelbox, text=tbmuted, font=\scriptsize, right=6pt] at (\R,2.55) {รอกลื่น};
+
+    % Layer 3: Left block m1 = 3 kg (heavier, moves down)
+    \draw[block] (-\R-0.46,-0.62) rectangle (-\R+0.46,0.52);
+    \node[font=\small\bfseries, text=navy, align=center] at (-\R,-0.05) {$m_1$\\$\SI{3}{kg}$};
+
+    % Right block m2 = 2 kg (lighter, moves up)
+    \draw[block, fill=tbsoft!80!teal!12] (\R-0.42,-0.06) rectangle (\R+0.42,0.92);
+    \node[font=\small\bfseries, text=navy, align=center] at (\R,0.43) {$m_2$\\$\SI{2}{kg}$};
+
+    % Motion direction arrows (well-separated from blocks)
+    \draw[vel, line width=1.35pt] (-\R-0.88,0.42) -- (-\R-0.88,-0.52);
+    \node[labelbox, text=amber!90!black, font=\small\bfseries, left=2pt] at (-\R-0.88,-0.05) {$\vec{a}$};
+
+    \draw[vel, line width=1.35pt] (\R+0.84,0.02) -- (\R+0.84,0.88);
+    \node[labelbox, text=amber!90!black, font=\small\bfseries, right=2pt] at (\R+0.84,0.45) {$\vec{a}$};
+
+    % Subtle side mass labels
+    \node[labelbox, text=tbmuted, font=\scriptsize, below=4pt] at (-\R,-0.62) {(ลง)};
+    \node[labelbox, text=tbmuted, font=\scriptsize, below=4pt] at (\R,-0.06) {(ขึ้น)};
+\end{tikzpicture}
+\end{document}

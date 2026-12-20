@@ -1,0 +1,21 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}[scale=1.08]
+    % Layer 1: Frictionless horizontal surface
+    \fill[ground] (-2.95,-0.28) rectangle (4.15,0);
+    \draw[tbink, line width=1.25pt] (-2.95,0) -- (4.15,0);
+    \node[labelbox, text=tbmuted] at (0.6,-0.58) {พื้นราบลื่น (ไม่มีแรงเสียดทาน)};
+
+    % Layer 2: Two touching blocks (m1 = 4 kg, m2 = 6 kg)
+    \draw[block] (-0.85,0) rectangle (0.80,1.22);
+    \node[font=\normalsize\bfseries, text=navy] at (-0.025,0.61) {$m_1 = \SI{4}{kg}$};
+
+    \draw[block, fill=tbsoft!80!teal!12] (0.80,0) rectangle (2.85,1.22);
+    \node[font=\normalsize\bfseries, text=navy] at (1.825,0.61) {$m_2 = \SI{6}{kg}$};
+
+    % Layer 3: Applied horizontal pushing force F = 30 N
+    \draw[force, line width=1.5pt] (-2.45,0.61) -- (-0.88,0.61);
+    \node[labelbox, text=rose, font=\normalsize\bfseries, above=4pt] at (-1.68,0.61) {$F = \SI{30}{N}$};
+\end{tikzpicture}
+\end{document}

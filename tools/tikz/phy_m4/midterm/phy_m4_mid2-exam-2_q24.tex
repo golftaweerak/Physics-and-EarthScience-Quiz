@@ -1,0 +1,31 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}[scale=1.02]
+    % Layer 1: Vertical hatched wall on left
+    \fill[ground] (-0.42,-0.95) rectangle (0,3.25);
+    \draw[tbink, line width=1.35pt] (0,-0.95) -- (0,3.25);
+
+    % Layer 2: Horizontal light beam AB (x = 0 to 4.4, exact hinge at A=(0,0))
+    \draw[block] (0,-0.12) rectangle (4.4,0.12);
+
+    % Cable from wall anchor to tip B=(4.4, 0.12) at exact 30 deg above beam
+    \pgfmathsetmacro{\anchorY}{0.12 + 4.4*tan(30)}
+    \draw[tbink, line width=1.2pt] (0,\anchorY) -- (4.4,0.12);
+    \fill[tbink] (0,\anchorY) circle (2.3pt);
+
+    % Angle arc (30 deg between cable and horizontal beam top)
+    \draw[teal, line width=1.0pt] (4.4,0.12) ++(180:1.05) arc (180:150:1.05);
+    \node[labelbox, text=teal, font=\small\bfseries] at ($(4.4,0.12)+(165:1.52)$) {$30^\circ$};
+
+    % Layer 3: Hanging rope and 40 kg sign at B
+    \draw[tbink, line width=1.15pt] (4.4,-0.12) -- (4.4,-1.08);
+    \draw[block, fill=tbsoft!82!amber!12] (3.62,-2.08) rectangle (5.18,-1.08);
+    \node[font=\normalsize\bfseries, text=navy] at (4.4,-1.58) {$\SI{40}{kg}$};
+
+    % Layer 4: Hinge pin A and labels A, B
+    \draw[tbink, fill=white, line width=1.15pt] (0,0) circle (0.09);
+    \node[labelbox, text=navy, font=\normalsize\bfseries, left=4pt] at (-0.42,0) {A};
+    \node[labelbox, text=navy, font=\normalsize\bfseries, right=4pt] at (4.4,0.06) {B};
+\end{tikzpicture}
+\end{document}
