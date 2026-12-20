@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แบบฝึกหัดฟิสิกส์ &amp; วิทย์โลก</title>
+    <meta name="description" content="คลับแห่งการเรียนรู้: รวมแบบฝึกหัดฟิสิกส์และวิทยาศาสตร์โลกสำหรับนักเรียนมัธยมปลาย พร้อมระบบ Gamification">
+    <meta name="keywords" content="Physics, Earth Science, แบบฝึกหัดฟิสิกส์, วิทย์โลก, ข้อสอบ, การเรียนรู้, SABA, Prommanusorn">
+    <meta name="author" content="Taweerak Thuhphuttha">
+    <meta name="theme-color" content="#020617">
+    <script>
+        try {
+            var t = localStorage.getItem('theme');
+            if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        } catch (e) {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="icon" href="./assets/icons/exam.png" type="image/png">
+    <!-- MathJS for Calculator Evaluation is loaded on demand on the quiz page -->
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/preload-helper-gEo3v8gP.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/utils-DEfL2XSd.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/component-loader-CRVmbKyK.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/modal-handler-Cxr1Mig5.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/auth-manager-BfMdClXG.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/data-manager-BH22jSnb.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/sub-category-data-Bkbt3HM0.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/custom-quiz-handler-BwJghcuP.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/access-control-B0gj_ev6.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/common-init-DhrE6QdC.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/site-config-I-RQ9TTj.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/app-loader-BryFNsIk.js"></script>
+  <link rel="stylesheet" crossorigin href="/Physics-and-EarthScience-Quiz/assets/preload-helper-CmgSzTkD.css">
+</head>
+
+
+<body class="bg-gray-100 dark:bg-gray-900 flex flex-col min-h-screen font-sarabun">
+
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-blue-600 focus:text-white focus:rounded-lg focus:font-kanit">ข้ามไปยังเนื้อหาหลัก</a>
+
+    <!-- Sticky Header -->
+    <div id="main_header-placeholder"></div>
+
+    <div class="container mx-auto px-4 pb-8 md:pb-12 flex-grow">
+
+        <main id="main-content" class="pt-20">
+            <h1 class="sr-only">แบบฝึกหัดฟิสิกส์ &amp; วิทย์โลก</h1>
+
+            <!-- Track Switcher Container -->
+            <div id="track-switcher-container" class="max-w-4xl mx-auto mt-2 mb-5 min-h-[54px]"></div>
+
+            <!-- Continue Learning Hero Card (shown only when an in-progress quiz exists) -->
+            <section id="continue-learning-container" aria-labelledby="continue-learning-heading" class="hidden max-w-4xl mx-auto mb-5">
+                <div class="relative overflow-hidden rounded-2xl bg-white/90 dark:bg-slate-900/80 backdrop-blur-md border border-cyan-500/30 dark:border-cyan-400/25 shadow-md shadow-cyan-500/5 p-4 sm:p-5 transition-all duration-300">
+                    <div class="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-500"></div>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+                            <div class="shrink-0 w-12 h-12 rounded-xl bg-cyan-500/10 dark:bg-cyan-400/10 border border-cyan-500/20 p-2 flex items-center justify-center">
+                                <img id="continue-quiz-icon" src="./assets/icons/physicsm4.png" alt="" class="w-full h-full object-contain">
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2 mb-1">
+                                    <span id="continue-learning-heading" class="inline-flex items-center gap-1 text-[11px] font-bold font-kanit uppercase tracking-wider text-cyan-700 dark:text-cyan-300">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                                        </svg>
+                                        <span>ทำต่อจากเดิม</span>
+                                    </span>
+                                    <span id="continue-quiz-category-badge" class="px-2 py-0.5 rounded-full text-[11px] font-medium font-kanit bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"></span>
+                                </div>
+                                <h3 id="continue-quiz-title" class="text-base sm:text-lg font-bold font-kanit text-slate-800 dark:text-slate-100 truncate"></h3>
+                                <div class="mt-2 flex items-center gap-3 max-w-md">
+                                    <div class="flex-1 h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                                        <div id="continue-quiz-bar" class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-500" style="width: 0%"></div>
+                                    </div>
+                                    <span id="continue-quiz-meta" class="shrink-0 text-xs font-medium tabular-nums text-slate-600 dark:text-slate-400"></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 sm:shrink-0 pt-1 sm:pt-0">
+                            <button type="button" id="view-all-inprogress-btn" class="hidden px-3 py-2.5 rounded-xl text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums whitespace-nowrap"></button>
+                            <a id="continue-quiz-cta" href="./index.html" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold font-kanit text-white bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 shadow-md shadow-cyan-500/20 hover:shadow-cyan-500/35 transition-all duration-200 transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-cyan-500 dark:focus-visible:ring-offset-gray-900 tabular-nums whitespace-nowrap">
+                                <span id="continue-quiz-cta-text">ทำต่อ</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Unified Discovery & Quick-Mode Command Dock (Option 1 + Option 3) -->
+            <search id="quiz-discovery-bar" role="search" aria-label="ค้นหา กรอง และเลือกโหมดแบบฝึกหัด" class="max-w-4xl mx-auto mb-6 block">
+                <div id="quiz-count-display" class="sr-only" aria-live="polite"></div>
+                <div class="p-2.5 sm:p-3 rounded-2xl bg-white/80 dark:bg-slate-900/70 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/70 shadow-sm space-y-2.5">
+                    <!-- Row 1: Instant Search + Status Filter Chips -->
+                    <div class="flex flex-col md:flex-row md:items-center gap-2.5">
+                        <div class="relative flex-1 min-w-0">
+                            <label for="quiz-search-input" class="sr-only">ค้นหาชื่อบทเรียนหรือชุดข้อสอบ</label>
+                            <span class="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 dark:text-slate-500">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                            </span>
+                            <input type="search" id="quiz-search-input" autocomplete="off" placeholder="ค้นหาบทเรียนหรือแนวข้อสอบ..."
+                                class="w-full pl-10 pr-16 py-2.5 rounded-xl text-sm bg-slate-100/80 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 border border-transparent focus:bg-white dark:focus:bg-slate-900 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 transition-all">
+                            <div class="absolute inset-y-0 right-2 flex items-center gap-1">
+                                <button type="button" id="quiz-search-clear-btn" aria-label="ล้างคำค้นหา" class="hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                                <kbd id="quiz-search-kbd" aria-hidden="true" class="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[11px] font-mono font-medium text-slate-400 dark:text-slate-500 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-700">/</kbd>
+                            </div>
+                        </div>
+                        <div role="group" aria-label="กรองตามสถานะการทำแบบฝึกหัด" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:pb-0 no-scrollbar shrink-0">
+                            <button type="button" data-status-filter="all" aria-pressed="true"
+                                class="status-filter-chip shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold font-kanit bg-slate-800 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums">
+                                <span>ทั้งหมด</span>
+                                <span data-status-count="all" class="px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 dark:bg-slate-950/20">0</span>
+                            </button>
+                            <button type="button" data-status-filter="in_progress" aria-pressed="false"
+                                class="status-filter-chip shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums">
+                                <span class="w-2 h-2 rounded-full bg-blue-500" aria-hidden="true"></span>
+                                <span>ทำค้างไว้</span>
+                                <span data-status-count="in_progress" class="text-[11px] text-slate-500 dark:text-slate-400">0</span>
+                            </button>
+                            <button type="button" data-status-filter="not_started" aria-pressed="false"
+                                class="status-filter-chip shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums">
+                                <span>ยังไม่เริ่ม</span>
+                                <span data-status-count="not_started" class="text-[11px] text-slate-500 dark:text-slate-400">0</span>
+                            </button>
+                            <button type="button" data-status-filter="completed" aria-pressed="false"
+                                class="status-filter-chip shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
+                                <span>เสร็จแล้ว</span>
+                                <span data-status-count="completed" class="text-[11px] text-slate-500 dark:text-slate-400">0</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Symmetrical 3-Column Translucent Glass Quick-Mode Buttons -->
+                    <div class="pt-2.5 border-t border-slate-200/70 dark:border-slate-700/60 grid grid-cols-3 gap-2">
+                        <button type="button" id="random-quiz-btn"
+                            class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl font-kanit font-semibold text-xs text-purple-700 dark:text-purple-300 bg-purple-50/70 dark:bg-purple-950/35 border border-purple-200/80 dark:border-purple-500/25 hover:bg-purple-100/80 dark:hover:bg-purple-900/45 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-purple-600 dark:text-purple-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.51A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.51-1.276z" clip-rule="evenodd"></path>
+                            </svg>
+                            <span class="truncate">สุ่ม<span class="hidden sm:inline">ทำข้อสอบ</span></span>
+                        </button>
+                        <button type="button" id="open-challenge-menu-btn"
+                            class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl font-kanit font-semibold text-xs text-orange-700 dark:text-orange-300 bg-orange-50/70 dark:bg-orange-950/35 border border-orange-200/80 dark:border-orange-500/25 hover:bg-orange-100/80 dark:hover:bg-orange-900/45 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-orange-600 dark:text-orange-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path d="M8 9a3 3 0 100-6 3 3 0 000 6zM8 11a6 6 0 016 6H2a6 6 0 016-6zM16 7a1 1 0 10-2 0v1h-1a1 1 0 100 2h1v1a1 1 0 102 0v-1h1a1 1 0 100-2h-1V7z" />
+                            </svg>
+                            <span class="truncate">เล่นกับเพื่อน</span>
+                        </button>
+                        <button type="button" id="create-custom-quiz-btn"
+                            class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl font-kanit font-semibold text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/80 dark:border-indigo-500/25 hover:bg-indigo-100/80 dark:hover:bg-indigo-900/45 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 01-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 01.947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 012.287.947c.379 1.561 2.6 1.561 2.978 0a1.532 1.532 0 012.287-.947c1.372.836 2.942-.734 2.106-2.106a1.532 1.532 0 01-.947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 01-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 01-2.287-.947zM10 13a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"></path>
+                            </svg>
+                            <span class="truncate">สร้าง<span class="hidden sm:inline">ชุด</span>เอง</span>
+                        </button>
+                    </div>
+                </div>
+                <template id="quiz-empty-search-template">
+                    <div class="rounded-2xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 p-8 sm:p-12 text-center">
+                        <div class="mx-auto w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 mb-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM9 9l4 4m0-4l-4 4" />
+                            </svg>
+                        </div>
+                        <h3 class="text-base sm:text-lg font-bold font-kanit text-slate-800 dark:text-slate-100">
+                            ไม่พบชุดแบบฝึกหัดที่ตรงกับเงื่อนไข
+                        </h3>
+                        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                            ลองตรวจสอบตัวสะกด ใช้คำค้นที่กว้างขึ้น หรือล้างตัวกรองสถานะ
+                        </p>
+                        <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                            <button type="button" id="reset-discovery-filters-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold font-kanit text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                </svg>
+                                <span>ล้างคำค้นและตัวกรองทั้งหมด</span>
+                            </button>
+                            <button type="button" id="switch-track-match-btn" class="hidden items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold font-kanit text-purple-700 dark:text-purple-300 bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/25 transition-colors tabular-nums"></button>
+                        </div>
+                    </div>
+                </template>
+            </search>
+
+            <div id="quiz-categories-container" class="max-w-4xl mx-auto space-y-6 mb-12">
+                <!-- Placeholder for loading, error, or empty states. JS will replace this. -->
+                <div id="categories-placeholder" class="space-y-4 py-4" aria-busy="true" aria-label="กำลังโหลดรายการแบบทดสอบ">
+                    <div class="animate-pulse rounded-2xl bg-white/80 dark:bg-gray-800/60 border border-gray-200/70 dark:border-gray-700/60 p-5 flex items-center gap-4 shadow-sm">
+                        <div class="h-12 w-12 rounded-xl bg-gray-200 dark:bg-gray-700 shrink-0"></div>
+                        <div class="flex-1 space-y-2">
+                            <div class="h-4 w-44 rounded bg-gray-200 dark:bg-gray-700"></div>
+                            <div class="h-3 w-28 rounded bg-gray-200/80 dark:bg-gray-700/70"></div>
+                        </div>
+                    </div>
+                    <div class="animate-pulse rounded-2xl bg-white/80 dark:bg-gray-800/60 border border-gray-200/70 dark:border-gray-700/60 p-5 flex items-center gap-4 shadow-sm">
+                        <div class="h-12 w-12 rounded-xl bg-gray-200 dark:bg-gray-700 shrink-0"></div>
+                        <div class="flex-1 space-y-2">
+                            <div class="h-4 w-52 rounded bg-gray-200 dark:bg-gray-700"></div>
+                            <div class="h-3 w-32 rounded bg-gray-200/80 dark:bg-gray-700/70"></div>
+                        </div>
+                    </div>
+                    <div class="animate-pulse rounded-2xl bg-white/80 dark:bg-gray-800/60 border border-gray-200/70 dark:border-gray-700/60 p-5 flex items-center gap-4 shadow-sm">
+                        <div class="h-12 w-12 rounded-xl bg-gray-200 dark:bg-gray-700 shrink-0"></div>
+                        <div class="flex-1 space-y-2">
+                            <div class="h-4 w-40 rounded bg-gray-200 dark:bg-gray-700"></div>
+                            <div class="h-3 w-24 rounded bg-gray-200/80 dark:bg-gray-700/70"></div>
+                        </div>
+                    </div>
+                    <p class="text-center text-sm text-gray-500 dark:text-gray-400">กำลังโหลดรายการแบบทดสอบ...</p>
+                </div>
+            </div>
+
+        </main>
+
+    </div>
+
+    <div id="footer-placeholder"></div>
+    <!-- Placeholder for all common modals, loaded by app-loader.js -->
+    <div id="modals-placeholder"></div>
+
+    <!-- Scroll to Top Button -->
+    <button type="button" id="scroll-to-top-btn" aria-label="เลื่อนขึ้นบนสุด" inert
+        class="opacity-0 pointer-events-none fixed bottom-6 right-6 bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-full shadow-lg transition-opacity duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:focus:ring-offset-gray-900 z-40">
+        <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5"
+            stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+        </svg>
+    </button>
+
+    <!-- Sync Notification Toast -->
+    <div id="sync-toast" role="status" aria-live="polite"
+        class="fixed bottom-4 left-4 pointer-events-none bg-gray-800 dark:bg-gray-700 text-white px-4 py-3 rounded-lg shadow-lg transform translate-y-24 opacity-0 transition-all duration-300 z-50 flex items-center gap-3 border border-gray-700 dark:border-gray-600">
+        <div class="bg-green-500 rounded-full p-1">
+            <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+            </svg>
+        </div>
+        <div>
+            <p class="text-sm font-bold font-kanit">บันทึกข้อมูลแล้ว</p>
+            <p class="text-xs text-gray-300">ซิงค์กับ Cloud เรียบร้อย</p>
+        </div>
+    </div>
+
+    <!-- app-loader is a module and will handle importing its own dependencies. -->
+</body>
+
+</html>
