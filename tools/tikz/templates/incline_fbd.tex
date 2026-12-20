@@ -1,0 +1,38 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}[scale=1.05]
+    % Layer 1: Inclined plane & hatched ground
+    \def\thetaDeg{37}
+    \def\baseL{4.8}
+    \pgfmathsetmacro{\heightH}{\baseL*tan(\thetaDeg)}
+
+    \fill[tbsoft] (0,0) -- (\baseL,0) -- (\baseL,\heightH) -- cycle;
+    \draw[tbink, line width=1.2pt] (0,0) -- (\baseL,0) -- (\baseL,\heightH) -- cycle;
+    \fill[ground] (-0.35,-0.25) rectangle (\baseL+0.35,0);
+    \draw[tbink, line width=1.2pt] (-0.35,0) -- (\baseL+0.35,0);
+
+    % Angle arc
+    \draw[teal, line width=0.95pt] (0.95,0) arc (0:\thetaDeg:0.95);
+    \node[labelbox, text=teal] at (1.32,0.34) {$37^\circ$};
+    \node[labelbox, text=tbmuted] at (2.4,-0.55) {พื้นเอียงฝืด ($\mu_k = 0.25$)};
+
+    % Layer 2: Block resting on incline
+    \begin{scope}[shift={({2.7*cos(\thetaDeg)},{2.7*sin(\thetaDeg)})}, rotate=\thetaDeg]
+        \draw[block] (-0.72,0) rectangle (0.72,0.82);
+        \node[font=\small\bfseries, text=navy, rotate=\thetaDeg] at (0,0.41) {$m = \SI{5}{kg}$};
+        \coordinate (CM) at (0,0.41);
+        \coordinate (TOP) at (0,0.82);
+        \coordinate (BOT) at (0,0);
+
+        % Normal force N (perpendicular to surface, starting from top face)
+        \draw[normalforce] (TOP) -- ++(0,1.25) node[labelbox, text=teal, above=2pt] {$\vec{N}$};
+
+        % Kinetic friction f_k (down-plane tangent from bottom-left side)
+        \draw[force] (-0.72,0.14) -- ++(-1.15,0) node[labelbox, text=rose, above left=2pt] {$\vec{f}_k$};
+    \end{scope}
+
+    % Weight vector mg (straight down from bottom face so it never crosses block text)
+    \draw[weightforce] (BOT) -- ++(0,-1.45) node[labelbox, text=navy, right=4pt] {$m\vec{g}$};
+\end{tikzpicture}
+\end{document}

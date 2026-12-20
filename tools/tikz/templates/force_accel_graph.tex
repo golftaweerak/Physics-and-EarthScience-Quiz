@@ -1,0 +1,35 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}[
+    lullaAxis,
+    width=9.2cm,
+    height=6.2cm,
+    xmin=0, xmax=5.2,
+    ymin=0, ymax=22,
+    xtick={0,1,2,3,4,5},
+    ytick={0,4,8,12,16,20},
+    xlabel={ความเร่ง $a$ ($\mathrm{m/s^2}$)},
+    ylabel={แรงลัพธ์ $F$ ($\mathrm{N}$)},
+    title={\textbf{กราฟความสัมพันธ์ระหว่างแรง $F$ กับความเร่ง $a$}},
+    title style={font=\normalsize, color=navy, yshift=4pt},
+    legend pos=north west
+]
+    \addplot[color=navy, domain=0:5] {4*x};
+    \addlegendentry{วัตถุ A ($m_A = \SI{4}{kg}$)}
+
+    \addplot[color=rose, dashed, domain=0:5] {2*x};
+    \addlegendentry{วัตถุ B ($m_B = \SI{2}{kg}$)}
+
+    % Highlighted guide lines & coordinates
+    \draw[dotted, tbmuted] (axis cs:3,0) -- (axis cs:3,12) -- (axis cs:0,12);
+    \fill[navy] (axis cs:3,12) circle (2.4pt);
+    \node[labelbox, text=navy, above left=3pt] at (axis cs:3,12) {$(3, 12)$};
+
+    \draw[dotted, tbmuted] (axis cs:4,0) -- (axis cs:4,8) -- (axis cs:0,8);
+    \fill[rose] (axis cs:4,8) circle (2.4pt);
+    \node[labelbox, text=rose, below right=3pt] at (axis cs:4,8) {$(4, 8)$};
+\end{axis}
+\end{tikzpicture}
+\end{document}

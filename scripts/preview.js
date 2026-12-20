@@ -14,6 +14,7 @@ import {
 import { initializeGenerator } from './generator.js';
 
 import { exportQuizToTxt } from './txt-exporter.js';
+import { exportQuizToTex } from './tex-exporter.js';
 import { escapeHtml } from './utils.js';
 
 
@@ -781,17 +782,26 @@ export async function initializePreviewPage() {
     const dataInspectorFeedback = document.getElementById('data-inspector-feedback');
     const exportTxtBtn = document.getElementById('export-txt-btn');
     const exportTxtKeyBtn = document.getElementById('export-txt-key-btn');   // New
+    const exportTexBtn = document.getElementById('export-tex-btn');
+    const exportTexKeyBtn = document.getElementById('export-tex-key-btn');
+    const isTeacherPreviewDataPage = Boolean(document.getElementById('preview-data-shell'));
 
     let currentlyInspectedItem = null; // To hold a reference to the object being edited
 
     // --- TXT Export (synchronous — no loading modal lock) ---
-    function handleTxtExport(includeKey) {
+    function getExportContext() {
         const selectedOption = quizSelector.options[quizSelector.selectedIndex];
         const hasSelectedQuiz = Boolean(selectedOption && selectedOption.value);
         const quizTitle = hasSelectedQuiz ? selectedOption.text : 'ผลการค้นหาข้อสอบ';
         const quizId = hasSelectedQuiz ? selectedOption.value.replace('-data.js', '') : 'search-results';
         const quizInfo = hasSelectedQuiz ? quizListCache.find(q => q.id === quizId) : null;
         const category = quizInfo ? quizInfo.category : null;
+        return { quizId, quizTitle, category };
+    }
+
+    function handleTxtExport(includeKey) {
+        const allowKey = Boolean(includeKey && isTeacherPreviewDataPage);
+        const { quizId, quizTitle, category } = getExportContext();
 
         if (currentQuizData.length === 0) {
             alert('ไม่มีข้อมูลคำถามให้ส่งออก');
@@ -804,10 +814,32 @@ export async function initializePreviewPage() {
                 title: quizTitle,
                 questions: currentQuizData,
                 category: category
-            }, includeKey);
+            }, allowKey);
         } catch (error) {
             console.error("Error during TXT export:", error);
             alert('เกิดข้อผิดพลาดระหว่างการส่งออกไฟล์ TXT');
+        }
+    }
+
+    function handleTexExport(includeSolutions) {
+        const allowSolutions = Boolean(includeSolutions && isTeacherPreviewDataPage);
+        const { quizId, quizTitle, category } = getExportContext();
+
+        if (currentQuizData.length === 0) {
+            alert('ไม่มีข้อมูลคำถามให้ส่งออก');
+            return;
+        }
+
+        try {
+            exportQuizToTex({
+                id: quizId,
+                title: quizTitle,
+                questions: currentQuizData,
+                category: category
+            }, allowSolutions);
+        } catch (error) {
+            console.error("Error during TEX export:", error);
+            alert('เกิดข้อผิดพลาดระหว่างการส่งออกไฟล์ .tex');
         }
     }
 
@@ -817,6 +849,14 @@ export async function initializePreviewPage() {
 
     if (exportTxtKeyBtn) {
         exportTxtKeyBtn.addEventListener('click', () => handleTxtExport(true));
+    }
+
+    if (exportTexBtn) {
+        exportTexBtn.addEventListener('click', () => handleTexExport(false));
+    }
+
+    if (exportTexKeyBtn) {
+        exportTexKeyBtn.addEventListener('click', () => handleTexExport(true));
     }
 
     // Zoom functionality

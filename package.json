@@ -10,6 +10,7 @@
     "update:list": "node tools/update-quiz-list.js",
     "validate:duplicates": "node tools/check-duplicates.js",
     "validate:subcategories": "node tools/validate-subcategories.js",
+    "build:tikz": "python tools/build_tikz_diagrams.py",
     "summarize": "node tools/summarize-categories.js",
     "validate": "npm run validate:duplicates && npm run validate:subcategories",
     "manage": "npm run update:list && npm run validate",

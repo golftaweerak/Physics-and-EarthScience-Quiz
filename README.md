@@ -102,6 +102,7 @@
   - หน้าค้นหาคะแนนรายบุคคล (`scores.html`) และสรุปผลรายภาคเรียน (`summary.html`) จำกัดเฉพาะบัญชีโรงเรียน **`@promma.ac.th`** ทั้งใน UI และกฎฐานข้อมูล **`firestore.rules`**
   - รองรับโหมด **เพื่อนช่วยเช็กงาน (Peer Assist View)** ที่ซ่อนเกรดและคะแนนสอบของเพื่อน พร้อมลิงก์ส่งงาน Microsoft Forms
   - หน้าพรีวิวและสร้างชุดข้อสอบ (`preview-data.html`) พร้อม **Teacher Gate** (ล็อกอินบัญชีผู้สอนหรือรหัสผ่านผู้พัฒนาแบบ SHA-256)
+  - ส่งออกข้อสอบเป็นไฟล์ **`.tex` (`lulla.sty`)** เพื่อคอมไพล์เป็น PDF/Word ต่อได้ทันที *(หน้าสาธารณะ `preview.html` ส่งออกเฉพาะข้อสอบเปล่า ส่วนการส่งออกพร้อมเฉลยจำกัดเฉพาะ `preview-data.html`)*
 
 ---
 
@@ -214,6 +215,7 @@ npm run validate:duplicates     # ตรวจสอบข้อสอบซ้�
 npm run validate:subcategories  # ตรวจสอบหมวดหมู่ย่อยและตัวชี้วัด
 npm run validate                # รันการตรวจสอบทั้งข้อสอบซ้ำและหมวดหมู่ย่อย
 npm run summarize               # สรุปจำนวนข้อสอบแยกตามหมวดหมู่
+npm run build:tikz              # คอมไพล์แผนภาพ TikZ/pgfplots ใน tools/tikz/ เป็น SVG/PNG
 npm run manage                  # อัปเดตรายการ + ตรวจสอบความถูกต้องครบในคำสั่งเดียว
 ```
 
