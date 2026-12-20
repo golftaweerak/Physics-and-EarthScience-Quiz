@@ -770,7 +770,7 @@ export const quizList = [
   {
     "id": "phy_m5/phy_m5_ch12-3",
     "title": "ไฟฟ้าสถิต (ชุดที่ 3)",
-    "amount": 42,
+    "amount": 40,
     "description": "บทที่ 12: ไฟฟ้าสถิต (เน้นตัวเก็บประจุและการประยุกต์)",
     "url": "./quiz/index.html?id=phy_m5/phy_m5_ch12-3",
     "storageKey": "quizState-phy_m5_ch12-3",
@@ -1244,7 +1244,7 @@ export const quizList = [
   {
     "id": "ess_basic/ess_basic_m6_final2-review-3",
     "title": "แนวข้อสอบปลายภาค เทอม 2 ชุดที่ 3",
-    "amount": 51,
+    "amount": 60,
     "description": "แนวข้อสอบปลายภาค เทอม 2 ชุดที่ 3 (เน้นการวิเคราะห์สถานการณ์ใหม่)",
     "url": "./quiz/index.html?id=ess_basic/ess_basic_m6_final2-review-3",
     "storageKey": "quizState-ess_basic_m6_final2-review-3",
