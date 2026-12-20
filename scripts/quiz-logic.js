@@ -2619,19 +2619,6 @@ function buildResultsLayout(resultInfo, stats) {
   dataContainer.appendChild(statsContainer);
   layoutContainer.appendChild(dataContainer);
 
-  // --- 3. Category Performance Chart ---
-  if (stats.categoryStats && Object.keys(stats.categoryStats).length > 0) {
-    const chartContainer = document.createElement('div');
-    chartContainer.className = 'w-full p-6 bg-white dark:bg-gray-800/50 rounded-xl shadow-md border border-gray-200 dark:border-gray-700';
-    chartContainer.innerHTML = `
-            <h3 class="text-xl font-bold text-gray-800 dark:text-gray-200 mb-4 font-kanit text-center">คะแนนตามบท</h3>
-            <div class="relative h-96">
-                <canvas id="result-category-chart"></canvas>
-            </div>
-        `;
-    layoutContainer.appendChild(chartContainer);
-  }
-
   // --- NEW: XP Breakdown Section with Animation ---
   const showXpPanel = stats.xpEarned > 0 || (stats.xpBreakdown && (stats.xpBreakdown.baseXP > 0 || stats.xpBreakdown.hintPenaltyXP > 0));
   if (showXpPanel) {
@@ -2745,6 +2732,19 @@ function buildResultsLayout(resultInfo, stats) {
     }
 
     layoutContainer.appendChild(xpSection);
+  }
+
+  // --- 3. Category Performance Chart ---
+  if (stats.categoryStats && Object.keys(stats.categoryStats).length > 0) {
+    const chartContainer = document.createElement('div');
+    chartContainer.className = 'w-full p-6 bg-white dark:bg-gray-800/50 rounded-xl shadow-md border border-gray-200 dark:border-gray-700';
+    chartContainer.innerHTML = `
+            <h3 class="text-xl font-bold text-gray-800 dark:text-gray-200 mb-4 font-kanit text-center">คะแนนตามบท</h3>
+            <div class="relative h-96">
+                <canvas id="result-category-chart"></canvas>
+            </div>
+        `;
+    layoutContainer.appendChild(chartContainer);
   }
 
   // --- NEW: Granular Syllabus Breakdown ---
@@ -3444,6 +3444,9 @@ function resumeQuiz(savedState) {
   setFloatingNav(true); // Activate the floating navigation bar for the resumed session
   state.sessionStartTime = Date.now(); // Start tracking time for the new session
 
+  if (elements.startScreen) {
+    elements.startScreen.classList.add('hidden');
+  }
   switchScreen(elements.quizScreen);
   elements.quizTitleDisplay.textContent = state.quizTitle; // FIX: Set the title when resuming
   showQuestion();
@@ -3494,8 +3497,12 @@ function checkForSavedQuiz(action) {
         savedState.shuffledQuestions.every(q => q && typeof q.type === 'string');
 
       if (isStateValid) {
-        // State is valid and modern, show the resume prompt.
+        // State is valid and modern, show the resume prompt (or resume directly when requested).
         if (savedState.userAnswers.filter(a => a !== null).length < savedState.shuffledQuestions.length) {
+          if (action === 'resume') {
+            resumeQuiz(savedState);
+            return;
+          }
           switchScreen(elements.startScreen);
           if (elements.resumeModal && resumeModalHandler) {
             resumeModalHandler.open();

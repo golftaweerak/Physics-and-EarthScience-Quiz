@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { formatLeaderboardDisplayName, isSchoolEmail } from '../scripts/utils.js';
 import {
+  buildResumeQuizUrl,
   getQuizDiscoveryStatus,
   findContinueLearningQuizzes,
   filterQuizzesForDiscovery,
@@ -200,5 +201,50 @@ describe('Phase 1-4 Master — Quiz Metadata Cleanup', () => {
     const scoresSrc = readRepoFile('scripts/scores-handler.js');
     expect(scoresSrc).toContain("import.meta.glob('../data/score-overrides.js')");
     expect(scoresSrc).not.toContain('import("../data/score-overrides.js")');
+  });
+});
+
+describe('Carbon Polish Fixes — Regression Guards', () => {
+  it('buildResumeQuizUrl appends or replaces action=resume cleanly', () => {
+    expect(buildResumeQuizUrl('./quiz/index.html?id=phy_m4/phy_m4_ch2-1'))
+      .toBe('./quiz/index.html?id=phy_m4/phy_m4_ch2-1&action=resume');
+    expect(buildResumeQuizUrl('./quiz/index.html'))
+      .toBe('./quiz/index.html?action=resume');
+    expect(buildResumeQuizUrl('./quiz/index.html?id=q1&action=view_results#top'))
+      .toBe('./quiz/index.html?id=q1&action=resume#top');
+    expect(buildResumeQuizUrl('')).toBe('./index.html');
+    expect(buildResumeQuizUrl(null)).toBe('./index.html');
+  });
+
+  it('auto-expands .sub-section-toggle (not .sub-category-toggle) when filtering in scripts/main.js', () => {
+    const mainSrc = readRepoFile('scripts/main.js');
+    expect(mainSrc).not.toContain('.sub-category-toggle');
+    expect(mainSrc).toContain("container.querySelectorAll('.sub-section-toggle')");
+    expect(mainSrc).toContain('buildResumeQuizUrl(quiz.url)');
+  });
+
+  it('resumes directly on action=resume and renders XP breakdown before category chart', () => {
+    const loaderSrc = readRepoFile('scripts/quiz-loader.js');
+    expect(loaderSrc).toContain("if (action === 'view_results' || action === 'resume')");
+
+    const logicSrc = readRepoFile('scripts/quiz-logic.js');
+    expect(logicSrc).toContain("if (action === 'resume')");
+    const xpIdx = logicSrc.indexOf('layoutContainer.appendChild(xpSection);');
+    const chartIdx = logicSrc.indexOf('id="result-category-chart"');
+    expect(xpIdx).toBeGreaterThan(-1);
+    expect(chartIdx).toBeGreaterThan(-1);
+    expect(xpIdx).toBeLessThan(chartIdx);
+  });
+
+  it('uses phy_m5_midterm-exam-1/2 consistently in data/phy_m5 and data/quizzes-list.js', () => {
+    const listSrc = readRepoFile('data/quizzes-list.js');
+    expect(listSrc).toContain('"id": "phy_m5/phy_m5_midterm-exam-1"');
+    expect(listSrc).toContain('"id": "phy_m5/phy_m5_midterm-exam-2"');
+    expect(listSrc).not.toContain('phy_m5_final-exam');
+
+    expect(fs.existsSync(path.join(ROOT_DIR, 'data/phy_m5/phy_m5_midterm-exam-1-data.js'))).toBe(true);
+    expect(fs.existsSync(path.join(ROOT_DIR, 'data/phy_m5/phy_m5_midterm-exam-2-data.js'))).toBe(true);
+    expect(fs.existsSync(path.join(ROOT_DIR, 'data/phy_m5/phy_m5_final-exam-1-data.js'))).toBe(false);
+    expect(fs.existsSync(path.join(ROOT_DIR, 'data/phy_m5/phy_m5_final-exam-2-data.js'))).toBe(false);
   });
 });

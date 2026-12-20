@@ -83,7 +83,7 @@ export async function initializeQuiz() {
     const lobbyId = urlParams.get('lobbyId');
     const action = urlParams.get('action');
 
-    if (action === 'view_results') {
+    if (action === 'view_results' || action === 'resume') {
         const startScreen = document.getElementById('start-screen');
         if (startScreen) startScreen.classList.add('hidden');
     }

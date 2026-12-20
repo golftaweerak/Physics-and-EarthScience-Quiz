@@ -7,6 +7,24 @@ import { bindConfirmModalAction, openCompletedQuizModal } from "./ui-utils.js";
 import { escapeHtml } from "./utils.js";
 
 /**
+ * Builds a quiz URL that resumes an in-progress attempt directly.
+ * @param {string} url
+ * @returns {string}
+ */
+export function buildResumeQuizUrl(url) {
+  const raw = String(url || '').trim();
+  if (!raw) return './index.html';
+  const hashIndex = raw.indexOf('#');
+  const beforeHash = hashIndex >= 0 ? raw.slice(0, hashIndex) : raw;
+  const hash = hashIndex >= 0 ? raw.slice(hashIndex) : '';
+  if (/[?&]action=/.test(beforeHash)) {
+    return `${beforeHash.replace(/([?&]action=)[^&]*/, '$1resume')}${hash}`;
+  }
+  const separator = beforeHash.includes('?') ? '&' : '?';
+  return `${beforeHash}${separator}action=resume${hash}`;
+}
+
+/**
  * Maps a quiz progress object to a discovery filter status.
  * @param {{ isFinished?: boolean, hasProgress?: boolean, answeredCount?: number } | null | undefined} progress
  * @returns {'completed' | 'in_progress' | 'not_started'}
@@ -1053,7 +1071,7 @@ export function initializePage() {
           : `ทำแล้ว ${answered}/${total} ข้อ`;
       }
       const ctaEl = document.getElementById('continue-quiz-cta');
-      if (ctaEl) ctaEl.href = quiz.url || './index.html';
+      if (ctaEl) ctaEl.href = buildResumeQuizUrl(quiz.url);
       const ctaTextEl = document.getElementById('continue-quiz-cta-text');
       if (ctaTextEl) ctaTextEl.textContent = `ทำต่อข้อที่ ${Math.min(answered + 1, Math.max(total, answered + 1))}`;
 
@@ -1336,7 +1354,7 @@ export function initializePage() {
       if (filtering) {
         // Smart accordion auto-expand for matching sections & sub-sections
         sectionToggles.forEach((toggle) => toggleAccordion(toggle, "open"));
-        container.querySelectorAll('.sub-category-toggle').forEach((subToggle) => toggleAccordion(subToggle, "open"));
+        container.querySelectorAll('.sub-section-toggle').forEach((subToggle) => toggleAccordion(subToggle, "open"));
         updateFloatingNav(null, sectionToggles);
       } else {
         updateFloatingNav(null, sectionToggles);
