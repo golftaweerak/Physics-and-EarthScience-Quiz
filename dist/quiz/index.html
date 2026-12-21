@@ -112,9 +112,9 @@
       box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
     }
   </style>
-  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/quiz-D5-f_OLb.js"></script>
-  <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/preload-helper-_faruDJV.js">
-  <link rel="stylesheet" crossorigin href="/Physics-and-EarthScience-Quiz/assets/preload-helper-CTLi9you.css">
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/quiz-DWikftn5.js"></script>
+  <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/preload-helper-C_Rhjkat.js">
+  <link rel="stylesheet" crossorigin href="/Physics-and-EarthScience-Quiz/assets/preload-helper-C_QIUg_S.css">
 </head>
 
 <body
@@ -146,11 +146,16 @@
             <h2 class="text-base sm:text-lg font-extrabold text-amber-900 dark:text-amber-200 font-kanit">กติกาโหมดสอบซ่อม</h2>
           </div>
           <ul class="space-y-2 text-sm text-amber-900/90 dark:text-amber-100/90">
-            <li class="flex items-center gap-2"><span aria-hidden="true">📝</span><span>ข้อสอบข้อเขียนทั้งหมด <strong id="remedial-total-q">5</strong> ข้อ</span></li>
-            <li class="flex items-center gap-2"><span aria-hidden="true">⏱️</span><span>จับเวลารวม <strong id="remedial-time-min">10</strong> นาที (ระบบล็อกเวลาอัตโนมัติ)</span></li>
-            <li class="flex items-center gap-2"><span aria-hidden="true">✅</span><span>ผ่านเกณฑ์เมื่อตอบถูก <strong id="remedial-pass-q">3</strong> ข้อ (ตัดจบทันทีเมื่อครบเกณฑ์)</span></li>
-            <li class="flex items-center gap-2"><span aria-hidden="true">✨</span><span>ใช้ไอเทมตัวช่วยและคำใบ้จากคลัง XP ได้ตามปกติ</span></li>
+            <li class="flex items-center gap-2"><span aria-hidden="true">📝</span><span>ข้อสอบข้อเขียนทั้งหมด <strong id="remedial-total-q">5</strong> ข้อ (ไม่เปิดเฉลยระหว่างสอบ ดูเฉลยได้หลังสอบเสร็จ)</span></li>
+            <li class="flex items-center gap-2"><span aria-hidden="true">⏱️</span><span>จับเวลารวม <strong id="remedial-time-min">10</strong> นาที (ระบบล็อกเวลาจริงแม้รีเฟรชหน้าจอ)</span></li>
+            <li class="flex items-center gap-2"><span aria-hidden="true">✅</span><span>ผ่านเกณฑ์เมื่อตอบถูก <strong id="remedial-pass-q">3</strong> ข้อ (ตัดจบทันทีเมื่อครบเกณฑ์ · ตอบถูกไม่เพิ่ม XP)</span></li>
+            <li class="flex items-center gap-2"><span aria-hidden="true">✨</span><span>ใช้คำใบ้ (<strong>-10 XP</strong> ทันที) และไอเทมตัวช่วยได้ โดยหักจากคลัง/XP จริงทันที</span></li>
+            <li class="flex items-center gap-2 text-rose-700 dark:text-rose-300 font-semibold"><span aria-hidden="true">🚨</span><span>ห้ามสลับหน้าจอหรือเปิด 2 จอ (Split View) — แจ้งเตือน 3 ครั้ง หากเกิน 3 ครั้งถือว่าสอบซ่อมไม่ผ่านทันที</span></li>
           </ul>
+        </div>
+
+        <div id="remedial-start-split-warning" class="hidden mb-6 p-4 rounded-xl bg-rose-50 dark:bg-rose-900/30 border-2 border-rose-400 dark:border-rose-600 text-rose-800 dark:text-rose-200 text-sm font-semibold text-center" role="alert">
+          ⚠️ ตรวจพบหน้าต่างแบบแบ่งครึ่ง (Split View) กรุณาขยายหน้าต่างให้เต็มหน้าจอก่อนกดเริ่มสอบซ่อม
         </div>
 
         <!-- Modern Timer Mode Selection -->
@@ -245,6 +250,11 @@
               <div
                 class="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 px-3 py-1.5 rounded-full text-xs font-bold tabular-nums border border-gray-200 dark:border-gray-700">
                 <span id="question-counter">1 / 1</span>
+              </div>
+              <div id="remedial-proctor-badge"
+                class="hidden bg-amber-500/15 text-amber-700 dark:text-amber-300 px-3 py-1.5 rounded-full text-xs font-black tracking-wide border border-amber-500/30 tabular-nums"
+                aria-live="polite">
+                ⚠️ สลับจอ: 0/3
               </div>
             </div>
 
@@ -370,6 +380,26 @@
     </main>
   </div>
   <div id="footer-placeholder" class="mt-12"></div>
+
+  <!-- Remedial Split-View Blocking Overlay -->
+  <div id="remedial-split-screen-overlay"
+    class="hidden fixed inset-0 z-[90] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-6 text-center"
+    role="alertdialog" aria-modal="true" aria-labelledby="remedial-split-title">
+    <div class="max-w-md w-full bg-white dark:bg-gray-800 rounded-3xl p-8 shadow-2xl border-2 border-rose-500/60">
+      <div class="text-5xl mb-4" aria-hidden="true">📱↔️</div>
+      <h2 id="remedial-split-title" class="text-xl sm:text-2xl font-extrabold text-rose-600 dark:text-rose-400 font-kanit mb-3">
+        ตรวจพบการเปิดหน้าจอแบบแบ่งครึ่ง (Split View)
+      </h2>
+      <p class="text-sm sm:text-base text-gray-700 dark:text-gray-200 leading-relaxed mb-6">
+        กรุณาขยายหน้าต่างแบบทดสอบให้เต็มหน้าจอเพื่อดำเนินการสอบซ่อมต่อ<br>
+        <span class="font-bold text-rose-600 dark:text-rose-400">(เวลายังคงเดินต่อตามปกติ)</span>
+      </p>
+      <button id="remedial-fullscreen-btn" type="button"
+        class="hidden w-full py-3 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-lg transition-all active:scale-95">
+        ขยายเต็มหน้าจอ
+      </button>
+    </div>
+  </div>
 
   <!-- Placeholder for all common modals -->
   <div id="modals-placeholder"></div>

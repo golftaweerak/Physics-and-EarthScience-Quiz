@@ -1,0 +1,197 @@
+import { describe, it, expect, vi } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+
+vi.mock('../scripts/modal-handler.js', () => ({ ModalHandler: vi.fn() }));
+vi.mock('../scripts/toast.js', () => ({ showToast: vi.fn() }));
+vi.mock('../scripts/firebase-config.js', () => ({ db: {}, auth: {} }));
+vi.mock('firebase/firestore', () => ({
+  doc: vi.fn(),
+  updateDoc: vi.fn(),
+  onSnapshot: vi.fn(),
+  serverTimestamp: vi.fn(),
+  runTransaction: vi.fn(),
+}));
+vi.mock('../scripts/auth-manager.js', () => ({
+  authManager: { currentUser: null, waitForAuthReady: vi.fn(), saveQuizHistoryItem: vi.fn(), deleteQuizHistoryItem: vi.fn() },
+}));
+vi.mock('../scripts/syllabus-manager.js', () => ({ getSyllabusForCategory: vi.fn() }));
+
+import {
+  REMEDIAL_MAX_TAB_SWITCHES,
+  REMEDIAL_HINT_COST,
+  computeRemainingSeconds,
+  detectSplitScreenViewport,
+  getResultInfo,
+} from '../scripts/quiz-logic.js';
+import { buildGroupedQuizData } from '../scripts/custom-quiz-handler.js';
+
+const repoRoot = path.resolve(process.cwd());
+
+describe('Remedial wall-clock timer & freeze math (computeRemainingSeconds)', () => {
+  it('computes real remaining seconds from deadlineTimestamp across reloads', () => {
+    const start = 1_000_000;
+    const deadline = start + 600_000;
+    expect(computeRemainingSeconds(deadline, start)).toBe(600);
+    expect(computeRemainingSeconds(deadline, start + 45_000)).toBe(555);
+    expect(computeRemainingSeconds(deadline, start + 600_000)).toBe(0);
+    expect(computeRemainingSeconds(deadline, start + 650_000)).toBe(0);
+  });
+
+  it('pauses countdown accurately during freezeEndsAt window and resumes after expiry', () => {
+    const start = 1_000_000;
+    // Freeze triggered at t=100s (500s left) for 30s -> deadline extended +30s
+    const deadline = start + 630_000;
+    const freezeEndsAt = start + 130_000;
+
+    expect(computeRemainingSeconds(deadline, start + 100_000, freezeEndsAt)).toBe(500);
+    expect(computeRemainingSeconds(deadline, start + 115_000, freezeEndsAt)).toBe(500);
+    expect(computeRemainingSeconds(deadline, start + 130_000, freezeEndsAt)).toBe(500);
+    expect(computeRemainingSeconds(deadline, start + 131_000, freezeEndsAt)).toBe(499);
+    expect(computeRemainingSeconds(deadline, start + 630_000, freezeEndsAt)).toBe(0);
+  });
+
+  it('handles missing or invalid deadline safely', () => {
+    expect(computeRemainingSeconds(null, 1000)).toBe(0);
+    expect(computeRemainingSeconds(NaN, 1000)).toBe(0);
+  });
+});
+
+describe('Split-screen viewport detector (detectSplitScreenViewport)', () => {
+  it('allows normal full-screen iPad landscape and portrait', () => {
+    expect(detectSplitScreenViewport({
+      innerWidth: 1180, innerHeight: 720, outerHeight: 820,
+      screenWidth: 1180, screenHeight: 820, orientationType: 'landscape-primary',
+    }).isSplit).toBe(false);
+
+    expect(detectSplitScreenViewport({
+      innerWidth: 820, innerHeight: 1080, outerHeight: 1180,
+      screenWidth: 820, screenHeight: 1180, orientationType: 'portrait-primary',
+    }).isSplit).toBe(false);
+  });
+
+  it('detects iPad Split View 50/50 and 67/33 in landscape and portrait', () => {
+    const halfLandscape = detectSplitScreenViewport({
+      innerWidth: 585, innerHeight: 720, outerHeight: 820,
+      screenWidth: 1180, screenHeight: 820, orientationType: 'landscape-primary',
+    });
+    expect(halfLandscape.isSplit).toBe(true);
+    expect(halfLandscape.reason).toBe('width_ratio');
+
+    const twoThirdsLandscape = detectSplitScreenViewport({
+      innerWidth: 780, innerHeight: 720, outerHeight: 820,
+      screenWidth: 1180, screenHeight: 820, orientationType: 'landscape-primary',
+    });
+    expect(twoThirdsLandscape.isSplit).toBe(true);
+
+    const halfPortrait = detectSplitScreenViewport({
+      innerWidth: 405, innerHeight: 1080, outerHeight: 1180,
+      screenWidth: 820, screenHeight: 1180, orientationType: 'portrait-primary',
+    });
+    expect(halfPortrait.isSplit).toBe(true);
+  });
+
+  it('does NOT trigger false positive when mobile virtual keyboard opens', () => {
+    const phoneWithKeyboard = detectSplitScreenViewport({
+      innerWidth: 390, innerHeight: 450, outerHeight: 844,
+      screenWidth: 390, screenHeight: 844, orientationType: 'portrait-primary',
+    });
+    expect(phoneWithKeyboard.isSplit).toBe(false);
+  });
+
+  it('detects Android vertical split-screen on phones via outerHeight', () => {
+    const androidSplit = detectSplitScreenViewport({
+      innerWidth: 390, innerHeight: 380, outerHeight: 410,
+      screenWidth: 390, screenHeight: 844, orientationType: 'portrait-primary',
+    });
+    expect(androidSplit.isSplit).toBe(true);
+    expect(androidSplit.reason).toBe('mobile_vertical_split');
+  });
+
+  it('detects Desktop side-by-side windows and ignores zero-sized jsdom screens', () => {
+    expect(detectSplitScreenViewport({
+      innerWidth: 940, innerHeight: 960, outerHeight: 1040,
+      screenWidth: 1920, screenHeight: 1080, orientationType: 'landscape-primary',
+    }).isSplit).toBe(true);
+
+    expect(detectSplitScreenViewport({
+      innerWidth: 1024, innerHeight: 768, outerHeight: 768,
+      screenWidth: 0, screenHeight: 0, orientationType: '',
+    }).isSplit).toBe(false);
+  });
+});
+
+describe('Remedial disqualification result formatting', () => {
+  it('forces fail result when tabSwitchCount exceeds limit even with score >= passingScore', () => {
+    const info = getResultInfo(60, {
+      isRemedial: true,
+      correctAnswers: 3,
+      answeredCount: 3,
+      totalQuestions: 5,
+      passingScore: 3,
+      remedialFailedReason: 'tab_switch_limit',
+      tabSwitchCount: 4,
+    });
+    expect(REMEDIAL_MAX_TAB_SWITCHES).toBe(3);
+    expect(REMEDIAL_HINT_COST).toBe(10);
+    expect(info.isPassed).toBe(false);
+    expect(info.circleMainText).toBe('ไม่ผ่าน');
+    expect(info.title).toContain('สลับหน้าจอเกินกำหนด');
+  });
+});
+
+describe('Remedial-only question pool isolation (buildGroupedQuizData)', () => {
+  it('puts isRemedialOnly questions strictly into fillIn and excludes them from theory/calculation', () => {
+    const grouped = buildGroupedQuizData([
+      {
+        type: 'fill-in-number',
+        question: 'ข้อสอบซ่อมเท่านั้น',
+        sourceQuizCategory: 'PhysicsM4',
+        isRemedialOnly: true,
+        subCategory: { main: 'บทที่ 4: สมดุลกล', specific: 'ซ่อมบทที่ 4 ครั้งที่ 1' },
+      },
+      {
+        type: 'fill-in-number',
+        question: 'ข้อสอบทั่วไป',
+        sourceQuizCategory: 'PhysicsM4',
+        isRemedialOnly: false,
+        subCategory: { main: 'บทที่ 4: สมดุลกล', specific: 'ซ่อมบทที่ 4 ครั้งที่ 1' },
+      },
+    ]);
+
+    const topic = grouped.PhysicsM4['บทที่ 4: สมดุลกล']['ซ่อมบทที่ 4 ครั้งที่ 1'];
+    expect(topic.fillIn).toHaveLength(2);
+    expect(topic.calculation).toHaveLength(1);
+    expect(topic.calculation[0].question).toBe('ข้อสอบทั่วไป');
+    expect(topic.theory).toHaveLength(0);
+  });
+});
+
+describe('Remedial anti-cheat source contracts', () => {
+  it('hides explanations mid-exam, spends XP on hints, blocks boss/streak, and locks restart/edit', () => {
+    const logic = fs.readFileSync(path.join(repoRoot, 'scripts/quiz-logic.js'), 'utf8');
+    expect(logic).toContain('บันทึกคำตอบแล้ว — ยังไม่ถูกต้อง');
+    expect(logic).toContain('ไม่แสดงเฉลยระหว่างสอบ');
+    expect(logic).toContain('state.game.spendXP(REMEDIAL_HINT_COST)');
+    expect(logic).toContain('if (!state.isRemedial)');
+    expect(logic).toContain('remedial-proctor-badge');
+    expect(logic).toContain('remedial-split-screen-overlay');
+    expect(logic).toContain("disqualifyRemedial('tab_switch_limit')");
+    expect(logic).toContain('elements.restartBtn?.classList.add(\'hidden\')');
+
+    const handler = fs.readFileSync(path.join(repoRoot, 'scripts/custom-quiz-handler.js'), 'utf8');
+    expect(handler).toContain('ดูผลสอบซ่อม');
+    expect(handler).toContain('isRemedialCard ? \'\'');
+    expect(handler).toContain('if (savedQuizzes[quizIndex].isRemedial)');
+    expect(handler).toContain('if (!q || !q.subCategory || q.isRemedialOnly) return false;');
+
+    const loader = fs.readFileSync(path.join(repoRoot, 'scripts/quiz-loader.js'), 'utf8');
+    expect(loader).toContain('if (quizInfo.isRemedialOnly)');
+    expect(loader).toContain('isSchoolEmail(authManager.currentUser)');
+
+    const html = fs.readFileSync(path.join(repoRoot, 'quiz/index.html'), 'utf8');
+    expect(html).toContain('id="remedial-proctor-badge"');
+    expect(html).toContain('id="remedial-split-screen-overlay"');
+    expect(html).toContain('id="remedial-start-split-warning"');
+  });
+});

@@ -1,10 +1,93 @@
 import { ModalHandler } from './modal-handler.js';
-import { shuffleArray, findNextUnansweredIndex } from './utils.js';
+import { shuffleArray, findNextUnansweredIndex, isSchoolEmail } from './utils.js';
 import { Gamification, SHOP_ITEMS, PROFICIENCY_GROUPS, calculateQuizXPBreakdown, getFeverMultiplier } from './gamification.js';
 import { showToast } from './toast.js';
 import { db } from './firebase-config.js';
 import { doc, updateDoc, onSnapshot, serverTimestamp, runTransaction } from "firebase/firestore";
 import { authManager } from './auth-manager.js';
+
+export const REMEDIAL_MAX_TAB_SWITCHES = 3;
+export const REMEDIAL_HINT_COST = 10;
+
+/**
+ * Computes remaining countdown seconds from a wall-clock deadline timestamp.
+ * Respects an active freeze window (`freezeEndsAt > now`) without draining countdown time.
+ * @param {number|null} deadlineTimestamp
+ * @param {number} [now=Date.now()]
+ * @param {number|null} [freezeEndsAt=null]
+ * @returns {number}
+ */
+export function computeRemainingSeconds(deadlineTimestamp, now = Date.now(), freezeEndsAt = null) {
+  if (!deadlineTimestamp || !Number.isFinite(deadlineTimestamp)) return 0;
+  const effectiveNow = (freezeEndsAt && Number.isFinite(freezeEndsAt) && freezeEndsAt > now)
+    ? freezeEndsAt
+    : now;
+  return Math.max(0, Math.ceil((deadlineTimestamp - effectiveNow) / 1000));
+}
+
+/**
+ * Detects whether the current viewport indicates a split-screen / side-by-side window
+ * (e.g., iPad Split View, Stage Manager, Android Split-Screen, or narrow Desktop side-by-side)
+ * while avoiding false positives from mobile virtual keyboards.
+ * @param {{ innerWidth?: number, innerHeight?: number, outerHeight?: number, screenWidth?: number, screenHeight?: number, orientationType?: string }} [metrics={}]
+ * @returns {{ isSplit: boolean, reason: string|null, ratio: number }}
+ */
+export function detectSplitScreenViewport(metrics = {}) {
+  const innerWidth = Number(metrics.innerWidth) || 0;
+  const innerHeight = Number(metrics.innerHeight) || 0;
+  const outerHeight = Number(metrics.outerHeight) || 0;
+  const screenWidth = Number(metrics.screenWidth) || 0;
+  const screenHeight = Number(metrics.screenHeight) || 0;
+
+  if (screenWidth < 320 || screenHeight < 320 || innerWidth <= 0 || innerHeight <= 0) {
+    return { isSplit: false, reason: null, ratio: 1 };
+  }
+
+  const orient = String(metrics.orientationType || '').toLowerCase();
+  const isLandscape = orient.startsWith('landscape')
+    ? true
+    : (orient.startsWith('portrait') ? false : innerWidth > innerHeight);
+
+  const maxDim = Math.max(screenWidth, screenHeight);
+  const minDim = Math.min(screenWidth, screenHeight);
+  const expectedFullWidth = isLandscape ? maxDim : minDim;
+  const expectedFullHeight = isLandscape ? minDim : maxDim;
+
+  // Phone (shortest side < 600px): check outerHeight ratio for Android vertical split-screen
+  // (virtual keyboard shrinks innerHeight, not outerHeight)
+  if (minDim < 600) {
+    if (outerHeight > 0 && outerHeight <= expectedFullHeight) {
+      const outerHeightRatio = outerHeight / expectedFullHeight;
+      if (outerHeightRatio < 0.68) {
+        return { isSplit: true, reason: 'mobile_vertical_split', ratio: Number(outerHeightRatio.toFixed(3)) };
+      }
+    }
+    return { isSplit: false, reason: null, ratio: Number((innerWidth / expectedFullWidth).toFixed(3)) };
+  }
+
+  // Tablet / iPad / Desktop: check width ratio (immune to virtual keyboard height changes)
+  const widthRatio = innerWidth / expectedFullWidth;
+  if (widthRatio < 0.78) {
+    return { isSplit: true, reason: 'width_ratio', ratio: Number(widthRatio.toFixed(3)) };
+  }
+  return { isSplit: false, reason: null, ratio: Number(widthRatio.toFixed(3)) };
+}
+
+function getCurrentViewportMetrics() {
+  if (typeof window === 'undefined') return {};
+  return {
+    innerWidth: window.innerWidth,
+    innerHeight: window.innerHeight,
+    outerHeight: window.outerHeight,
+    screenWidth: window.screen?.width || 0,
+    screenHeight: window.screen?.height || 0,
+    orientationType: window.screen?.orientation?.type || '',
+  };
+}
+
+let remedialProctorCleanup = null;
+let remedialStartSplitCleanup = null;
+let remedialBlurCheckTimer = null;
 
 // state: Stores all dynamic data of the quiz
 let state = {};
@@ -288,6 +371,21 @@ export function init(quizData, storageKey, quizTitle, customTime, action, isChal
   state.isCustomQuiz = storageKey.startsWith('quizState-custom_') || storageKey.startsWith('quizState-remedial_');
   state.isRemedial = Boolean(options?.isRemedial) || storageKey.includes('remedial_') || Boolean(quizTitle && quizTitle.includes('สอบซ่อม'));
   state.passingScore = Number(options?.passingScore) || 3;
+  state.customId = options?.customId || null;
+  state.startedAtTimestamp = null;
+  state.deadlineTimestamp = null;
+  state.freezeEndsAt = null;
+  state.finishedAtTimestamp = null;
+  state.tabSwitchCount = 0;
+  state.awaySeconds = 0;
+  state.splitScreenCount = 0;
+  state.isAway = false;
+  state.awayStartedAt = null;
+  state.isSplitBlocked = false;
+  state.remedialFailedReason = null;
+  state.unlockedHints = {};
+  state.remedialXpSpent = 0;
+  state.remedialItemsUsed = [];
   state.isFinished = false;
   state.questionCount = quizData.length;
 
@@ -898,8 +996,14 @@ function handlePowerUpClick(itemId) {
       elements.powerupConfirmBtn = newBtn;
 
       elements.powerupConfirmBtn.onclick = () => {
+        const itemCost = typeof state.game.getItemPrice === 'function' ? state.game.getItemPrice(item) : item.cost;
         const result = state.game.buyItem(itemId);
         if (result.success) {
+          if (state.isRemedial) {
+            state.remedialXpSpent = (state.remedialXpSpent || 0) + itemCost;
+            saveQuizState();
+          }
+          state.game.updateHeaderAvatar?.();
           showToast('ซื้อสำเร็จ', result.message, '🛒');
           renderPowerUps(itemId);
           powerupBuyModalHandler.close();
@@ -914,6 +1018,14 @@ function handlePowerUpClick(itemId) {
     return;
   }
 
+  const recordRemedialItemUse = (usedItemId) => {
+    if (!state.isRemedial) return;
+    const usedItem = SHOP_ITEMS.find(i => i.id === usedItemId);
+    if (!Array.isArray(state.remedialItemsUsed)) state.remedialItemsUsed = [];
+    state.remedialItemsUsed.push(usedItem ? usedItem.name : usedItemId);
+    saveQuizState();
+  };
+
   // Use Item Logic
   if (itemId === 'item_5050') {
     if (state.used5050) return;
@@ -922,6 +1034,8 @@ function handlePowerUpClick(itemId) {
       apply5050();
       state.used5050 = true;
       state.itemsUsedInQuiz = (state.itemsUsedInQuiz || 0) + 1;
+      recordRemedialItemUse(itemId);
+      state.game.updateHeaderAvatar?.();
       renderPowerUps(itemId);
       showToast('ใช้ตัวช่วยสำเร็จ', 'ตัดตัวเลือกผิดออก 2 ข้อ', '✂️');
     }
@@ -930,6 +1044,7 @@ function handlePowerUpClick(itemId) {
     if (state.game.useItem(itemId)) {
       state.xpMultiplier = 2;
       state.itemsUsedInQuiz = (state.itemsUsedInQuiz || 0) + 1;
+      state.game.updateHeaderAvatar?.();
       renderPowerUps(itemId);
       showToast('ใช้ตัวช่วยสำเร็จ', 'XP คูณ 2 สำหรับการสอบครั้งนี้!', '✨', 'gold');
     }
@@ -940,6 +1055,8 @@ function handlePowerUpClick(itemId) {
       applyCut1();
       state.usedCut1 = true;
       state.itemsUsedInQuiz = (state.itemsUsedInQuiz || 0) + 1;
+      recordRemedialItemUse(itemId);
+      state.game.updateHeaderAvatar?.();
       renderPowerUps(itemId);
       showToast('ใช้ตัวช่วยสำเร็จ', 'ตัดตัวเลือกผิดออก 1 ข้อ', '🔪');
     }
@@ -949,6 +1066,8 @@ function handlePowerUpClick(itemId) {
       if (state.game.useItem(itemId)) {
         undoLastAnswer();
         state.itemsUsedInQuiz = (state.itemsUsedInQuiz || 0) + 1;
+        recordRemedialItemUse(itemId);
+        state.game.updateHeaderAvatar?.();
         renderPowerUps(itemId);
         showToast('ใช้ตัวช่วยสำเร็จ', 'เริ่มตอบข้อนี้ใหม่ได้เลย!', '↩️');
       }
@@ -963,6 +1082,8 @@ function handlePowerUpClick(itemId) {
     if (state.game.useItem(itemId)) {
       freezeTime();
       state.itemsUsedInQuiz = (state.itemsUsedInQuiz || 0) + 1;
+      recordRemedialItemUse(itemId);
+      state.game.updateHeaderAvatar?.();
       renderPowerUps(itemId);
       showToast('ใช้ตัวช่วยสำเร็จ', 'หยุดเวลา 30 วินาที!', '❄️', 'info');
     }
@@ -973,6 +1094,8 @@ function handlePowerUpClick(itemId) {
       applyRangeHint();
       state.usedRangeHint = true;
       state.itemsUsedInQuiz = (state.itemsUsedInQuiz || 0) + 1;
+      recordRemedialItemUse(itemId);
+      state.game.updateHeaderAvatar?.();
       renderPowerUps(itemId);
       // Toast handled in applyRangeHint to show the range
     }
@@ -982,6 +1105,8 @@ function handlePowerUpClick(itemId) {
     if (state.game.useItem(itemId)) {
       state.usedTolerance = true;
       state.itemsUsedInQuiz = (state.itemsUsedInQuiz || 0) + 1;
+      recordRemedialItemUse(itemId);
+      state.game.updateHeaderAvatar?.();
       renderPowerUps(itemId);
       showToast('ใช้ตัวช่วยสำเร็จ', 'ขยายเป้าคำตอบให้กว้างขึ้น +/- 20%', '⭕', 'success');
     }
@@ -1019,6 +1144,7 @@ function showQuestion() {
   elements.questionCounter.textContent = `ข้อที่ ${state.currentQuestionIndex + 1
     } / ${state.shuffledQuestions.length}`;
   elements.question.innerHTML = questionHtml;
+  elements.question.classList.toggle('select-none', Boolean(state.isRemedial));
 
   // Show the hint section container (which contains the button) if a hint exists.
   if (currentQuestion.hint && elements.hintSection) {
@@ -1125,10 +1251,18 @@ function showQuestion() {
     // Show the wrapper (hintSection / hint-area)
     if (elements.hintSection) elements.hintSection.classList.remove('hidden');
 
+    const hintAlreadyPaid = Boolean(state.unlockedHints?.[state.currentQuestionIndex]) || Boolean(previousAnswer?.hintUsed);
+
     // Ensure button is visible and reset state
     if (elements.hintBtn) {
       elements.hintBtn.classList.remove('hidden');
-      elements.hintBtn.innerHTML = '💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-red-500 text-white px-1 rounded">-10 xp</span>';
+      if (state.isRemedial) {
+        elements.hintBtn.innerHTML = hintAlreadyPaid
+          ? '💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-gray-500 text-white px-1 rounded">จ่ายแล้ว</span>'
+          : `💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-red-500 text-white px-1 rounded">-${REMEDIAL_HINT_COST} XP ทันที</span>`;
+      } else {
+        elements.hintBtn.innerHTML = '💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-red-500 text-white px-1 rounded">-10 xp</span>';
+      }
       elements.hintBtn.disabled = false;
       elements.hintBtn.classList.remove('cursor-not-allowed', 'opacity-50');
     }
@@ -1137,16 +1271,18 @@ function showQuestion() {
       elements.hintText.classList.add('hidden');
       elements.hintText.innerHTML = '';
     }
-    // Reset usage flag for new question (unless revisiting)
+    // Reset usage flag for new question (unless revisiting or already paid in remedial mode)
     if (!previousAnswer) {
-      state.hintUsed = false;
+      state.hintUsed = state.isRemedial ? hintAlreadyPaid : false;
     } else {
       disableHintButtonAfterAnswer();
-      if (previousAnswer.hintUsed) {
+      if (previousAnswer.hintUsed || (state.isRemedial && hintAlreadyPaid)) {
         state.hintUsed = true;
         // Restore "Hint Used" state button
         if (elements.hintBtn) {
-          elements.hintBtn.innerHTML = '💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-gray-500 text-white px-1 rounded">เปิดแล้ว</span>';
+          elements.hintBtn.innerHTML = state.isRemedial
+            ? '💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-gray-500 text-white px-1 rounded">จ่ายแล้ว</span>'
+            : '💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-gray-500 text-white px-1 rounded">เปิดแล้ว</span>';
         }
       }
     }
@@ -1384,12 +1520,16 @@ function evaluateMultipleAnswer() {
   if (isCorrect) {
     state.score++;
     updateScoreCounterDisplay();
-    state.game.incrementCorrectStreak();
-    handleAnswerComboAndBoss(true, state.userAnswers[state.currentQuestionIndex]);
+    if (!state.isRemedial) {
+      state.game.incrementCorrectStreak();
+      handleAnswerComboAndBoss(true, state.userAnswers[state.currentQuestionIndex]);
+    }
     if (state.isSoundEnabled) state.correctSound.play().catch(e => console.error("Error playing sound:", e));
   } else {
-    state.game.resetCorrectStreak();
-    handleAnswerComboAndBoss(false, state.userAnswers[state.currentQuestionIndex]);
+    if (!state.isRemedial) {
+      state.game.resetCorrectStreak();
+      handleAnswerComboAndBoss(false, state.userAnswers[state.currentQuestionIndex]);
+    }
     if (state.isSoundEnabled) state.incorrectSound.play().catch(e => console.error("Error playing sound:", e));
 
     // --- NEW: Survival Mode Lives ---
@@ -1484,12 +1624,16 @@ function evaluateFillInAnswer() {
   if (isCorrect) {
     state.score++;
     updateScoreCounterDisplay();
-    state.game.incrementCorrectStreak();
-    handleAnswerComboAndBoss(true, state.userAnswers[state.currentQuestionIndex]);
+    if (!state.isRemedial) {
+      state.game.incrementCorrectStreak();
+      handleAnswerComboAndBoss(true, state.userAnswers[state.currentQuestionIndex]);
+    }
     if (state.isSoundEnabled) state.correctSound.play().catch(e => console.error("Error playing sound:", e));
   } else {
-    state.game.resetCorrectStreak();
-    handleAnswerComboAndBoss(false, state.userAnswers[state.currentQuestionIndex]);
+    if (!state.isRemedial) {
+      state.game.resetCorrectStreak();
+      handleAnswerComboAndBoss(false, state.userAnswers[state.currentQuestionIndex]);
+    }
     if (state.isSoundEnabled) state.incorrectSound.play().catch(e => console.error("Error playing sound:", e));
 
     // --- NEW: Survival Mode Lives ---
@@ -1582,14 +1726,18 @@ function evaluateFillInNumberAnswer() {
     updateScoreCounterDisplay();
     answerInput.classList.remove('border-gray-300', 'dark:border-gray-600');
     answerInput.classList.add('bg-green-100', 'dark:bg-green-900/30', 'border-green-500', 'dark:border-green-600', 'text-green-800', 'dark:text-green-300', 'anim-correct-pop');
-    state.game.incrementCorrectStreak();
-    handleAnswerComboAndBoss(true, state.userAnswers[state.currentQuestionIndex]);
+    if (!state.isRemedial) {
+      state.game.incrementCorrectStreak();
+      handleAnswerComboAndBoss(true, state.userAnswers[state.currentQuestionIndex]);
+    }
     if (state.isSoundEnabled) state.correctSound.play().catch(e => console.error("Error playing sound:", e));
   } else {
     answerInput.classList.remove('border-gray-300', 'dark:border-gray-600');
     answerInput.classList.add('bg-red-100', 'dark:bg-red-900/30', 'border-red-500', 'dark:border-red-600', 'text-red-800', 'dark:text-red-400', 'anim-shake');
-    state.game.resetCorrectStreak();
-    handleAnswerComboAndBoss(false, state.userAnswers[state.currentQuestionIndex]);
+    if (!state.isRemedial) {
+      state.game.resetCorrectStreak();
+      handleAnswerComboAndBoss(false, state.userAnswers[state.currentQuestionIndex]);
+    }
     if (state.isSoundEnabled) state.incorrectSound.play().catch(e => console.error("Error playing sound:", e));
 
     // --- NEW: Survival Mode Lives ---
@@ -1696,16 +1844,20 @@ function selectAnswer(e) {
     }
     state.score++; // Still counts as correct
     updateScoreCounterDisplay();
-    state.game.incrementCorrectStreak();
-    handleAnswerComboAndBoss(true, state.userAnswers[state.currentQuestionIndex]);
+    if (!state.isRemedial) {
+      state.game.incrementCorrectStreak();
+      handleAnswerComboAndBoss(true, state.userAnswers[state.currentQuestionIndex]);
+    }
 
     if (state.isSoundEnabled)
       state.correctSound
         .play()
         .catch((e) => console.error("Error playing sound:", e));
   } else {
-    handleAnswerComboAndBoss(false, state.userAnswers[state.currentQuestionIndex]);
-    state.game.resetCorrectStreak();
+    if (!state.isRemedial) {
+      handleAnswerComboAndBoss(false, state.userAnswers[state.currentQuestionIndex]);
+      state.game.resetCorrectStreak();
+    }
     if (state.isSoundEnabled)
       state.incorrectSound
         .play()
@@ -1762,6 +1914,18 @@ function selectAnswer(e) {
 }
 
 function showFeedback(isCorrect, explanation, correctAnswer) {
+  if (state.isRemedial) {
+    if (isCorrect) {
+      elements.feedbackContent.innerHTML = `<div class="flex items-center gap-3 mb-1"><span class="text-2xl">✅</span> <h3 class="font-black text-xl text-green-800 dark:text-green-300">บันทึกคำตอบแล้ว — ถูกต้อง!</h3></div><p class="text-sm text-green-700 dark:text-green-400 font-medium">เฉลยและคำอธิบายจะแสดงหลังจบการสอบซ่อม</p>`;
+      elements.feedback.className = "mt-8 p-6 rounded-[2rem] anim-feedback-in shadow-xl border-2 bg-green-500/10 dark:bg-green-500/10 border-green-500/30 block";
+    } else {
+      elements.feedbackContent.innerHTML = `<div class="flex items-center gap-3 mb-1"><span class="text-2xl">❌</span> <h3 class="font-black text-xl text-red-800 dark:text-red-300">บันทึกคำตอบแล้ว — ยังไม่ถูกต้อง</h3></div><p class="text-sm text-red-700 dark:text-red-400 font-medium">ไม่แสดงเฉลยระหว่างสอบ (ดูเฉลยทั้งหมดได้หลังสอบเสร็จ · ใช้ไอเทมย้อนกลับเพื่อตอบใหม่ได้)</p>`;
+      elements.feedback.className = "mt-8 p-6 rounded-[2rem] anim-feedback-in shadow-xl border-2 bg-red-500/10 dark:bg-red-500/10 border-red-500/30 block";
+    }
+    elements.feedback.classList.remove("hidden");
+    return;
+  }
+
   const explanationHtml = explanation
     ? explanation.replace(/\n/g, "<br>")
     : "";
@@ -1844,6 +2008,9 @@ function showPreviousQuestion() {
 // --- NEW: Function to display the final results screen ---
 function showResults(isViewOnly = false) {
   stopTimer(); // Stop any running timers.
+  detachRemedialProctoring();
+  hideRemedialSplitOverlay();
+  if (elements.question) elements.question.classList.remove('select-none');
 
   // --- NEW: Cleanup Lobby Listener ---
   // FIX: Don't remove listener yet if we are in Challenge Mode!
@@ -1868,11 +2035,14 @@ function showResults(isViewOnly = false) {
   const answeredCount = state.userAnswers.filter(ans => ans !== null).length;
   const correctAnswers = state.userAnswers.filter(ans => ans && ans.isCorrect).length;
   const passTarget = state.passingScore || 3;
-  const effectiveTotalForStats = (state.isRemedial && correctAnswers >= passTarget && answeredCount > 0) ? answeredCount : totalQuestions;
+  const effectiveTotalForStats = (state.isRemedial && !state.remedialFailedReason && correctAnswers >= passTarget && answeredCount > 0) ? answeredCount : totalQuestions;
   const incorrectAnswersCount = Math.max(0, effectiveTotalForStats - correctAnswers);
   const percentage = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
 
   state.isFinished = true;
+  if (!isViewOnly || !state.finishedAtTimestamp) {
+    state.finishedAtTimestamp = state.finishedAtTimestamp || Date.now();
+  }
 
   // Sync state.score just in case it's used elsewhere
   state.score = correctAnswers;
@@ -1984,6 +2154,8 @@ function showResults(isViewOnly = false) {
     totalQuestions,
     passingScore: passTarget,
     formattedTime,
+    remedialFailedReason: state.remedialFailedReason,
+    tabSwitchCount: state.tabSwitchCount || 0,
   });
 
   // --- GAMIFICATION: Calculate XP and Check Badges ---
@@ -2206,7 +2378,13 @@ function showResults(isViewOnly = false) {
     levelResult,
     newBadges,
     physicsXP,
-    earthXP
+    earthXP,
+    remedialFailedReason: state.remedialFailedReason,
+    tabSwitchCount: state.tabSwitchCount || 0,
+    awaySeconds: state.awaySeconds || 0,
+    splitScreenCount: state.splitScreenCount || 0,
+    remedialXpSpent: state.remedialXpSpent || 0,
+    remedialItemsUsed: state.remedialItemsUsed || [],
   };
 
   // Clean up old results and build the new layout
@@ -2258,12 +2436,17 @@ function showResults(isViewOnly = false) {
     }
 
   } else {
-    elements.restartBtn?.classList.remove('hidden');
-    // Restore default text and style matching quiz/index.html
-    if (elements.restartBtn) {
-      elements.restartBtn.textContent = 'ทำแบบทดสอบอีกครั้ง';
-      elements.restartBtn.className = "w-full sm:w-auto flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black py-4 px-6 rounded-2xl text-lg transition duration-300 shadow-xl shadow-blue-500/20 active:scale-95";
-      elements.restartBtn.onclick = null; // Remove dynamic handler to fallback to default or re-bind default in bindEventListeners
+    if (state.isRemedial) {
+      // Never allow retrying the exact same 5 remedial questions after viewing solutions
+      elements.restartBtn?.classList.add('hidden');
+    } else {
+      elements.restartBtn?.classList.remove('hidden');
+      // Restore default text and style matching quiz/index.html
+      if (elements.restartBtn) {
+        elements.restartBtn.textContent = 'ทำแบบทดสอบอีกครั้ง';
+        elements.restartBtn.className = "w-full sm:w-auto flex-1 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black py-4 px-6 rounded-2xl text-lg transition duration-300 shadow-xl shadow-blue-500/20 active:scale-95";
+        elements.restartBtn.onclick = null; // Remove dynamic handler to fallback to default or re-bind default in bindEventListeners
+      }
     }
     elements.backToLobbyBtn?.classList.add('hidden');
   }
@@ -2271,9 +2454,9 @@ function showResults(isViewOnly = false) {
   // Switch to the result screen
   switchScreen(elements.resultScreen);
 
-  // Celebrate only on strong scores or passing remedial mode
+  // Celebrate only on strong scores or passing remedial mode (and never if disqualified)
   const shouldCelebrate = state.isRemedial
-    ? (correctAnswers >= passTarget)
+    ? (!state.remedialFailedReason && correctAnswers >= passTarget)
     : (percentage >= 75);
   if (shouldCelebrate) {
     triggerConfetti();
@@ -2368,8 +2551,24 @@ export function getResultInfo(percentage, options = {}) {
     const correct = Number(options.correctAnswers ?? 0);
     const answered = Number(options.answeredCount ?? 0);
     const total = Number(options.totalQuestions ?? 5);
-    const isPassed = correct >= passingScore;
     const timeSuffix = options.formattedTime ? ` · ใช้เวลา ${options.formattedTime}` : '';
+
+    if (options.remedialFailedReason === 'tab_switch_limit') {
+      const switchCount = Number(options.tabSwitchCount) || (REMEDIAL_MAX_TAB_SWITCHES + 1);
+      return {
+        title: "ไม่ผ่านการสอบซ่อม (สลับหน้าจอเกินกำหนด)",
+        message: `ระบบตรวจพบการสลับหน้าจอ/แบ่งจอ ${switchCount} ครั้ง (เกินเกณฑ์ ${REMEDIAL_MAX_TAB_SWITCHES} ครั้ง) จึงปรับเป็นไม่ผ่านอัตโนมัติ กรุณาสร้างชุดสอบซ่อมใหม่`,
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>`,
+        colorClass: "text-rose-600",
+        circlePercent: 0,
+        circleMainText: "ไม่ผ่าน",
+        circleSubText: `สลับหน้าจอเกิน ${REMEDIAL_MAX_TAB_SWITCHES} ครั้ง`,
+        circleColorClass: "text-rose-600",
+        isPassed: false,
+      };
+    }
+
+    const isPassed = correct >= passingScore;
 
     if (isPassed) {
       return {
@@ -2730,14 +2929,26 @@ function buildResultsLayout(resultInfo, stats) {
   // --- Remedial Proof Card (screenshot-friendly for teacher verification) ---
   if (state.isRemedial) {
     const isPassed = Boolean(resultInfo.isPassed);
+    const isDisqualified = stats.remedialFailedReason === 'tab_switch_limit';
     const user = authManager?.currentUser || null;
+    const verifiedSchool = isSchoolEmail(user);
     const identityText = user
       ? `${user.displayName || 'ผู้เรียน'} (${user.email || 'ไม่มีอีเมล'})`
-      : 'ผู้ใช้งานทั่วไป (Guest)';
-    const finishedAt = new Date().toLocaleString('th-TH', {
+      : 'ผู้ใช้งานทั่วไป (Guest — ยังไม่ได้ล็อกอิน @promma.ac.th)';
+    const finishedAt = new Date(state.finishedAtTimestamp || Date.now()).toLocaleString('th-TH', {
       dateStyle: 'medium',
       timeStyle: 'short',
     });
+    const refId = state.customId || state.storageKey || '-';
+    const tabSwitches = Number(stats.tabSwitchCount ?? state.tabSwitchCount) || 0;
+    const awaySeconds = Math.round(Number(stats.awaySeconds ?? state.awaySeconds) || 0);
+    const splitCount = Number(stats.splitScreenCount ?? state.splitScreenCount) || 0;
+    const xpSpent = Number(stats.remedialXpSpent ?? state.remedialXpSpent) || 0;
+    const itemsUsedArr = Array.isArray(stats.remedialItemsUsed) ? stats.remedialItemsUsed : (state.remedialItemsUsed || []);
+    const statusLabel = isDisqualified
+      ? 'ไม่ผ่านเกณฑ์ (สลับหน้าจอเกินกำหนด)'
+      : (isPassed ? 'ผ่านเกณฑ์' : 'ยังไม่ผ่านเกณฑ์');
+
     const proofCard = document.createElement('div');
     proofCard.id = 'remedial-proof-card';
     proofCard.className = `w-full max-w-2xl mx-auto p-5 rounded-xl border-2 shadow-sm text-left ${
@@ -2752,17 +2963,20 @@ function buildResultsLayout(resultInfo, stats) {
           isPassed
             ? 'bg-emerald-600 text-white'
             : 'bg-rose-600 text-white'
-        }">${isPassed ? 'ผ่านเกณฑ์' : 'ยังไม่ผ่านเกณฑ์'}</span>
+        }">${statusLabel}</span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-gray-800 dark:text-gray-100">
         <div><span class="text-gray-500 dark:text-gray-400">ชุดสอบซ่อม:</span> <span class="font-semibold">${escapeHtml(state.quizTitle)}</span></div>
-        <div><span class="text-gray-500 dark:text-gray-400">ผู้สอบ:</span> <span class="font-semibold">${escapeHtml(identityText)}</span></div>
+        <div><span class="text-gray-500 dark:text-gray-400">รหัสอ้างอิง:</span> <span class="font-mono text-xs font-semibold">${escapeHtml(refId)}</span></div>
+        <div class="sm:col-span-2"><span class="text-gray-500 dark:text-gray-400">ผู้สอบ:</span> <span class="font-semibold ${verifiedSchool ? '' : 'text-amber-700 dark:text-amber-300'}">${escapeHtml(identityText)}</span></div>
         <div><span class="text-gray-500 dark:text-gray-400">ผลการทำ:</span> <span class="font-semibold tabular-nums">ทำไป ${stats.answeredCount ?? stats.correctAnswers}/${stats.totalQuestions} ข้อ · ถูก ${stats.correctAnswers} ข้อ</span></div>
         <div><span class="text-gray-500 dark:text-gray-400">เวลาที่ใช้:</span> <span class="font-semibold tabular-nums">${escapeHtml(stats.formattedTime)}</span></div>
         <div class="sm:col-span-2"><span class="text-gray-500 dark:text-gray-400">บันทึกเมื่อ:</span> <span class="font-semibold">${escapeHtml(finishedAt)}</span></div>
+        <div class="sm:col-span-2"><span class="text-gray-500 dark:text-gray-400">ประวัติการคุมสอบ:</span> <span class="font-semibold tabular-nums ${tabSwitches > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}">สลับหน้าจอ ${tabSwitches}/${REMEDIAL_MAX_TAB_SWITCHES} ครั้ง (หายไป ${awaySeconds} วิ) · แบ่งจอ ${splitCount} ครั้ง</span></div>
+        <div class="sm:col-span-2"><span class="text-gray-500 dark:text-gray-400">ตัวช่วยและ XP:</span> <span class="font-semibold tabular-nums">ใช้ไอเทม ${itemsUsedArr.length} ชิ้น · หัก XP จริง ${xpSpent} XP (ตอบถูกไม่เพิ่ม XP)</span></div>
       </div>
       <p class="mt-3 pt-2 border-t border-gray-300/60 dark:border-gray-600/50 text-xs text-gray-600 dark:text-gray-300">
-        โหมดสอบซ่อมเน้นประเมินผ่านเกณฑ์ (ไม่คิดแต้ม XP — สามารถใช้ไอเทมตัวช่วยและคำใบ้ได้)
+        โหมดสอบซ่อมไม่เปิดเฉลยระหว่างสอบและไม่เพิ่ม XP เมื่อตอบถูก — สามารถกด "ทบทวนข้อที่ผิด" เพื่อดูเฉลยทั้งหมดได้หลังสอบเสร็จ
       </p>
     `;
     layoutContainer.appendChild(proofCard);
@@ -3005,14 +3219,40 @@ function getIncorrectAnswers() {
 // --- Core Quiz Logic ---
 
 function startQuiz() {
+  if (state.isRemedial) {
+    const splitCheck = detectSplitScreenViewport(getCurrentViewportMetrics());
+    if (splitCheck.isSplit) {
+      updateRemedialStartSplitGuard();
+      showToast('ไม่สามารถเริ่มสอบได้', 'กรุณาขยายหน้าต่างให้เต็มหน้าจอก่อนเริ่มสอบซ่อม', '⚠️', 'error');
+      return;
+    }
+    if (remedialStartSplitCleanup) {
+      remedialStartSplitCleanup();
+      remedialStartSplitCleanup = null;
+    }
+  }
+
   stopTimer();
   setFloatingNav(true); // Activate the floating navigation bar
   clearSavedState();
   state.sessionStartTime = Date.now(); // Record start time for the session
+  state.startedAtTimestamp = Date.now();
+  state.finishedAtTimestamp = null;
+  state.freezeEndsAt = null;
   state.totalTimeSpent = 0; // Reset total time spent for a new quiz
   state.itemsUsedInQuiz = 0; // NEW: Track items used
   state.inQuizCombo = 0; // Reset in-quiz combo for new attempt
   state.xpMultiplier = 1; // Reset active x2 XP item multiplier for new attempt
+  state.tabSwitchCount = 0;
+  state.awaySeconds = 0;
+  state.splitScreenCount = 0;
+  state.isAway = false;
+  state.awayStartedAt = null;
+  state.isSplitBlocked = false;
+  state.remedialFailedReason = null;
+  state.unlockedHints = {};
+  state.remedialXpSpent = 0;
+  state.remedialItemsUsed = [];
 
   // Only read timer mode if the controls are visible (i.e., on the start screen and not remedial).
   // On restart or remedial mode, reuse the locked/previous timer mode.
@@ -3045,8 +3285,10 @@ function startQuiz() {
       ? state.customTime
       : state.shuffledQuestions.length * config.timerDefaults.overallMultiplier;
     state.timeLeft = state.initialTime;
+    state.deadlineTimestamp = Date.now() + state.initialTime * 1000;
     startTimer();
   } else if (state.timerMode === "perQuestion") {
+    state.deadlineTimestamp = null;
     // Timer will be started in showQuestion(), which calls startTimer() to set initial values.
   }
 
@@ -3055,6 +3297,11 @@ function startQuiz() {
   state.currentQuestionIndex = 0;
   state.userAnswers = new Array(state.shuffledQuestions.length).fill(null); // Pre-allocate array for answers
   updateScoreCounterDisplay();
+  updateRemedialProctorBadge();
+
+  if (state.isRemedial) {
+    attachRemedialProctoring();
+  }
 
   showQuestion();
   saveQuizState();
@@ -3272,9 +3519,25 @@ function loadStateFromSave(savedState) {
   state.timeLeft = savedState.timeLeft || 0;
   state.initialTime = savedState.initialTime || 0;
   state.totalTimeSpent = savedState.totalTimeSpent || 0; // Load accumulated time
+  state.startedAtTimestamp = savedState.startedAtTimestamp || null;
+  state.deadlineTimestamp = savedState.deadlineTimestamp || null;
+  state.freezeEndsAt = savedState.freezeEndsAt || null;
+  state.finishedAtTimestamp = savedState.finishedAtTimestamp || null;
+  state.tabSwitchCount = Number(savedState.tabSwitchCount) || 0;
+  state.awaySeconds = Number(savedState.awaySeconds) || 0;
+  state.splitScreenCount = Number(savedState.splitScreenCount) || 0;
+  state.remedialFailedReason = savedState.remedialFailedReason || null;
+  state.unlockedHints = (savedState.unlockedHints && typeof savedState.unlockedHints === 'object') ? { ...savedState.unlockedHints } : {};
+  state.remedialXpSpent = Number(savedState.remedialXpSpent) || 0;
+  state.remedialItemsUsed = Array.isArray(savedState.remedialItemsUsed) ? [...savedState.remedialItemsUsed] : [];
+  state.isFinished = Boolean(savedState.isFinished);
+  if (typeof savedState.isRemedial === 'boolean') {
+    state.isRemedial = state.isRemedial || savedState.isRemedial;
+  }
 
   // Update the score display on the UI to reflect the loaded score.
   updateScoreCounterDisplay();
+  updateRemedialProctorBadge();
 }
 
 function saveQuizState() {
@@ -3297,6 +3560,17 @@ function saveQuizState() {
     timeLeft: state.timeLeft,
     initialTime: state.initialTime,
     totalTimeSpent: state.totalTimeSpent,
+    startedAtTimestamp: state.startedAtTimestamp || null,
+    deadlineTimestamp: state.deadlineTimestamp || null,
+    freezeEndsAt: state.freezeEndsAt || null,
+    finishedAtTimestamp: state.finishedAtTimestamp || null,
+    tabSwitchCount: Number(state.tabSwitchCount) || 0,
+    awaySeconds: Number(state.awaySeconds) || 0,
+    splitScreenCount: Number(state.splitScreenCount) || 0,
+    remedialFailedReason: state.remedialFailedReason || null,
+    unlockedHints: state.unlockedHints || {},
+    remedialXpSpent: Number(state.remedialXpSpent) || 0,
+    remedialItemsUsed: Array.isArray(state.remedialItemsUsed) ? state.remedialItemsUsed : [],
     isFinished: Boolean(state.isFinished),
     isRemedial: Boolean(state.isRemedial),
     passingScore: state.passingScore || 3,
@@ -3601,6 +3875,22 @@ async function endChallengeEarly() {
 
 function resumeQuiz(savedState) {
   loadStateFromSave(savedState);
+  if (remedialStartSplitCleanup) {
+    remedialStartSplitCleanup();
+    remedialStartSplitCleanup = null;
+  }
+
+  // Recompute real wall-clock remaining time if deadline is set
+  if (state.timerMode === "overall" && state.deadlineTimestamp) {
+    state.timeLeft = computeRemainingSeconds(state.deadlineTimestamp, Date.now(), state.freezeEndsAt);
+    if (state.timeLeft <= 0) {
+      if (elements.startScreen) elements.startScreen.classList.add('hidden');
+      document.documentElement.classList.remove('quiz-skip-start-screen');
+      showResults();
+      return;
+    }
+  }
+
   state.currentQuestionIndex = findNextUnansweredIndex(
     state.userAnswers,
     state.currentQuestionIndex,
@@ -3617,10 +3907,293 @@ function resumeQuiz(savedState) {
   elements.quizTitleDisplay.textContent = state.quizTitle; // FIX: Set the title when resuming
   showQuestion();
 
-  // If resuming a quiz with an overall timer, restart the countdown
-  if (state.timerMode === "overall" && state.timeLeft > 0) {
-    startTimer();
+  if (state.isRemedial) {
+    attachRemedialProctoring();
+    updateRemedialProctorBadge();
+    checkRemedialSplitScreenOnActive();
   }
+
+  // If resuming a quiz with an overall timer, restart the countdown (or remaining freeze)
+  if (state.timerMode === "overall" && state.timeLeft > 0) {
+    if (state.freezeEndsAt && state.freezeEndsAt > Date.now()) {
+      const remainingFreezeMs = state.freezeEndsAt - Date.now();
+      updateTimerDisplay();
+      if (elements.timerDisplay) elements.timerDisplay.classList.remove('hidden');
+      freezeTime(remainingFreezeMs, { isResume: true });
+    } else {
+      state.freezeEndsAt = null;
+      startTimer();
+    }
+  }
+}
+
+function updateRemedialProctorBadge() {
+  const badge = document.getElementById('remedial-proctor-badge');
+  if (!badge) return;
+  if (!state.isRemedial) {
+    badge.classList.add('hidden');
+    return;
+  }
+  badge.classList.remove('hidden');
+  const count = Number(state.tabSwitchCount) || 0;
+  badge.textContent = `⚠️ สลับจอ: ${count}/${REMEDIAL_MAX_TAB_SWITCHES}`;
+  badge.classList.toggle('bg-amber-500/15', count < REMEDIAL_MAX_TAB_SWITCHES);
+  badge.classList.toggle('text-amber-700', count < REMEDIAL_MAX_TAB_SWITCHES);
+  badge.classList.toggle('dark:text-amber-300', count < REMEDIAL_MAX_TAB_SWITCHES);
+  badge.classList.toggle('border-amber-500/30', count < REMEDIAL_MAX_TAB_SWITCHES);
+  badge.classList.toggle('bg-rose-500/20', count >= REMEDIAL_MAX_TAB_SWITCHES);
+  badge.classList.toggle('text-rose-700', count >= REMEDIAL_MAX_TAB_SWITCHES);
+  badge.classList.toggle('dark:text-rose-300', count >= REMEDIAL_MAX_TAB_SWITCHES);
+  badge.classList.toggle('border-rose-500/50', count >= REMEDIAL_MAX_TAB_SWITCHES);
+}
+
+function showRemedialSplitOverlay() {
+  const overlay = document.getElementById('remedial-split-screen-overlay');
+  if (!overlay) return;
+  overlay.classList.remove('hidden');
+  const fsBtn = document.getElementById('remedial-fullscreen-btn');
+  if (fsBtn) {
+    const canFs = Boolean(document.documentElement?.requestFullscreen);
+    fsBtn.classList.toggle('hidden', !canFs);
+    if (canFs && !fsBtn.dataset.bound) {
+      fsBtn.dataset.bound = 'true';
+      fsBtn.addEventListener('click', () => {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      });
+    }
+  }
+}
+
+function hideRemedialSplitOverlay() {
+  const overlay = document.getElementById('remedial-split-screen-overlay');
+  if (overlay) overlay.classList.add('hidden');
+}
+
+function updateRemedialStartSplitGuard() {
+  if (!state.isRemedial || state.activeScreen !== elements.startScreen) return;
+  const warningEl = document.getElementById('remedial-start-split-warning');
+  const isSplit = detectSplitScreenViewport(getCurrentViewportMetrics()).isSplit;
+  if (warningEl) warningEl.classList.toggle('hidden', !isSplit);
+  if (elements.startBtn) {
+    elements.startBtn.disabled = isSplit;
+    elements.startBtn.classList.toggle('opacity-50', isSplit);
+    elements.startBtn.classList.toggle('cursor-not-allowed', isSplit);
+  }
+}
+
+function attachRemedialStartSplitGuard() {
+  if (remedialStartSplitCleanup) {
+    remedialStartSplitCleanup();
+    remedialStartSplitCleanup = null;
+  }
+  if (!state.isRemedial) return;
+  const handler = () => updateRemedialStartSplitGuard();
+  window.addEventListener('resize', handler);
+  window.screen?.orientation?.addEventListener?.('change', handler);
+  updateRemedialStartSplitGuard();
+  remedialStartSplitCleanup = () => {
+    window.removeEventListener('resize', handler);
+    window.screen?.orientation?.removeEventListener?.('change', handler);
+    if (elements.startBtn) {
+      elements.startBtn.disabled = false;
+      elements.startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+    }
+    const warningEl = document.getElementById('remedial-start-split-warning');
+    if (warningEl) warningEl.classList.add('hidden');
+  };
+}
+
+function disqualifyRemedial(reason = 'tab_switch_limit') {
+  if (state.isFinished) return;
+  state.remedialFailedReason = reason;
+  state.isFinished = true;
+  state.finishedAtTimestamp = Date.now();
+  stopTimer();
+  detachRemedialProctoring();
+  hideRemedialSplitOverlay();
+  saveQuizState();
+  showToast(
+    'สอบซ่อมไม่ผ่าน',
+    `สลับหน้าจอ/แบ่งจอเกิน ${REMEDIAL_MAX_TAB_SWITCHES} ครั้ง ระบบปรับเป็นไม่ผ่านทันที`,
+    '⛔',
+    'error'
+  );
+  showResults();
+}
+
+function recordRemedialViolation(kind) {
+  if (!state.isRemedial || state.isFinished) return false;
+  state.tabSwitchCount = (Number(state.tabSwitchCount) || 0) + 1;
+  if (kind === 'split_screen') {
+    state.splitScreenCount = (Number(state.splitScreenCount) || 0) + 1;
+  }
+  updateRemedialProctorBadge();
+  saveQuizState();
+
+  if (state.tabSwitchCount > REMEDIAL_MAX_TAB_SWITCHES) {
+    disqualifyRemedial('tab_switch_limit');
+    return true;
+  }
+  return false;
+}
+
+function checkRemedialSplitScreenOnActive() {
+  if (!state.isRemedial || state.isFinished || state.activeScreen !== elements.quizScreen) return;
+  const splitCheck = detectSplitScreenViewport(getCurrentViewportMetrics());
+  if (splitCheck.isSplit) {
+    showRemedialSplitOverlay();
+    if (!state.isSplitBlocked) {
+      state.isSplitBlocked = true;
+      const dq = recordRemedialViolation('split_screen');
+      if (!dq) {
+        showToast(
+          `คำเตือนครั้งที่ ${state.tabSwitchCount}/${REMEDIAL_MAX_TAB_SWITCHES}`,
+          'ตรวจพบการเปิด 2 จอ (Split View) กรุณาขยายเต็มหน้าจอเพื่อสอบต่อ',
+          '🚨',
+          'error'
+        );
+      }
+    }
+  } else if (state.isSplitBlocked) {
+    state.isSplitBlocked = false;
+    hideRemedialSplitOverlay();
+  }
+}
+
+function handleRemedialReturn() {
+  if (!state.isRemedial || state.isFinished) return;
+  if (state.isAway) {
+    const elapsedSec = state.awayStartedAt ? Math.max(0, Math.round((Date.now() - state.awayStartedAt) / 1000)) : 0;
+    state.awaySeconds = (Number(state.awaySeconds) || 0) + elapsedSec;
+    state.isAway = false;
+    state.awayStartedAt = null;
+    saveQuizState();
+  }
+
+  if (state.timerMode === 'overall' && state.deadlineTimestamp) {
+    state.timeLeft = computeRemainingSeconds(state.deadlineTimestamp, Date.now(), state.freezeEndsAt);
+    updateTimerDisplay();
+    if (state.timeLeft <= 0) {
+      stopTimer();
+      handleTimeUp();
+      return;
+    }
+  }
+
+  if (state.tabSwitchCount >= 1 && state.tabSwitchCount <= REMEDIAL_MAX_TAB_SWITCHES) {
+    showToast(
+      `คำเตือนครั้งที่ ${state.tabSwitchCount}/${REMEDIAL_MAX_TAB_SWITCHES}`,
+      `ตรวจพบการสลับหน้าจอ หากเกิน ${REMEDIAL_MAX_TAB_SWITCHES} ครั้งจะถือว่าสอบซ่อมไม่ผ่านทันที`,
+      '🚨',
+      'error'
+    );
+  }
+}
+
+function detachRemedialProctoring() {
+  if (remedialBlurCheckTimer) {
+    clearTimeout(remedialBlurCheckTimer);
+    remedialBlurCheckTimer = null;
+  }
+  if (remedialProctorCleanup) {
+    remedialProctorCleanup();
+    remedialProctorCleanup = null;
+  }
+}
+
+function attachRemedialProctoring() {
+  detachRemedialProctoring();
+  if (!state.isRemedial || state.isFinished) return;
+
+  let isUnloading = false;
+  const onBeforeUnload = () => {
+    isUnloading = true;
+  };
+
+  const onVisibilityChange = () => {
+    if (isUnloading || state.isFinished || state.activeScreen !== elements.quizScreen) return;
+    if (document.hidden) {
+      if (!state.isAway) {
+        state.isAway = true;
+        state.awayStartedAt = Date.now();
+        recordRemedialViolation('tab_switch');
+      }
+    } else {
+      handleRemedialReturn();
+    }
+  };
+
+  const onWindowBlur = () => {
+    if (isUnloading || state.isFinished || state.activeScreen !== elements.quizScreen) return;
+    if (remedialBlurCheckTimer) clearTimeout(remedialBlurCheckTimer);
+    remedialBlurCheckTimer = setTimeout(() => {
+      remedialBlurCheckTimer = null;
+      if (isUnloading || state.isFinished || state.activeScreen !== elements.quizScreen) return;
+      if (!document.hasFocus() && !state.isAway) {
+        state.isAway = true;
+        state.awayStartedAt = Date.now();
+        recordRemedialViolation('window_blur');
+      }
+    }, 150);
+  };
+
+  const onWindowFocus = () => {
+    if (remedialBlurCheckTimer) {
+      clearTimeout(remedialBlurCheckTimer);
+      remedialBlurCheckTimer = null;
+    }
+    handleRemedialReturn();
+  };
+
+  const onResizeOrOrientation = () => {
+    checkRemedialSplitScreenOnActive();
+  };
+
+  const isEditableTarget = (target) => {
+    if (!target || typeof target.closest !== 'function') return false;
+    return Boolean(target.closest('input, textarea, math-field, [contenteditable="true"]'));
+  };
+
+  const onCopyCut = (e) => {
+    if (state.isFinished || state.activeScreen !== elements.quizScreen) return;
+    if (isEditableTarget(e.target)) return;
+    e.preventDefault();
+    showToast('ไม่อนุญาตให้คัดลอก', 'โหมดสอบซ่อมไม่อนุญาตให้คัดลอกข้อความโจทย์', '🔒', 'warning');
+  };
+
+  const onContextMenu = (e) => {
+    if (state.isFinished || state.activeScreen !== elements.quizScreen) return;
+    if (isEditableTarget(e.target)) return;
+    e.preventDefault();
+  };
+
+  window.addEventListener('beforeunload', onBeforeUnload);
+  window.addEventListener('pagehide', onBeforeUnload);
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  window.addEventListener('blur', onWindowBlur);
+  window.addEventListener('focus', onWindowFocus);
+  window.addEventListener('resize', onResizeOrOrientation);
+  window.screen?.orientation?.addEventListener?.('change', onResizeOrOrientation);
+  if (elements.quizScreen) {
+    elements.quizScreen.addEventListener('copy', onCopyCut);
+    elements.quizScreen.addEventListener('cut', onCopyCut);
+    elements.quizScreen.addEventListener('contextmenu', onContextMenu);
+  }
+
+  remedialProctorCleanup = () => {
+    window.removeEventListener('beforeunload', onBeforeUnload);
+    window.removeEventListener('pagehide', onBeforeUnload);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.removeEventListener('blur', onWindowBlur);
+    window.removeEventListener('focus', onWindowFocus);
+    window.removeEventListener('resize', onResizeOrOrientation);
+    window.screen?.orientation?.removeEventListener?.('change', onResizeOrOrientation);
+    if (elements.quizScreen) {
+      elements.quizScreen.removeEventListener('copy', onCopyCut);
+      elements.quizScreen.removeEventListener('cut', onCopyCut);
+      elements.quizScreen.removeEventListener('contextmenu', onContextMenu);
+    }
+  };
 }
 
 function checkForSavedQuiz(action) {
@@ -3666,9 +4239,22 @@ function checkForSavedQuiz(action) {
         const answeredLen = Array.isArray(savedState.userAnswers)
           ? savedState.userAnswers.filter(a => a !== null).length
           : 0;
+        const isRemedialSaved = Boolean(savedState.isRemedial) || state.isRemedial;
         const alreadyFinished = Boolean(savedState.isFinished)
-          || ((Boolean(savedState.isRemedial) || state.isRemedial) && (Number(savedState.score) || 0) >= (Number(savedState.passingScore) || state.passingScore || 3))
+          || Boolean(savedState.remedialFailedReason)
+          || (isRemedialSaved && (Number(savedState.score) || 0) >= (Number(savedState.passingScore) || state.passingScore || 3))
           || (answeredLen >= savedState.shuffledQuestions.length);
+
+        // Remedial Mode NEVER shows resume-modal (prevents pausing clock or restarting same 5 questions)
+        if (isRemedialSaved) {
+          if (alreadyFinished) {
+            loadStateFromSave(savedState);
+            showResults(true);
+            return;
+          }
+          resumeQuiz(savedState);
+          return;
+        }
 
         // State is valid and modern, show the resume prompt (or resume directly when requested).
         if (!alreadyFinished) {
@@ -3714,6 +4300,9 @@ function checkForSavedQuiz(action) {
   } else {
     // Standard quiz flow -> show start screen
     switchScreen(elements.startScreen);
+    if (state.isRemedial) {
+      attachRemedialStartSplitGuard();
+    }
   }
 }
 /* Original auto-start logic:
@@ -3790,7 +4379,11 @@ function updateTimerDisplay() {
 }
 
 function tick() {
-  state.timeLeft--;
+  if (state.timerMode === "overall" && state.deadlineTimestamp) {
+    state.timeLeft = computeRemainingSeconds(state.deadlineTimestamp, Date.now(), state.freezeEndsAt);
+  } else {
+    state.timeLeft--;
+  }
   updateTimerDisplay();
   if (state.timeLeft <= 0) {
     stopTimer();
@@ -3828,9 +4421,15 @@ function startTimer() {
   state.timerId = setInterval(tick, 1000);
 }
 
-function freezeTime() {
+function freezeTime(durationMs = 30000, options = {}) {
+  const isResume = Boolean(options?.isResume);
   stopTimer();
   state.isTimeFrozen = true;
+  if (state.timerMode === 'overall' && state.deadlineTimestamp && !isResume) {
+    state.deadlineTimestamp += durationMs;
+    state.freezeEndsAt = Date.now() + durationMs;
+    saveQuizState();
+  }
   if (elements.timerDisplay) {
     elements.timerDisplay.classList.remove(
       'text-green-600', 'dark:text-green-500',
@@ -3851,6 +4450,8 @@ function freezeTime() {
   state.freezeTimeoutId = setTimeout(() => {
     state.freezeTimeoutId = null;
     state.isTimeFrozen = false;
+    state.freezeEndsAt = null;
+    if (state.isRemedial) saveQuizState();
     if (elements.timerDisplay) {
       elements.timerDisplay.classList.remove(
         'text-blue-600', 'dark:text-blue-300', 'text-blue-500',
@@ -3863,7 +4464,7 @@ function freezeTime() {
       stopTimer();
       state.timerId = setInterval(tick, 1000); // Resume timer
     }
-  }, 30000);
+  }, durationMs);
 }
 
 function handleTimeUp() {
@@ -4053,19 +4654,37 @@ function toggleHint() {
   const isHidden = hintText.classList.contains('hidden');
 
   if (isHidden) {
-    // Reveal Hint
-    hintText.classList.remove('hidden');
-    hintText.innerHTML = `<strong>คำใบ้:</strong> ${currentQuestion.hint}`;
-    renderMath(hintText);
-
-    // Mark as used for penalty
-    if (!state.hintUsed) {
+    if (state.isRemedial) {
+      const alreadyPaid = Boolean(state.unlockedHints?.[state.currentQuestionIndex]) || state.hintUsed;
+      if (!alreadyPaid) {
+        const spent = state.game && typeof state.game.spendXP === 'function'
+          ? state.game.spendXP(REMEDIAL_HINT_COST)
+          : false;
+        if (!spent) {
+          showToast('XP ไม่เพียงพอ', `ต้องมีอย่างน้อย ${REMEDIAL_HINT_COST} XP เพื่อเปิดคำใบ้ในโหมดสอบซ่อม`, '⚠️', 'error');
+          return;
+        }
+        if (!state.unlockedHints) state.unlockedHints = {};
+        state.unlockedHints[state.currentQuestionIndex] = true;
+        state.hintUsed = true;
+        state.remedialXpSpent = (state.remedialXpSpent || 0) + REMEDIAL_HINT_COST;
+        state.game.updateHeaderAvatar?.();
+        saveQuizState();
+        showToast('เปิดคำใบ้แล้ว', `หัก ${REMEDIAL_HINT_COST} XP จากคลังเรียบร้อยแล้ว`, '💡', 'warning');
+      }
+    } else if (!state.hintUsed) {
+      // Mark as used for penalty in normal mode
       state.hintUsed = true;
       // Only toast if it's the first time and answer isn't submitted yet
       if (!state.userAnswers[state.currentQuestionIndex]) {
         showToast('คำใบ้ถูกเปิดแล้ว', 'คะแนนข้อนี้จะถูกหัก 10 xp หากตอบถูก', '💡', 'warning');
       }
     }
+
+    // Reveal Hint
+    hintText.classList.remove('hidden');
+    hintText.innerHTML = `<strong>คำใบ้:</strong> ${currentQuestion.hint}`;
+    renderMath(hintText);
 
     // Update Button Style
     if (elements.hintBtn) {
@@ -4075,7 +4694,11 @@ function toggleHint() {
     // Hide Hint
     hintText.classList.add('hidden');
     if (elements.hintBtn) {
-      if (state.hintUsed) {
+      if (state.isRemedial) {
+        elements.hintBtn.innerHTML = state.hintUsed
+          ? '💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-gray-500 text-white px-1 rounded">จ่ายแล้ว</span>'
+          : `💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-red-500 text-white px-1 rounded">-${REMEDIAL_HINT_COST} XP ทันที</span>`;
+      } else if (state.hintUsed) {
         elements.hintBtn.innerHTML = '💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-gray-500 text-white px-1 rounded">เปิดแล้ว</span>';
       } else {
         elements.hintBtn.innerHTML = '💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-red-500 text-white px-1 rounded">-10 xp</span>';

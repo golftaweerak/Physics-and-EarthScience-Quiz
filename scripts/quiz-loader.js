@@ -5,6 +5,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { getDataModules } from './quiz-data-loader.js';
 import { fetchAllQuizData } from './data-manager.js';
 import { SiteConfig } from './site-config.js';
+import { isSchoolEmail } from './utils.js';
 
 /**
  * Populates the common elements of the quiz page (titles, descriptions).
@@ -190,6 +191,19 @@ export async function initializeQuiz() {
         const isRemedial = Boolean(customQuizData.isRemedial || quizId.startsWith('remedial_'));
         const passingScore = Number(customQuizData.passingScore) || (isRemedial ? 3 : null);
 
+        if (isRemedial) {
+            const { authManager } = await import('./auth-manager.js');
+            await authManager.waitForAuthReady();
+            const isDevBypass = Boolean(import.meta.env?.DEV) && urlParams.get('dev') === 'true';
+            if (!isSchoolEmail(authManager.currentUser) && !isDevBypass) {
+                handleQuizError(
+                    "สงวนสิทธิ์เฉพาะอีเมลโรงเรียน",
+                    "กรุณาเข้าสู่ระบบด้วยอีเมล @promma.ac.th ก่อนเข้าทำแบบทดสอบสอบซ่อม"
+                );
+                return;
+            }
+        }
+
         // Pass finalTimerMode, isChallenge, and remedial metadata to init
         initQuizApp(
             customQuizData.questions,
@@ -200,7 +214,7 @@ export async function initializeQuiz() {
             isChallenge,
             lives,
             finalTimerMode,
-            { isRemedial, passingScore }
+            { isRemedial, passingScore, customId: customQuizData.customId }
         );
         return;
     }
@@ -239,7 +253,7 @@ export async function initializeQuiz() {
             // 3. Filter Questions
             // Logic similar to what might be used in a search, but stricter or broader as needed
             const filteredQuestions = allQuestions.filter(q => {
-                if (!q || !q.searchableText) return false;
+                if (!q || q.isRemedialOnly || !q.searchableText) return false;
                 // Check if ANY keyword matches
                 return keywords.some(k => k && q.searchableText.includes(k.toLowerCase()));
             });
@@ -386,6 +400,13 @@ export async function initializeQuiz() {
         const quizInfo = quizList.filter(q => q).find(q => q.id === quizId);
         if (!quizInfo) {
             handleQuizError("ไม่พบข้อมูลแบบทดสอบ", `ไม่พบแบบทดสอบสำหรับ ID: ${quizId}`);
+            return;
+        }
+        if (quizInfo.isRemedialOnly) {
+            handleQuizError(
+                "ชุดข้อสอบเฉพาะโหมดสอบซ่อม",
+                "ชุดข้อสอบนี้ใช้เฉพาะในโหมดสอบซ่อมเท่านั้น กรุณาเข้าผ่านเมนู 'สร้างแบบทดสอบ > สอบซ่อม (Remedial Mode)'"
+            );
             return;
         }
 

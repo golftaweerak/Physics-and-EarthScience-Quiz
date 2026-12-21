@@ -362,8 +362,9 @@ export function getQuizProgress(storageKey, totalQuestions) {
     const score = Math.max(Number(savedState.score) || 0, computedScore);
     const isRemedial = Boolean(savedState.isRemedial || String(storageKey || '').includes('remedial_'));
     const passingScore = Number(savedState.passingScore) || 3;
-    const remedialPassed = isRemedial && score >= passingScore;
-    const isFinished = Boolean(savedState.isFinished) || remedialPassed || (answeredCount >= actualTotalQuestions);
+    const remedialFailedReason = savedState.remedialFailedReason || null;
+    const remedialPassed = isRemedial && !remedialFailedReason && score >= passingScore;
+    const isFinished = Boolean(savedState.isFinished) || Boolean(remedialFailedReason) || remedialPassed || (answeredCount >= actualTotalQuestions);
     const percentage = (isFinished && remedialPassed)
       ? 100
       : (actualTotalQuestions > 0 ? Math.round((answeredCount / actualTotalQuestions) * 100) : 0);
@@ -380,6 +381,7 @@ export function getQuizProgress(storageKey, totalQuestions) {
       isRemedial,
       remedialPassed,
       passingScore,
+      remedialFailedReason,
     };
   } catch (e) {
     console.error(`Could not parse saved state for ${storageKey}:`, e);
@@ -592,6 +594,7 @@ export async function fetchAllQuizData() {
             subCategory: q.subCategory || item.subCategory || quiz.category,
             sourceQuizCategory: quiz.category,
             sourceQuizTitle: quiz.title,
+            isRemedialOnly: Boolean(quiz.isRemedialOnly),
             scenarioId: scenarioId,
           }));
         }
@@ -600,6 +603,7 @@ export async function fetchAllQuizData() {
           subCategory: item.subCategory || quiz.category,
           sourceQuizCategory: quiz.category,
           sourceQuizTitle: quiz.title,
+          isRemedialOnly: Boolean(quiz.isRemedialOnly),
         };
       });
     } catch (error) {

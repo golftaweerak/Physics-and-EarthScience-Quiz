@@ -4,7 +4,7 @@ import { fetchAllQuizData, getQuizProgress, categoryDetails as allCategoryDetail
 import { getSyllabusForCategory } from "./syllabus-manager.js";
 import { authManager } from './auth-manager.js'; // authManager now handles db operations
 import { showToast } from './toast.js';
-import { escapeHtml } from './utils.js';
+import { escapeHtml, isSchoolEmail } from './utils.js';
 import { bindConfirmModalAction, openCompletedQuizModal } from './ui-utils.js';
 
 const RANDOM_ROW_COLORS = {
@@ -26,6 +26,10 @@ const RANDOM_ROW_COLORS = {
 };
 
 const getQuizBasePath = () => (window.location.pathname.includes('/quiz/') ? '../' : './');
+const isDevRemedialBypass = () =>
+    Boolean(import.meta.env?.DEV) &&
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('dev') === 'true';
 
 /**
  * Builds the quiz URL for a custom quiz, appending `&action=resume` when the quiz is in progress.
@@ -220,10 +224,12 @@ export function buildGroupedQuizData(allQuestions) {
                 grouped[subjectKey][mainKey][topic] = { theory: [], calculation: [], fillIn: [] };
             }
 
-            const dedupKey = `${subjectKey}___${mainKey}___${topic}___${questionType}___${q.question}`;
-            if (!seenKeys.has(dedupKey)) {
-                seenKeys.add(dedupKey);
-                grouped[subjectKey][mainKey][topic][questionType].push(q);
+            if (!q.isRemedialOnly) {
+                const dedupKey = `${subjectKey}___${mainKey}___${topic}___${questionType}___${q.question}`;
+                if (!seenKeys.has(dedupKey)) {
+                    seenKeys.add(dedupKey);
+                    grouped[subjectKey][mainKey][topic][questionType].push(q);
+                }
             }
 
             if (isFillInOnly) {
@@ -607,6 +613,10 @@ export function initializeCustomQuizHandler() {
         let savedQuizzes = await getSavedCustomQuizzes();
         const quizIndex = savedQuizzes.findIndex((q) => q.customId === customId);
         if (quizIndex > -1) {
+            if (savedQuizzes[quizIndex].isRemedial) {
+                showToast("ไม่อนุญาตให้แก้ไข", "ไม่สามารถเปลี่ยนชื่อแบบทดสอบสอบซ่อมได้", "🔒", "warning");
+                return;
+            }
             savedQuizzes[quizIndex].title = newTitle.trim();
             localStorage.setItem("customQuizzesList", JSON.stringify(savedQuizzes));
 
@@ -679,14 +689,19 @@ export function initializeCustomQuizHandler() {
 
         const isRemedial = Boolean(quiz?.isRemedial || progress.isRemedial);
         const passingScore = Number(quiz?.passingScore || progress.passingScore) || 3;
-        const remedialPassed = isRemedial && (progress.remedialPassed || progress.score >= passingScore);
+        const remedialFailedReason = progress.remedialFailedReason || null;
+        const remedialPassed = isRemedial && !remedialFailedReason && (progress.remedialPassed || progress.score >= passingScore);
 
         let progressText;
         let progressBarColor;
         let displayPercent = progress.percentage;
 
         if (isRemedial && progress.isFinished) {
-            if (remedialPassed) {
+            if (remedialFailedReason === 'tab_switch_limit') {
+                progressText = `ไม่ผ่านสอบซ่อม (สลับหน้าจอเกินกำหนด)`;
+                progressBarColor = 'bg-red-600';
+                displayPercent = 100;
+            } else if (remedialPassed) {
                 progressText = `ผ่านสอบซ่อมแล้ว (${progress.score}/${passingScore})`;
                 progressBarColor = 'bg-green-500';
                 displayPercent = 100;
@@ -739,8 +754,14 @@ export function initializeCustomQuizHandler() {
             const totalQuestions = quiz.questions.length;
             const progress = getQuizProgress(quiz.storageKey, totalQuestions);
             const isInProgress = progress.hasProgress && !progress.isFinished;
-            const buttonText = progress.isFinished ? "ดูผล / ทำใหม่" : (isInProgress ? "ทำต่อ" : "เริ่มทำ");
-            const quizUrl = buildCustomQuizUrl(quiz.customId, progress, getQuizBasePath());
+            const isRemedialCard = Boolean(quiz.isRemedial);
+            const buttonText = progress.isFinished
+                ? (isRemedialCard ? "ดูผลสอบซ่อม" : "ดูผล / ทำใหม่")
+                : (isInProgress ? "ทำต่อ" : "เริ่มทำ");
+            let quizUrl = buildCustomQuizUrl(quiz.customId, progress, getQuizBasePath());
+            if (isRemedialCard && isDevRemedialBypass()) {
+                quizUrl += `${quizUrl.includes('?') ? '&' : '?'}dev=true`;
+            }
 
             const timerDescription = getTimerDescription(quiz.timerMode, quiz.customTime);
             const timestamp = parseInt(quiz.customId.split('_')[1], 10);
@@ -808,7 +829,7 @@ export function initializeCustomQuizHandler() {
                                     <p class="font-bold text-gray-800 dark:text-gray-100 truncate">${escapeHtml(quiz.title || '')}</p>
                                 </div>
                                 <div data-view-controls class="flex items-center gap-1 flex-shrink-0">
-                                    <button data-action="edit" aria-label="แก้ไขชื่อ" class="p-2 text-gray-500 hover:bg-yellow-100 hover:text-yellow-600 dark:hover:bg-yellow-900/50 dark:hover:text-yellow-400 rounded-full transition"><svg class="h-5 w-5 pointer-events-none" width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" /><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" /></svg></button>
+                                    ${isRemedialCard ? '' : `<button data-action="edit" aria-label="แก้ไขชื่อ" class="p-2 text-gray-500 hover:bg-yellow-100 hover:text-yellow-600 dark:hover:bg-yellow-900/50 dark:hover:text-yellow-400 rounded-full transition"><svg class="h-5 w-5 pointer-events-none" width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" /><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" /></svg></button>`}
                                     <button data-action="delete" aria-label="ลบแบบทดสอบ" class="p-2 text-gray-500 hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-900/50 dark:hover:text-red-400 rounded-full transition"><svg class="h-5 w-5 pointer-events-none" width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg></button>
                                 </div>
                             </div>
@@ -1335,6 +1356,10 @@ export function initializeCustomQuizHandler() {
             // Handle accordion toggling
             const toggle = target.closest('.subject-accordion-toggle, .chapter-accordion-toggle');
             if (toggle) {
+                // Allow remedial chapter checkboxes inside the accordion header to toggle natively
+                if (target.closest('input.remedial-chapter-checkbox')) {
+                    return;
+                }
                 e.preventDefault();
                 // e.stopImmediatePropagation(); // Try this if still seeing double clicks
 
@@ -1998,7 +2023,7 @@ export function initializeCustomQuizHandler() {
                     for (const [specific, typeCounts] of Object.entries(specifics)) {
                         // Filter the pool for this specific topic
                         const topicPool = allQuestions.filter(q => {
-                            if (!q.subCategory) return false;
+                            if (!q || !q.subCategory || q.isRemedialOnly) return false;
 
                             // Ensure subject matches
                             const questionSubject = q.sourceQuizCategory || 'Uncategorized';
@@ -2114,6 +2139,13 @@ export function initializeCustomQuizHandler() {
         if (remedialStartBtn) remedialStartBtn.disabled = true;
 
         try {
+            await authManager.waitForAuthReady();
+            if (!isSchoolEmail(authManager.currentUser) && !isDevRemedialBypass()) {
+                showToast("ต้องเข้าสู่ระบบด้วยบัญชีโรงเรียน", "กรุณาเข้าสู่ระบบด้วยอีเมล @promma.ac.th ก่อนเริ่มสอบซ่อม", "🔒", "warning");
+                if (remedialStartBtn) remedialStartBtn.disabled = false;
+                return;
+            }
+
             // Ensure quizDataCache is loaded
             if (!quizDataCache) {
                 quizDataCache = await fetchAllQuizData();
@@ -2201,7 +2233,8 @@ export function initializeCustomQuizHandler() {
             });
 
             customQuizModal.close();
-            window.location.href = `${getQuizBasePath()}quiz/index.html?id=${remedialQuiz.customId}`;
+            const devSuffix = isDevRemedialBypass() ? '&dev=true' : '';
+            window.location.href = `${getQuizBasePath()}quiz/index.html?id=${remedialQuiz.customId}${devSuffix}`;
         } catch (error) {
             console.error("Error starting remedial quiz:", error);
             showToast("เกิดข้อผิดพลาด", "ไม่สามารถเริ่มสอบซ่อมได้: " + error.message, "❌", "error");
@@ -2363,6 +2396,11 @@ export function initializeCustomQuizHandler() {
                 const progress = getQuizProgress(quiz.storageKey, quiz.questions.length);
 
                 if (progress.isFinished) {
+                    if (quiz.isRemedial) {
+                        const sep = startLink.href.includes('?') ? '&' : '?';
+                        window.location.href = `${startLink.href}${sep}action=view_results`;
+                        return;
+                    }
                     openCompletedQuizModal({
                         title: `แบบทดสอบ: "${quiz.title}"`,
                         url: startLink.href,

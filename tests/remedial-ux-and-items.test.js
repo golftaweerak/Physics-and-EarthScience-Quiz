@@ -106,6 +106,27 @@ describe('Remedial early finish progress (getQuizProgress)', () => {
     expect(progress.score).toBe(3);
   });
 
+  it('marks disqualified remedial quiz as finished and NOT passed even with score >= 3', () => {
+    const key = 'quizState-remedial_dq';
+    localStorage.setItem(key, JSON.stringify({
+      currentQuestionIndex: 3,
+      score: 3,
+      shuffledQuestions: [{ type: 'fill-in-number' }, {}, {}, {}, {}],
+      userAnswers: [{ isCorrect: true }, { isCorrect: true }, { isCorrect: true }, null, null],
+      isFinished: true,
+      isRemedial: true,
+      passingScore: 3,
+      remedialFailedReason: 'tab_switch_limit',
+      tabSwitchCount: 4,
+      lastAttemptTimestamp: 1700000000000,
+    }));
+
+    const progress = getQuizProgress(key, 5);
+    expect(progress.isFinished).toBe(true);
+    expect(progress.remedialPassed).toBe(false);
+    expect(progress.remedialFailedReason).toBe('tab_switch_limit');
+  });
+
   it('keeps M.4 final exam chapter in PhysicsM4 instead of migrating it into PhysicsM5', () => {
     const grouped = buildGroupedQuizData([
       {
@@ -132,7 +153,7 @@ describe('Remedial UX & power-up item contracts across quiz files', () => {
   it('supports remedial_ IDs and passes remedial options into initQuizApp', () => {
     const loader = fs.readFileSync(path.join(repoRoot, 'scripts/quiz-loader.js'), 'utf8');
     expect(loader).toContain("quizId.startsWith('remedial_')");
-    expect(loader).toContain('{ isRemedial, passingScore }');
+    expect(loader).toContain('{ isRemedial, passingScore, customId: customQuizData.customId }');
     expect(loader).not.toContain('Available modules keys');
 
     const handler = fs.readFileSync(path.join(repoRoot, 'scripts/custom-quiz-handler.js'), 'utf8');
