@@ -291,15 +291,57 @@ function debounce(func, wait) {
 }
 
 /**
+ * Returns an active, unfinished, and unexpired remedial quiz from a saved custom quiz list, if any.
+ * @param {Array} savedQuizzes
+ * @param {Function} [progressFn=getQuizProgress]
+ * @param {number} [now=Date.now()]
+ * @returns {object|null}
+ */
+export function findActiveRemedialQuiz(savedQuizzes, progressFn = getQuizProgress, now = Date.now()) {
+    if (!Array.isArray(savedQuizzes)) return null;
+    for (const q of savedQuizzes) {
+        if (!q || (!q.isRemedial && !String(q.customId || '').startsWith('remedial_'))) continue;
+        const storageKey = q.storageKey || `quizState-${q.customId}`;
+        const progress = progressFn(storageKey, q.questions?.length || 0);
+        if (!progress?.hasProgress || progress.isFinished) continue;
+
+        let isExpired = false;
+        try {
+            const raw = localStorage.getItem(storageKey);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed?.deadlineTimestamp && now >= Number(parsed.deadlineTimestamp)) {
+                    isExpired = true;
+                }
+            }
+        } catch {
+            isExpired = false;
+        }
+        if (!isExpired) return q;
+    }
+    return null;
+}
+
+/**
  * Safely saves the custom quizzes list to localStorage while managing quota and pruning old remedial quizzes.
+ * Active in-progress (unexpired) remedial quizzes are never evicted.
  * @param {Array} savedQuizzes 
  */
 function safeSaveCustomQuizzesList(savedQuizzes) {
-    // Keep max 3 remedial quizzes to avoid bloating localStorage
-    const remedialQuizzes = savedQuizzes.filter(q => q.isRemedial);
+    // Keep max 3 remedial quizzes, but NEVER evict an active in-progress remedial quiz
+    const remedialQuizzes = savedQuizzes.filter(q => q.isRemedial || String(q.customId || '').startsWith('remedial_'));
     if (remedialQuizzes.length > 3) {
-        const remedialToKeep = new Set(remedialQuizzes.slice(-3).map(q => q.customId));
-        savedQuizzes = savedQuizzes.filter(q => !q.isRemedial || remedialToKeep.has(q.customId));
+        const activeIds = new Set();
+        for (const q of remedialQuizzes) {
+            if (findActiveRemedialQuiz([q])) activeIds.add(q.customId);
+        }
+        const inactiveRemedials = remedialQuizzes.filter(q => !activeIds.has(q.customId));
+        const inactiveSlots = Math.max(0, 3 - activeIds.size);
+        const remedialToKeep = new Set([
+            ...activeIds,
+            ...(inactiveSlots > 0 ? inactiveRemedials.slice(-inactiveSlots).map(q => q.customId) : []),
+        ]);
+        savedQuizzes = savedQuizzes.filter(q => !(q.isRemedial || String(q.customId || '').startsWith('remedial_')) || remedialToKeep.has(q.customId));
     }
 
     try {
@@ -2155,6 +2197,25 @@ export function initializeCustomQuizHandler() {
                 showToast("ต้องเข้าสู่ระบบด้วยบัญชีโรงเรียน", "กรุณาเข้าสู่ระบบด้วยอีเมล @promma.ac.th ก่อนเริ่มสอบซ่อม", "🔒", "warning");
                 if (remedialStartBtn) remedialStartBtn.disabled = false;
                 return;
+            }
+
+            // Prevent creating a new remedial quiz to evict an active in-progress one
+            try {
+                const rawLocal = localStorage.getItem("customQuizzesList");
+                const localQuizzes = rawLocal ? JSON.parse(rawLocal) : [];
+                const activeRemedial = findActiveRemedialQuiz(localQuizzes);
+                if (activeRemedial) {
+                    showToast(
+                        "มีชุดสอบซ่อมที่กำลังทำค้างอยู่",
+                        "กรุณาทำชุดสอบซ่อมเดิมให้เสร็จสิ้นก่อน (หรือรอจนหมดเวลา) จึงจะสร้างชุดใหม่ได้",
+                        "🔒",
+                        "warning"
+                    );
+                    if (remedialStartBtn) remedialStartBtn.disabled = false;
+                    return;
+                }
+            } catch (e) {
+                console.warn("Could not check active remedial quiz:", e);
             }
 
             // Ensure quizDataCache is loaded

@@ -1315,6 +1315,13 @@ export function renderDetailedList(stats) {
 let finishedQuizModalHandler;
 
 function showFinishedQuizModal(title, url, storageKey) {
+    const isRemedial = String(storageKey || '').includes('remedial_') || String(url || '').includes('id=remedial_');
+    if (isRemedial && url) {
+        const finalUrl = url.includes('?') ? `${url}&action=view_results` : `${url}?action=view_results`;
+        window.location.href = finalUrl;
+        return;
+    }
+
     if (!finishedQuizModalHandler) {
         try {
             finishedQuizModalHandler = new ModalHandler('completed-quiz-modal');

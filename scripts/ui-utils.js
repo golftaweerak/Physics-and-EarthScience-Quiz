@@ -161,6 +161,13 @@ export function bindConfirmModalAction(onConfirm, closeFn) {
  * @param {object} options
  */
 export function openCompletedQuizModal({ title, url, storageKey, triggerElement = null, modal, onStartOver }) {
+  const isRemedial = String(storageKey || '').includes('remedial_') || String(url || '').includes('id=remedial_');
+  if (isRemedial && url) {
+    const separator = url.includes('?') ? '&' : '?';
+    window.location.href = `${url}${separator}action=view_results`;
+    return;
+  }
+
   const modalTitleEl = document.getElementById('completed-modal-title');
   if (modalTitleEl && title) {
     modalTitleEl.textContent = title;

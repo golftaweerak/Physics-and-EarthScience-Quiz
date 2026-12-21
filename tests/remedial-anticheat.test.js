@@ -27,7 +27,7 @@ import {
   getResultInfo,
 } from '../scripts/quiz-logic.js';
 import { getQuizProgress } from '../scripts/data-manager.js';
-import { buildGroupedQuizData } from '../scripts/custom-quiz-handler.js';
+import { buildGroupedQuizData, findActiveRemedialQuiz } from '../scripts/custom-quiz-handler.js';
 
 const repoRoot = path.resolve(process.cwd());
 
@@ -253,5 +253,36 @@ describe('Remedial anti-cheat source contracts', () => {
     expect(html).toContain('id="remedial-proctor-badge"');
     expect(html).toContain('id="remedial-split-screen-overlay"');
     expect(html).toContain('id="remedial-start-split-warning"');
+
+    const menuHandler = fs.readFileSync(path.join(repoRoot, 'scripts/menu-handler.js'), 'utf8');
+    expect(menuHandler).toContain('isRemedialEntry');
+    expect(menuHandler).toContain('!isRemedialEntry(q)');
+
+    const uiUtils = fs.readFileSync(path.join(repoRoot, 'scripts/ui-utils.js'), 'utf8');
+    expect(uiUtils).toContain('action=view_results');
+
+    const statsJs = fs.readFileSync(path.join(repoRoot, 'scripts/stats.js'), 'utf8');
+    expect(statsJs).toContain("const isRemedial = String(storageKey || '').includes('remedial_')");
+  });
+
+  it('findActiveRemedialQuiz detects active unexpired remedial quiz and ignores expired or finished ones', () => {
+    const now = 1_000_000;
+    const activeQuiz = { customId: 'remedial_active', isRemedial: true, questions: [{}, {}], storageKey: 'quizState-remedial_active' };
+    const expiredQuiz = { customId: 'remedial_expired', isRemedial: true, questions: [{}, {}], storageKey: 'quizState-remedial_expired' };
+    const finishedQuiz = { customId: 'remedial_done', isRemedial: true, questions: [{}, {}], storageKey: 'quizState-remedial_done' };
+
+    localStorage.setItem('quizState-remedial_active', JSON.stringify({ deadlineTimestamp: now + 60_000 }));
+    localStorage.setItem('quizState-remedial_expired', JSON.stringify({ deadlineTimestamp: now - 1_000 }));
+
+    const fakeProgress = (key) => {
+      if (key === 'quizState-remedial_done') return { hasProgress: true, isFinished: true };
+      return { hasProgress: true, isFinished: false };
+    };
+
+    expect(findActiveRemedialQuiz([expiredQuiz, finishedQuiz], fakeProgress, now)).toBeNull();
+    expect(findActiveRemedialQuiz([expiredQuiz, activeQuiz, finishedQuiz], fakeProgress, now)).toBe(activeQuiz);
+
+    localStorage.removeItem('quizState-remedial_active');
+    localStorage.removeItem('quizState-remedial_expired');
   });
 });

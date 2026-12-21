@@ -351,12 +351,35 @@ test('in-progress remedial card locks delete and close-tab gap > 45s auto-disqua
   // 1. In Hub: delete button must be locked/hidden while remedial quiz is in progress
   await page.reload();
   await page.waitForSelector('body[data-app-initialized="true"]', { timeout: 30000 });
+
+  // 1a. Hamburger menu must NOT show any remedial quizzes
+  await page.locator('#main-menu-btn').click();
+  await expect(page.locator('#main-menu-dropdown')).toBeVisible({ timeout: 10000 });
+  await expect(page.locator('#main-menu-dropdown a[href*="remedial_"]')).toHaveCount(0);
+  await page.locator('#main-menu-btn').click();
+
   await page.locator('#create-custom-quiz-btn').click({ force: true });
   await expect(page.locator('#custom-quiz-hub-modal')).toBeVisible({ timeout: 15000 });
   const card = page.locator(`.custom-quiz-item[data-quiz-id="${remedialId}"]`);
   await expect(card).toBeVisible({ timeout: 15000 });
   await expect(card.locator('button[data-action="delete"]')).toHaveCount(0);
   await expect(card.locator('button[data-action="edit"]')).toHaveCount(0);
+
+  // 1b. Attempting to create a new remedial quiz while one is active must be blocked
+  await page.locator('#open-remedial-quiz-modal-btn').click();
+  const generatorModal = page.locator('#custom-quiz-modal');
+  await expect(generatorModal).toBeVisible({ timeout: 30000 });
+  const ch4Checkbox = generatorModal.locator('input.remedial-chapter-checkbox[data-chapter*="บทที่ 4"]').first();
+  await ch4Checkbox.waitFor({ state: 'attached', timeout: 20000 });
+  if (!(await ch4Checkbox.isVisible())) {
+    await generatorModal.locator('.subject-accordion-toggle', { hasText: 'ฟิสิกส์ ม.4' }).first().click();
+    await expect(ch4Checkbox).toBeVisible({ timeout: 10000 });
+  }
+  await ch4Checkbox.check({ force: true });
+  await page.locator('#remedial-quiz-start-btn').click();
+  await page.waitForTimeout(800);
+  expect(page.url()).not.toContain('quiz/index.html');
+  await expect(generatorModal).toBeVisible();
 
   // 2. Simulate closing tab and returning 50 seconds later (> 10s grace & > 45s cumulative away cap)
   await page.evaluate((id) => {

@@ -134,17 +134,27 @@ export async function initializeMenu() {
             return { ...quiz, ...progress, storageKey };
         }).filter(Boolean);
 
+        // --- Exclude remedial quizzes from the hamburger menu completely (access via Custom Quiz Hub only) ---
+        const isRemedialEntry = (q) => Boolean(
+            q && (
+                q.isRemedial ||
+                q.isRemedialOnly ||
+                String(q.customId || q.id || '').startsWith('remedial_') ||
+                String(q.storageKey || '').includes('remedial_')
+            )
+        );
+
         // --- Identify and sort recent quizzes ---
         const recentQuizzes = quizzesWithProgress
-            .filter(q => !q.isRemedialOnly && q.hasProgress && q.answeredCount > 0)
+            .filter(q => !isRemedialEntry(q) && q.hasProgress && q.answeredCount > 0)
             .sort((a, b) => b.lastAttemptTimestamp - a.lastAttemptTimestamp)
             .slice(0, 3);
         const recentQuizIds = new Set(recentQuizzes.map(q => q.id || q.customId));
 
-        // --- Get ALL custom quizzes, regardless of recency ---
-        const customQuizzes = quizzesWithProgress.filter(q => q.customId && !recentQuizIds.has(q.customId));
+        // --- Get ALL non-remedial custom quizzes, regardless of recency ---
+        const customQuizzes = quizzesWithProgress.filter(q => q.customId && !isRemedialEntry(q) && !recentQuizIds.has(q.customId));
         // --- Get standard quizzes that are NOT recent and NOT remedial-only ---
-        const standardQuizzes = quizzesWithProgress.filter(q => q.id && !recentQuizIds.has(q.id) && !q.isRemedialOnly);
+        const standardQuizzes = quizzesWithProgress.filter(q => q.id && !recentQuizIds.has(q.id) && !isRemedialEntry(q));
 
         // --- Group Standard Quizzes by Category ---
         const groupedByCategory = standardQuizzes.reduce((acc, quiz) => {
@@ -308,6 +318,11 @@ export async function initializeMenu() {
 
                     if (progress.isFinished) {
                         event.preventDefault();
+                        if (storageKey.includes('remedial_') || link.href.includes('id=remedial_')) {
+                            const sep = link.href.includes('?') ? '&' : '?';
+                            window.location.href = `${link.href}${sep}action=view_results`;
+                            return;
+                        }
                         const quizTitle = link.dataset.quizTitle || 'แบบทดสอบ';
                         openCompletedQuizModal({
                             title: quizTitle,
