@@ -32,24 +32,35 @@ try {
 
 console.log('🌐 Step 5: Publishing dist directly to gh-pages branch...');
 try {
-    execSync('git add dist -f', { stdio: 'inherit' });
-    const tree = execSync('git write-tree --prefix=dist').toString().trim();
-    
+    try {
+        execSync('git fetch origin gh-pages', { stdio: 'inherit' });
+    } catch (e) {}
+
+    let tree = '';
+    try {
+        execSync('git add dist -f', { stdio: 'inherit' });
+        tree = execSync('git write-tree --prefix=dist').toString().trim();
+    } finally {
+        try {
+            execSync('git reset HEAD -- dist', { stdio: 'ignore' });
+        } catch (e) {}
+    }
+
     let parentCommit = '';
     try {
         parentCommit = execSync('git rev-parse origin/gh-pages').toString().trim();
     } catch (e) {}
 
-    const commitCmd = parentCommit 
+    const commitCmd = parentCommit
         ? `git commit-tree ${tree} -p ${parentCommit} -m "Deploy production dist build"`
         : `git commit-tree ${tree} -m "Deploy production dist build"`;
-        
+
     const newCommit = execSync(commitCmd).toString().trim();
     execSync(`git update-ref refs/heads/gh-pages ${newCommit}`, { stdio: 'inherit' });
     execSync('git push origin gh-pages', { stdio: 'inherit' });
-    execSync('git reset HEAD dist', { stdio: 'ignore' });
 
     console.log('🎉 GitHub Pages branch deployed successfully!');
 } catch (e) {
     console.error('❌ Deployment error:', e.message);
+    process.exit(1);
 }
