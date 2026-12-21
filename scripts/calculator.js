@@ -10,6 +10,16 @@ if (typeof window !== 'undefined') {
   window.math = math;
 }
 
+/**
+ * Returns true when viewport width is narrow enough to default the calculator
+ * to a docked bottom-sheet drawer instead of a floating draggable window.
+ * @param {number} viewportWidth
+ * @returns {boolean}
+ */
+export function shouldAutoDockCalculator(viewportWidth) {
+  return Number(viewportWidth) < 640;
+}
+
 export class ScientificCalculator {
   constructor() {
     this.container = null;
@@ -28,12 +38,14 @@ export class ScientificCalculator {
     // Variables storage
     this.variables = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0, x: 0, y: 0, M: 0 };
 
-    // Dragging
+    // Dragging & Docking
     this.isDragging = false;
     this.dragStartX = 0;
     this.dragStartY = 0;
     this.modalX = 0;
     this.modalY = 0;
+    this.isDocked = false;
+    this.userDockPreference = null; // 'docked' | 'floating' | null
 
     this.rawExpression = '';
     this.currentResult = null;
@@ -70,8 +82,9 @@ export class ScientificCalculator {
                     <div class="w-2 h-2 rounded-full bg-teal-400 shadow-[0_0_8px_rgba(45,212,191,0.6)]"></div>
                     <span class="text-xs text-gray-300 font-bold tracking-[0.15em] uppercase">Scientific</span>
                 </div>
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2">
                     <div class="text-[10px] px-2 py-0.5 bg-gray-900 border border-gray-700 text-teal-400 rounded cursor-pointer font-bold hover:bg-gray-800 transition-colors shadow-inner" id="calc-mode-indicator">DEG</div>
+                    <button id="calc-dock-toggle" type="button" aria-label="สลับโหมดยึดขอบล่างหรือหน้าต่างลอย" aria-pressed="false" title="ยึดขอบล่าง / ลอยอิสระ" class="text-[10px] px-2 py-0.5 bg-gray-900 border border-gray-700 text-sky-300 rounded cursor-pointer font-bold hover:bg-gray-800 transition-colors whitespace-nowrap">⬇ ยึดล่าง</button>
                     <button id="calc-close" type="button" aria-label="ปิดเครื่องคิดเลข" title="ปิดเครื่องคิดเลข" class="text-gray-500 hover:text-white transition-colors">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
@@ -79,8 +92,8 @@ export class ScientificCalculator {
             </div>
 
             <!-- Display -->
-            <div class="p-4 pb-2 bg-[#1a202c]">
-                <div class="bg-[#9cb098] border-[3px] border-[#3a4449] rounded shadow-[inset_0_3px_8px_rgba(0,0,0,0.6)] p-2 min-h-[96px] flex flex-col justify-between relative overflow-hidden" style="box-shadow: inset 0 0 20px rgba(0,0,0,0.25); background-image: repeating-linear-gradient(0deg, transparent, transparent 1px, rgba(0,0,0,0.04) 1px, rgba(0,0,0,0.04) 2px), repeating-linear-gradient(90deg, transparent, transparent 1px, rgba(0,0,0,0.04) 1px, rgba(0,0,0,0.04) 2px);">
+            <div id="calc-display-wrap" class="p-4 pb-2 bg-[#1a202c]">
+                <div class="calc-lcd-box bg-[#9cb098] border-[3px] border-[#3a4449] rounded shadow-[inset_0_3px_8px_rgba(0,0,0,0.6)] p-2 min-h-[96px] flex flex-col justify-between relative overflow-hidden" style="box-shadow: inset 0 0 20px rgba(0,0,0,0.25); background-image: repeating-linear-gradient(0deg, transparent, transparent 1px, rgba(0,0,0,0.04) 1px, rgba(0,0,0,0.04) 2px), repeating-linear-gradient(90deg, transparent, transparent 1px, rgba(0,0,0,0.04) 1px, rgba(0,0,0,0.04) 2px);">
                    <!-- Status Indicators -->
                    <div class="flex gap-2 text-[10px] font-bold tracking-tight h-3 text-[rgba(17,24,39,0.85)]" style="text-shadow: 1px 1px 0 rgba(0,0,0,0.15);">
                         <span id="ind-shift" class="hidden">S</span>
@@ -99,7 +112,7 @@ export class ScientificCalculator {
             </div>
 
             <!-- Keypad -->
-            <div class="bg-[#1a202c] p-3 pt-2 grid grid-cols-5 gap-2 text-white pb-5">
+            <div id="calc-keypad" class="bg-[#1a202c] p-3 pt-2 grid grid-cols-5 gap-2 text-white pb-5">
                 <!-- Row 1: Function Keys -->
                 <button class="c-btn shift self-center" id="btn-shift" data-action="shift">SHIFT</button>
                 <button class="c-btn alpha self-center" id="btn-alpha" data-action="alpha">ALPHA</button>
@@ -321,6 +334,50 @@ export class ScientificCalculator {
 
         .scrollbar-hide::-webkit-scrollbar { display: none; }
         #scientific-calculator-modal.visible { display: block; transform: scale(1); opacity: 1; }
+
+        /* Mobile Docked Bottom-Sheet Split-View Mode */
+        #scientific-calculator-modal.calc-docked.visible {
+            display: flex;
+            flex-direction: column;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            top: auto !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: 46dvh;
+            max-height: 48dvh;
+            border-radius: 1rem 1rem 0 0;
+            border-bottom: none;
+            border-left: none;
+            border-right: none;
+        }
+        #scientific-calculator-modal.calc-docked #calc-header {
+            cursor: default;
+            padding: 0.5rem 0.75rem;
+        }
+        #scientific-calculator-modal.calc-docked #calc-display-wrap {
+            padding: 0.5rem 0.75rem 0.35rem;
+        }
+        #scientific-calculator-modal.calc-docked .calc-lcd-box {
+            min-height: 68px;
+            padding: 0.35rem 0.5rem;
+        }
+        #scientific-calculator-modal.calc-docked #calc-result-area {
+            font-size: 22px;
+            height: 2rem;
+        }
+        #scientific-calculator-modal.calc-docked #calc-keypad {
+            flex: 1;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            touch-action: pan-y;
+            padding: 0.4rem 0.6rem 1rem;
+            gap: 0.35rem;
+        }
+        body.calc-docked-open {
+            padding-bottom: 50dvh !important;
+        }
         
         .c-btn.active-shift { color: #f6e05e !important; text-shadow: 0 0 2px rgba(246, 224, 94, 0.4); }
         .c-btn.active-alpha { color: #fc8181 !important; text-shadow: 0 0 2px rgba(252, 129, 129, 0.4); }
@@ -390,6 +447,17 @@ export class ScientificCalculator {
       this.headerMode.addEventListener('click', () => this.toggleMode());
     }
 
+    const dockToggle = this.container.querySelector('#calc-dock-toggle');
+    if (dockToggle) {
+      dockToggle.addEventListener('mousedown', (e) => e.stopPropagation());
+      dockToggle.addEventListener('touchstart', (e) => e.stopPropagation());
+      dockToggle.addEventListener('click', () => {
+        const nextDocked = !this.isDocked;
+        this.userDockPreference = nextDocked ? 'docked' : 'floating';
+        this.setDocked(nextDocked);
+      });
+    }
+
     // Buttons
     this.container.querySelectorAll('.c-btn, .nav').forEach(btn => {
       // Prevent focus loss from math field on mouse click without blocking touch click
@@ -438,11 +506,14 @@ export class ScientificCalculator {
       }
     };
 
-    header.addEventListener('mousedown', (e) => this.startDragging(e));
+    header.addEventListener('mousedown', (e) => {
+      if (this.isDocked || e.target.closest('#calc-close') || e.target.closest('#calc-mode-indicator') || e.target.closest('#calc-dock-toggle')) return;
+      this.startDragging(e);
+    });
     window.addEventListener('mousemove', this.boundDrag);
     window.addEventListener('mouseup', this.boundDragEnd);
     header.addEventListener('touchstart', (e) => {
-      if (e.target.closest('#calc-close') || e.target.closest('#calc-mode-indicator')) return;
+      if (this.isDocked || e.target.closest('#calc-close') || e.target.closest('#calc-mode-indicator') || e.target.closest('#calc-dock-toggle')) return;
       this.startDragging(e.touches[0]);
     }, { passive: true });
     window.addEventListener('touchmove', this.boundTouchMove, { passive: false });
@@ -1205,6 +1276,27 @@ export class ScientificCalculator {
     catch (e) { this.resultArea.textContent = displayVal; }
   }
 
+  setDocked(docked) {
+    this.isDocked = Boolean(docked);
+    if (this.container) {
+      this.container.classList.toggle('calc-docked', this.isDocked);
+      if (!this.isDocked) {
+        this.container.style.left = '';
+        this.container.style.top = '';
+        this.container.style.bottom = '20px';
+        this.container.style.right = '20px';
+      }
+      const dockToggle = this.container.querySelector('#calc-dock-toggle');
+      if (dockToggle) {
+        dockToggle.textContent = this.isDocked ? '🪟 ลอยอิสระ' : '⬇ ยึดล่าง';
+        dockToggle.setAttribute('aria-pressed', String(this.isDocked));
+      }
+    }
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.toggle('calc-docked-open', this.isOpen && this.isDocked);
+    }
+  }
+
   toggle() {
     if (!this.container) return;
     this.isOpen ? this.close() : this.open();
@@ -1216,6 +1308,10 @@ export class ScientificCalculator {
       this._closeTimer = null;
     }
     this.isOpen = true;
+    const dock = this.userDockPreference !== null
+      ? this.userDockPreference === 'docked'
+      : shouldAutoDockCalculator(typeof window !== 'undefined' ? window.innerWidth : 1024);
+    this.setDocked(dock);
     this.container.classList.remove('hidden');
     void this.container.offsetWidth;
     this.container.classList.add('visible');
@@ -1228,6 +1324,9 @@ export class ScientificCalculator {
     }
     this.isOpen = false;
     this.container.classList.remove('visible');
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.remove('calc-docked-open');
+    }
     this._closeTimer = setTimeout(() => {
       this._closeTimer = null;
       if (!this.isOpen && this.container) this.container.classList.add('hidden');
@@ -1235,6 +1334,7 @@ export class ScientificCalculator {
   }
 
   startDragging(e) {
+    if (this.isDocked) return;
     this.isDragging = true;
     this.dragStartX = e.clientX;
     this.dragStartY = e.clientY;
@@ -1278,6 +1378,9 @@ export class ScientificCalculator {
     }
     if (this.boundTouchMove) window.removeEventListener('touchmove', this.boundTouchMove);
     if (this.boundKeydown) document.removeEventListener('keydown', this.boundKeydown);
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.remove('calc-docked-open');
+    }
     if (this.container && this.container.parentNode) this.container.parentNode.removeChild(this.container);
   }
 }

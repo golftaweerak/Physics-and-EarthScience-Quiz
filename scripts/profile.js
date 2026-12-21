@@ -66,6 +66,8 @@ export async function initializeProfile(gameInstance) {
     renderQuestHistory(game);
     renderShop(game);
     renderDailyQuests(game, 'profile-daily-quests-container');
+    setupQuestSubTabs();
+    updateQuestNotificationDots(game);
     renderSyncStatus(game);
 
     // 2. ติดตั้งระบบต่างๆ
@@ -118,6 +120,7 @@ export async function initializeProfile(gameInstance) {
         renderQuestHistory(game);
         renderShop(game);
         renderDailyQuests(game, 'profile-daily-quests-container');
+        updateQuestNotificationDots(game);
         renderSyncStatus(game);
 
         // Re-render charts to reflect merged data
@@ -1039,6 +1042,52 @@ function renderSkillTreeSection(game) {
     });
 }
 
+function setupQuestSubTabs() {
+    const buttons = document.querySelectorAll('.quest-subtab-btn');
+    if (buttons.length === 0) return;
+
+    const activeClasses = ['bg-white', 'dark:bg-gray-600', 'text-blue-600', 'dark:text-blue-300', 'shadow-xs'];
+    const inactiveClasses = ['text-gray-500', 'dark:text-gray-400', 'hover:text-gray-800', 'dark:hover:text-gray-200'];
+
+    buttons.forEach((btn) => {
+        if (btn.dataset.questTabsBound === 'true') return;
+        btn.dataset.questTabsBound = 'true';
+        btn.addEventListener('click', () => {
+            const target = btn.dataset.questTab;
+            buttons.forEach((b) => {
+                const isActive = b.dataset.questTab === target;
+                b.setAttribute('aria-selected', String(isActive));
+                b.classList.remove(...activeClasses, ...inactiveClasses);
+                b.classList.add(...(isActive ? activeClasses : inactiveClasses));
+            });
+
+            ['daily', 'weekly', 'monthly'].forEach((name) => {
+                const panel = document.getElementById(`quest-panel-${name}`);
+                if (panel) panel.classList.toggle('hidden', name !== target);
+            });
+        });
+    });
+}
+
+function updateQuestNotificationDots(game) {
+    const dailyDot = document.getElementById('quest-dot-daily');
+    if (dailyDot && typeof game?.canClaimMysteryChest === 'function') {
+        dailyDot.classList.toggle('hidden', !game.canClaimMysteryChest());
+    }
+
+    const weeklyDot = document.getElementById('quest-dot-weekly');
+    if (weeklyDot && typeof game?.getWeeklyQuestProgress === 'function') {
+        const w = game.getWeeklyQuestProgress();
+        weeklyDot.classList.toggle('hidden', !(w && w.isCompleted && !w.isClaimed));
+    }
+
+    const monthlyDot = document.getElementById('quest-dot-monthly');
+    if (monthlyDot && typeof game?.getMonthlyQuestProgress === 'function') {
+        const m = game.getMonthlyQuestProgress();
+        monthlyDot.classList.toggle('hidden', !(m && m.isCompleted && !m.isClaimed));
+    }
+}
+
 function renderWeeklyAndMonthlyQuests(game) {
     const weeklyContainer = document.getElementById('profile-weekly-quest-container');
     const monthlyContainer = document.getElementById('profile-monthly-quest-container');
@@ -1136,6 +1185,8 @@ function renderWeeklyAndMonthlyQuests(game) {
             };
         }
     }
+
+    updateQuestNotificationDots(game);
 }
 
 function renderSyncStatus(game) {
@@ -1154,24 +1205,24 @@ function renderSyncStatus(game) {
     if (!user) {
         // Guest Mode
         statusEl.innerHTML = `
-            <span class="w-2 h-2 rounded-full bg-gray-400"></span>
-            <span class="text-gray-600 dark:text-gray-400 text-[10px] sm:text-xs">Guest (Local)</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+            <span>Guest (Local)</span>
         `;
-        statusEl.className = "flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600";
+        statusEl.className = "inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-slate-400";
         if (lastSyncEl) lastSyncEl.textContent = "";
     } else {
         if (isOnline) {
             statusEl.innerHTML = `
-                <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-                <span class="text-green-700 dark:text-green-300 text-[10px] sm:text-xs">Cloud Synced</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span>Cloud Synced</span>
             `;
-            statusEl.className = "flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800";
+            statusEl.className = "inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400";
         } else {
             statusEl.innerHTML = `
-                <span class="w-2 h-2 rounded-full bg-yellow-500"></span>
-                <span class="text-yellow-700 dark:text-yellow-300 text-[10px] sm:text-xs">Offline</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                <span>Offline</span>
             `;
-            statusEl.className = "flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800";
+            statusEl.className = "inline-flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400";
         }
 
         if (lastSyncEl && lastSyncTime) {
@@ -3105,28 +3156,46 @@ function updateMasteryTiers(stats, track, game) {
 function updateSmartFocus(stats, track) {
     const weakestEl = document.getElementById('weakest-area-name');
     const focusBtn = document.getElementById('smart-focus-btn');
-    if (!weakestEl || !focusBtn) return;
+    const dashWeakestEl = document.getElementById('dashboard-weakest-area-name');
+    const dashAccBadge = document.getElementById('dashboard-weakest-acc-badge');
+    const dashFocusBtn = document.getElementById('dashboard-smart-focus-btn');
 
     const items = Object.entries(stats).filter(s => s[1].total > 0);
     if (items.length === 0) {
-        weakestEl.textContent = "ยังไม่มีข้อมูลการฝึกฝนมากพอ";
-        focusBtn.classList.add('opacity-50', 'pointer-events-none');
+        if (weakestEl) weakestEl.textContent = "ยังไม่มีข้อมูลการฝึกฝนมากพอ";
+        if (focusBtn) focusBtn.classList.add('opacity-50', 'pointer-events-none');
+        if (dashWeakestEl) dashWeakestEl.textContent = "ยังไม่มีข้อมูลการฝึกฝนมากพอ";
+        if (dashAccBadge) dashAccBadge.classList.add('hidden');
+        if (dashFocusBtn) dashFocusBtn.classList.add('opacity-50', 'pointer-events-none');
         return;
     }
 
     items.sort((a, b) => (a[1].correct / a[1].total) - (b[1].correct / b[1].total));
     const weakest = items[0];
     const acc = ((weakest[1].correct / weakest[1].total) * 100).toFixed(0);
-    weakestEl.textContent = `${weakest[1].label} (แม่นยำ ${acc}%)`;
-    focusBtn.classList.remove('opacity-50', 'pointer-events-none');
-
-    focusBtn.onclick = () => {
+    const launchFocus = () => {
         const topicKey = weakest[0];
         showToast('Smart Focus', `กำลังเตรียมตะลุยโจทย์: ${weakest[1].label}`, '🔥');
         setTimeout(() => {
             window.location.href = `quiz/index.html?mode=smart_focus&topic=${encodeURIComponent(topicKey)}`;
         }, 1000);
     };
+
+    if (weakestEl) weakestEl.textContent = `${weakest[1].label} (แม่นยำ ${acc}%)`;
+    if (focusBtn) {
+        focusBtn.classList.remove('opacity-50', 'pointer-events-none');
+        focusBtn.onclick = launchFocus;
+    }
+
+    if (dashWeakestEl) dashWeakestEl.textContent = weakest[1].label;
+    if (dashAccBadge) {
+        dashAccBadge.textContent = `แม่นยำ ${acc}%`;
+        dashAccBadge.classList.remove('hidden');
+    }
+    if (dashFocusBtn) {
+        dashFocusBtn.classList.remove('opacity-50', 'pointer-events-none');
+        dashFocusBtn.onclick = launchFocus;
+    }
 }
 
 function animateValue(obj, start, end, duration) {

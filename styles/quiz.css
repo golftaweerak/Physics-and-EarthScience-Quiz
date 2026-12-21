@@ -99,7 +99,98 @@
 
 /* Ensure math formulas don't cause overflow on mobile */
 .katex-display {
+  position: relative;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 0.5rem 0;
+  margin: 0.9rem 0;
+  padding: 0.5rem 0.25rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Visual scroll hint on right edge when a KaTeX formula overflows horizontally */
+.katex-display.katex-is-overflowing:not(.katex-scrolled-end) {
+  box-shadow: inset -18px 0 14px -12px rgba(59, 130, 246, 0.35);
+  mask-image: linear-gradient(to right, black 88%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, black 88%, transparent 100%);
+}
+
+/* Scannable spacing around math steps in explanations */
+.explanation-body {
+  line-height: 1.8;
+}
+
+.explanation-body .katex-display {
+  margin: 1rem 0;
+}
+
+/* Tap-to-Zoom image wrapper & corner badge */
+.zoomable-img-wrap {
+  display: inline-block;
+  position: relative;
+  max-width: 100%;
+}
+
+.zoomable-img-badge {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  background-color: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.zoomable-img-badge:hover {
+  background-color: rgba(37, 99, 235, 0.9);
+  transform: scale(1.04);
+}
+
+/* Choice-image safe zoom badge (does not trigger parent option click) */
+.zoomable-choice-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+
+.zoomable-choice-badge {
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background-color: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  cursor: zoom-in;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+  z-index: 5;
+}
+
+.zoomable-choice-badge:hover,
+.zoomable-choice-badge:focus-visible {
+  background-color: rgba(37, 99, 235, 0.95);
+  transform: scale(1.08);
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+#image-lightbox-img {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
 }

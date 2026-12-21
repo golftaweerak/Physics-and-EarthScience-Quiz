@@ -5,6 +5,72 @@ import { showToast } from './toast.js';
 import { db } from './firebase-config.js';
 import { doc, updateDoc, onSnapshot, serverTimestamp, runTransaction } from "firebase/firestore";
 import { authManager } from './auth-manager.js';
+import { enhanceZoomableImages, enhanceScrollableMath, closeImageLightbox } from './image-lightbox.js';
+
+/**
+ * Resolves a desktop keyboard shortcut action on the quiz page.
+ * Pure helper for testability and predictable guard ordering.
+ * @param {string} key
+ * @param {object} ctx
+ * @returns {null|{type: string, index?: number}}
+ */
+export function resolveQuizShortcutAction(key, ctx = {}) {
+  const {
+    isStartScreen = false,
+    isQuizScreen = false,
+    ctrlOrMetaOrAlt = false,
+    isEditableTarget = false,
+    isButtonFocused = false,
+    isModalOpen = false,
+    isCalculatorOpen = false,
+    isSplitOverlayOpen = false,
+    isMcqUnanswered = false,
+    optionCount = 0,
+    canNextOrSubmit = false,
+    canToggleHint = false,
+    hasCalculatorButton = false,
+  } = ctx;
+
+  if (ctrlOrMetaOrAlt || isModalOpen || isSplitOverlayOpen) return null;
+
+  if (isStartScreen) {
+    if (key === 'Enter' && !isEditableTarget) {
+      return { type: 'start_quiz' };
+    }
+    return null;
+  }
+
+  if (!isQuizScreen) return null;
+
+  const lower = String(key || '').toLowerCase();
+  if (lower === 'c' && !isEditableTarget && hasCalculatorButton) {
+    return { type: 'toggle_calculator' };
+  }
+
+  if (isCalculatorOpen) return null;
+
+  if (/^[1-4]$/.test(key) && !isEditableTarget && isMcqUnanswered) {
+    const index = Number(key) - 1;
+    if (index >= 0 && index < optionCount) {
+      return { type: 'select_option', index };
+    }
+    return null;
+  }
+
+  if (lower === 'h' && !isEditableTarget && canToggleHint) {
+    return { type: 'toggle_hint' };
+  }
+
+  if (key === 'Enter' && canNextOrSubmit) {
+    return { type: 'next_or_submit' };
+  }
+
+  if (key === ' ' && !isEditableTarget && !isButtonFocused && canNextOrSubmit) {
+    return { type: 'next_or_submit' };
+  }
+
+  return null;
+}
 
 export const REMEDIAL_MAX_TAB_SWITCHES = 3;
 export const REMEDIAL_HINT_COST = 10;
@@ -731,21 +797,23 @@ function switchScreen(toScreen) {
  * @param {HTMLElement} element The element to render math in.
  */
 function renderMath(element) {
-  if (window.renderMathInElement && element) {
+  if (!element) return;
+  if (window.renderMathInElement) {
     const html = element.innerHTML || '';
-    if (!html.includes('\\(') && !html.includes('$$') && !html.includes('$') && !html.includes('\\[')) {
-      return;
+    if (html.includes('\\(') || html.includes('$$') || html.includes('$') || html.includes('\\[')) {
+      window.renderMathInElement(element, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "$", right: "$", display: false },
+          { left: "\\(", right: "\\)", display: false },
+          { left: "\\[", right: "\\]", display: true },
+        ],
+        throwOnError: false,
+      });
     }
-    window.renderMathInElement(element, {
-      delimiters: [
-        { left: "$$", right: "$$", display: true },
-        { left: "$", right: "$", display: false },
-        { left: "\\(", right: "\\)", display: false },
-        { left: "\\[", right: "\\]", display: true },
-      ],
-      throwOnError: false,
-    });
   }
+  enhanceScrollableMath(element);
+  enhanceZoomableImages(element);
 }
 
 function updateScoreCounterDisplay() {
@@ -807,9 +875,12 @@ function updateHearts() {
  * @param {object|null} previousAnswer - The user's previously recorded answer for this question, if any.
  * @returns {HTMLElement} The created button element.
  */
-function createOptionButton(optionText, previousAnswer) {
+function createOptionButton(optionText, previousAnswer, optionIndex = null) {
   const button = document.createElement("button");
-  button.innerHTML = optionText.replace(/\n/g, "<br>");
+  const keyBadgeHtml = Number.isInteger(optionIndex) && optionIndex >= 0 && optionIndex < 4
+    ? `<kbd class="quiz-kbd-hint hidden lg:inline-flex items-center justify-center w-6 h-6 text-[11px] font-mono font-bold rounded-md bg-gray-100 dark:bg-gray-700/80 text-gray-500 dark:text-gray-300 border border-gray-200 dark:border-gray-600 shrink-0 mr-3 mt-0.5">${optionIndex + 1}</kbd>`
+    : '';
+  button.innerHTML = `<span class="flex items-start w-full">${keyBadgeHtml}<span class="flex-1 min-w-0">${optionText.replace(/\n/g, "<br>")}</span></span>`;
   button.dataset.optionValue = optionText; // Store raw value
   button.className = "option-btn w-full p-5 border-2 border-gray-100 dark:border-gray-700/50 rounded-2xl text-left bg-white/50 dark:bg-gray-800/40 hover:bg-white dark:hover:bg-gray-700/60 hover:border-blue-500 dark:hover:border-blue-400 hover:shadow-lg transition-all duration-300 font-medium shadow-sm";
 
@@ -1225,9 +1296,10 @@ function showQuestion() {
     }
   } else {
     // Default single-choice button behavior
-    shuffledOptions.forEach((option) => {
-      elements.options.appendChild(createOptionButton(option, previousAnswer));
+    shuffledOptions.forEach((option, idx) => {
+      elements.options.appendChild(createOptionButton(option, previousAnswer, idx));
     });
+    enhanceZoomableImages(elements.options);
   }
 
   if (previousAnswer) {
@@ -1254,7 +1326,8 @@ function showQuestion() {
     startTimer();
   }
 
-  renderMath(elements.quizScreen); // Render math only within the quiz screen
+  renderMath(elements.quizScreen); // Render math and enhance diagrams/scroll hints
+  enhanceZoomableImages(elements.question);
 
   // --- Hint System Reset ---
   if (state.shuffledQuestions[state.currentQuestionIndex].hint) {
@@ -1923,7 +1996,7 @@ function selectAnswer(e) {
   renderMath(elements.feedback); // Render math only in the new feedback element
 }
 
-function showFeedback(isCorrect, explanation, correctAnswer) {
+function showFeedback(isCorrect, explanation, correctAnswer, userSelectedAnswer = null) {
   if (state.isRemedial) {
     if (isCorrect) {
       elements.feedbackContent.innerHTML = `<div class="flex items-center gap-3 mb-1"><span class="text-2xl">✅</span> <h3 class="font-black text-xl text-green-800 dark:text-green-300">บันทึกคำตอบแล้ว — ถูกต้อง!</h3></div><p class="text-sm text-green-700 dark:text-green-400 font-medium">เฉลยและคำอธิบายจะแสดงหลังจบการสอบซ่อม</p>`;
@@ -1941,17 +2014,35 @@ function showFeedback(isCorrect, explanation, correctAnswer) {
     : "";
 
   // Handle both string and array for correct answer display
-  const correctAnswerDisplay = Array.isArray(correctAnswer) ? correctAnswer.join(', ') : correctAnswer;
+  const correctAnswerDisplay = Array.isArray(correctAnswer) ? correctAnswer.join(', ') : (correctAnswer ?? '');
 
   if (isCorrect) {
-    elements.feedbackContent.innerHTML = `<div class="flex items-center gap-3 mb-2"><span class="text-2xl">✨</span> <h3 class="font-black text-xl text-green-800 dark:text-green-300">ถูกต้องที่สุด!</h3></div><div class="text-green-700 dark:text-green-400 font-medium leading-relaxed">${explanationHtml}</div>`;
+    elements.feedbackContent.innerHTML = `<div class="flex items-center gap-3 mb-2"><span class="text-2xl">✨</span> <h3 class="font-black text-xl text-green-800 dark:text-green-300">ถูกต้องที่สุด!</h3></div>${explanationHtml ? `<div class="explanation-body text-green-800 dark:text-green-300 font-medium leading-relaxed mt-2">${explanationHtml}</div>` : ''}`;
     elements.feedback.className = "mt-8 p-6 rounded-[2rem] anim-feedback-in shadow-xl border-2 bg-green-500/10 dark:bg-green-500/10 border-green-500/30 block";
   } else {
-    elements.feedbackContent.innerHTML = `<div class="flex items-center gap-3 mb-2"><span class="text-2xl">💡</span> <h3 class="font-black text-xl text-red-800 dark:text-red-300">เกือบถูกแล้ว!</h3></div><div class="text-red-700 dark:text-red-400 mt-1 mb-4 bg-red-500/5 p-4 rounded-2xl border border-red-500/10 font-bold">คำตอบที่ถูกต้องคือ: <span class="text-red-600 dark:text-red-300 underline decoration-2 underline-offset-4 decoration-red-500/30">${correctAnswerDisplay}</span></div><div class="text-red-700 dark:text-red-400 font-medium leading-relaxed opacity-90">${explanationHtml}</div>`;
-    elements.feedback.className = "mt-8 p-6 rounded-[2rem] anim-feedback-in shadow-xl border-2 bg-red-500/10 dark:bg-red-500/10 border-red-500/30 block";
+    const selectedRaw = userSelectedAnswer ?? state.userAnswers[state.currentQuestionIndex]?.selectedAnswer;
+    const selectedDisplay = Array.isArray(selectedRaw)
+      ? (selectedRaw.length > 0 ? selectedRaw.join(', ') : 'ไม่ได้ตอบ')
+      : (selectedRaw !== null && selectedRaw !== undefined && String(selectedRaw).trim() !== '' ? String(selectedRaw) : 'ไม่ได้ตอบ');
+
+    const comparisonHtml = `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-3 text-left">
+        <div class="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60">
+          <div class="text-[11px] font-black uppercase tracking-wide text-rose-600 dark:text-rose-300 mb-1">❌ คำตอบของคุณ</div>
+          <div class="text-sm font-bold text-rose-900 dark:text-rose-100 break-words">${selectedDisplay}</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60">
+          <div class="text-[11px] font-black uppercase tracking-wide text-emerald-700 dark:text-emerald-300 mb-1">✅ คำตอบที่ถูกต้อง</div>
+          <div class="text-sm font-bold text-emerald-900 dark:text-emerald-100 break-words">${correctAnswerDisplay}</div>
+        </div>
+      </div>`;
+
+    elements.feedbackContent.innerHTML = `<div class="flex items-center gap-3 mb-2"><span class="text-2xl">💡</span> <h3 class="font-black text-xl text-rose-800 dark:text-rose-300">เกือบถูกแล้ว!</h3></div>${comparisonHtml}${explanationHtml ? `<div class="explanation-body text-gray-700 dark:text-gray-200 font-medium leading-relaxed mt-3 pt-3 border-t border-rose-200/70 dark:border-rose-800/40">${explanationHtml}</div>` : ''}`;
+    elements.feedback.className = "mt-8 p-6 rounded-[2rem] anim-feedback-in shadow-xl border-2 bg-rose-500/10 dark:bg-rose-500/10 border-rose-500/30 block";
   }
   elements.feedback.classList.remove("hidden");
   renderMath(elements.feedbackContent);
+  enhanceZoomableImages(elements.feedbackContent);
 }
 
 function showNextQuestion() {
@@ -3495,21 +3586,21 @@ function renderReviewItems(sourceAnswers, filterCategory, totalIncorrect, isShow
                     ${tagsHtml ? `<div class="mt-1">${tagsHtml}</div>` : ''}
                 </div>
             </div>
-            <div class="mt-4 space-y-3">
+            <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 ${!answer.isCorrect ? `
-                    <div class="flex items-start gap-3 p-3 rounded-md bg-red-50 dark:bg-red-900/40 border border-red-200 dark:border-red-700/60">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0 text-red-500 dark:text-red-400 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" /></svg>
-                        <div>
-                            <p class="text-sm font-medium text-red-800 dark:text-red-300">คำตอบของคุณ</p>
-                            <p class="text-red-700 dark:text-red-400 font-mono break-words whitespace-pre-wrap">${formatReviewAnswer(answer.selectedAnswer)}</p>
+                    <div class="flex items-start gap-3 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0 text-rose-500 dark:text-rose-400 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" /></svg>
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium text-rose-800 dark:text-rose-300">คำตอบของคุณ</p>
+                            <p class="text-rose-700 dark:text-rose-200 font-mono break-words whitespace-pre-wrap">${formatReviewAnswer(answer.selectedAnswer)}</p>
                         </div>
                     </div>
                 ` : ''}
-                <div class="flex items-start gap-3 p-3 rounded-md bg-green-50 dark:bg-green-900/40 border border-green-200 dark:border-green-700/60">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0 text-green-500 dark:text-green-400 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg>
-                    <div>
-                        <p class="text-sm font-medium text-green-800 dark:text-green-300">คำตอบที่ถูกต้อง</p>
-                        <p class="text-green-700 dark:text-green-400 font-mono break-words whitespace-pre-wrap">${formatReviewAnswer(answer.correctAnswer)}</p>
+                <div class="flex items-start gap-3 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 ${answer.isCorrect ? 'sm:col-span-2' : ''}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0 text-emerald-500 dark:text-emerald-400 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg>
+                    <div class="min-w-0">
+                        <p class="text-sm font-medium text-emerald-800 dark:text-emerald-300">คำตอบที่ถูกต้อง</p>
+                        <p class="text-emerald-700 dark:text-emerald-200 font-mono break-words whitespace-pre-wrap">${formatReviewAnswer(answer.correctAnswer)}</p>
                     </div>
                 </div>
             </div>
@@ -3517,9 +3608,9 @@ function renderReviewItems(sourceAnswers, filterCategory, totalIncorrect, isShow
             <div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
                 <div class="flex items-start gap-3">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0 text-blue-500 dark:text-blue-400 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 100 2h1z" /></svg>
-                    <div>
+                    <div class="min-w-0 flex-1">
                         <p class="text-sm font-medium text-blue-800 dark:text-blue-300">คำอธิบาย</p>
-                        <p class="text-gray-600 dark:text-gray-400 mt-1 break-words">${explanationHtml}</p>
+                        <div class="explanation-body text-gray-600 dark:text-gray-300 mt-1 break-words">${explanationHtml}</div>
                     </div>
                 </div>
             </div>` : ""}
@@ -3528,6 +3619,7 @@ function renderReviewItems(sourceAnswers, filterCategory, totalIncorrect, isShow
   });
 
   renderMath(elements.reviewContainer);
+  enhanceZoomableImages(elements.reviewContainer);
 }
 
 function backToResult() {
@@ -4008,6 +4100,7 @@ function updateRemedialProctorBadge() {
 }
 
 function showRemedialSplitOverlay() {
+  closeImageLightbox();
   const overlay = document.getElementById('remedial-split-screen-overlay');
   if (!overlay) return;
   overlay.classList.remove('hidden');
@@ -4656,36 +4749,75 @@ function bindEventListeners() {
     elements.nextBtn.addEventListener("click", handleNextButtonClick);
   }
 
-  // Global Keyboard Listener for Enter key
+  // Global Desktop Keyboard Shortcuts (Enter, Space, 1-4, H, C)
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter") return;
+    const activeEl = document.activeElement;
+    const isEditableTarget = Boolean(
+      activeEl && (
+        activeEl.tagName === 'INPUT' ||
+        activeEl.tagName === 'TEXTAREA' ||
+        activeEl.tagName === 'SELECT' ||
+        activeEl.isContentEditable
+      )
+    );
+    const isButtonFocused = Boolean(activeEl && activeEl.tagName === 'BUTTON');
+    const calcModal = document.getElementById("scientific-calculator-modal");
+    const isCalculatorOpen = Boolean(calcModal && calcModal.classList.contains("visible"));
+    const splitOverlay = document.getElementById("remedial-split-screen-overlay");
+    const isSplitOverlayOpen = Boolean(splitOverlay && !splitOverlay.classList.contains("hidden"));
+    const isModalOpen = Boolean(
+      document.querySelector(".modal:not(.hidden)") ||
+      document.querySelector("dialog[open]")
+    );
 
-    // 1. Handle Start Screen
-    if (state.activeScreen === elements.startScreen) {
+    const currentQ = state.shuffledQuestions?.[state.currentQuestionIndex];
+    const isMcq = Boolean(currentQ && !['multiple-select', 'fill-in', 'fill-in-number'].includes(currentQ.type));
+    const isAnswered = state.userAnswers?.[state.currentQuestionIndex] !== null;
+    const optionButtons = elements.options ? elements.options.querySelectorAll('.option-btn:not(:disabled)') : [];
+    const hintBtn = elements.hintBtn || document.getElementById('hint-btn');
+    const calcBtn = document.getElementById('calculator-toggle-btn');
+
+    const action = resolveQuizShortcutAction(e.key, {
+      isStartScreen: state.activeScreen === elements.startScreen,
+      isQuizScreen: state.activeScreen === elements.quizScreen,
+      ctrlOrMetaOrAlt: Boolean(e.ctrlKey || e.metaKey || e.altKey),
+      isEditableTarget,
+      isButtonFocused,
+      isModalOpen,
+      isCalculatorOpen,
+      isSplitOverlayOpen,
+      isMcqUnanswered: isMcq && !isAnswered,
+      optionCount: optionButtons.length,
+      canNextOrSubmit: Boolean(elements.nextBtn && !elements.nextBtn.classList.contains("hidden") && !elements.nextBtn.disabled),
+      canToggleHint: Boolean(elements.hintSection && !elements.hintSection.classList.contains('hidden') && hintBtn && !hintBtn.classList.contains('hidden') && !hintBtn.disabled),
+      hasCalculatorButton: Boolean(calcBtn),
+    });
+
+    if (!action) return;
+
+    if (action.type === 'start_quiz') {
       if (elements.startBtn && !elements.startBtn.classList.contains("hidden") && !elements.startBtn.disabled) {
         e.preventDefault();
         startQuiz();
       }
-      return;
-    }
-
-    // 2. Handle Quiz Screen
-    if (state.activeScreen === elements.quizScreen) {
-      // Don't intercept if Scientific Calculator modal is open
-      const calcModal = document.getElementById("scientific-calculator-modal");
-      if (calcModal && calcModal.classList.contains("visible")) return;
-
-      // Don't intercept if any modal is open
-      if (document.querySelector(".modal:not(.hidden)")) return;
-
-      // If Next/Submit button is visible and enabled
-      if (elements.nextBtn && !elements.nextBtn.classList.contains("hidden") && !elements.nextBtn.disabled) {
+    } else if (action.type === 'toggle_calculator') {
+      e.preventDefault();
+      calcBtn?.click();
+    } else if (action.type === 'select_option') {
+      const targetBtn = optionButtons[action.index];
+      if (targetBtn) {
         e.preventDefault();
-        if (document.activeElement && typeof document.activeElement.blur === "function") {
-          document.activeElement.blur();
-        }
-        handleNextButtonClick();
+        targetBtn.click();
       }
+    } else if (action.type === 'toggle_hint') {
+      e.preventDefault();
+      hintBtn?.click();
+    } else if (action.type === 'next_or_submit') {
+      e.preventDefault();
+      if (activeEl && typeof activeEl.blur === "function") {
+        activeEl.blur();
+      }
+      handleNextButtonClick();
     }
   });
 

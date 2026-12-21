@@ -91,6 +91,21 @@
     body.dark {
       animation: none;
     }
+
+    .animate-pulse,
+    .animate-bounce,
+    .animate-pulse-glow,
+    .shimmer-glow::after,
+    .glow-gold-pulse {
+      animation: none !important;
+    }
+
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 
   /* === UNIFIED SCROLLBAR STYLES === */
@@ -866,5 +881,39 @@
 
   .chart-zoom-btn:not(:disabled):active {
     transform: scale(0.95);
+  }
+
+  /* Native fullscreen tap-to-zoom image lightbox dialog */
+  dialog.image-lightbox-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  dialog.image-lightbox-dialog:modal {
+    overscroll-behavior: contain;
+    width: min(96vw, 68rem);
+    height: min(90dvh, 54rem);
+    max-width: 96vw;
+    max-height: 92dvh;
+    margin: auto;
+    padding: 0;
+    border-radius: 1.25rem;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.5);
+    overflow: hidden;
+  }
+
+  .dark dialog.image-lightbox-dialog:modal {
+    background: #0f172a;
+    color: #f8fafc;
+    border-color: rgba(51, 65, 85, 0.9);
+  }
+
+  dialog.image-lightbox-dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgba(15, 23, 42, 0.82);
   }
 }

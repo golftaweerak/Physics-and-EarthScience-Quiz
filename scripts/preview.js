@@ -16,6 +16,7 @@ import { initializeGenerator } from './generator.js';
 import { exportQuizToTxt } from './txt-exporter.js';
 import { exportQuizToTex } from './tex-exporter.js';
 import { escapeHtml } from './utils.js';
+import { enhanceZoomableImages, enhanceScrollableMath } from './image-lightbox.js';
 
 
 const CONFIG = {
@@ -643,6 +644,8 @@ function renderQuizData() {
         } else {
             console.warn("KaTeX auto-render script not loaded yet.");
         }
+        enhanceScrollableMath(container);
+        enhanceZoomableImages(container);
 
     } else if (document.getElementById('quiz-selector').value) {
         // This case handles when a script was selected but it was empty or invalid
