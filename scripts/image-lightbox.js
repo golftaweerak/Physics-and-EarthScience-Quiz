@@ -141,6 +141,12 @@ function applyPaperMat() {
     if (toggleBtn) {
         toggleBtn.setAttribute('aria-pressed', String(lbDarkMat));
         toggleBtn.title = lbDarkMat ? 'สลับเป็นพื้นหลังสีขาว' : 'สลับเป็นพื้นหลังสีเข้ม';
+        toggleBtn.className = lbDarkMat
+            ? 'inline-flex items-center justify-center w-11 h-11 rounded-full bg-indigo-600 hover:bg-indigo-500 text-amber-300 border border-indigo-400 ring-2 ring-indigo-400/50 transition-colors cursor-pointer'
+            : 'inline-flex items-center justify-center w-11 h-11 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-200 border border-gray-200/80 dark:border-slate-700 transition-colors cursor-pointer';
+        toggleBtn.innerHTML = lbDarkMat
+            ? `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>`
+            : `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0-1.414-1.414M7.05 7.05 5.636 5.636M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></svg>`;
     }
 }
 

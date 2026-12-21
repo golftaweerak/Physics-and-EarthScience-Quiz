@@ -20,6 +20,7 @@ export function resolveQuizShortcutAction(key, ctx = {}) {
     isQuizScreen = false,
     ctrlOrMetaOrAlt = false,
     isEditableTarget = false,
+    isInsideCalculator = false,
     isButtonFocused = false,
     isModalOpen = false,
     isCalculatorOpen = false,
@@ -43,11 +44,16 @@ export function resolveQuizShortcutAction(key, ctx = {}) {
   if (!isQuizScreen) return null;
 
   const lower = String(key || '').toLowerCase();
-  if (lower === 'c' && !isEditableTarget && hasCalculatorButton) {
+  if (lower === 'c' && !isEditableTarget && !isInsideCalculator && hasCalculatorButton) {
     return { type: 'toggle_calculator' };
   }
 
-  if (isCalculatorOpen) return null;
+  if (isCalculatorOpen) {
+    if (key === 'Enter' && isEditableTarget && !isInsideCalculator && canNextOrSubmit) {
+      return { type: 'next_or_submit' };
+    }
+    return null;
+  }
 
   if (/^[1-4]$/.test(key) && !isEditableTarget && isMcqUnanswered) {
     const index = Number(key) - 1;
@@ -679,6 +685,8 @@ function updateNextButtonAppearance(action) {
  * circular icon buttons in the bottom-right corner of the screen.
  * @param {boolean} active - Whether to activate or deactivate the floating navigation.
  */
+let actionContainerOrigin = null;
+
 function setFloatingNav(active) {
   if (!elements.actionContainer || !elements.nextBtn || !elements.prevBtn) return;
 
@@ -688,6 +696,16 @@ function setFloatingNav(active) {
   const buttonFloatingClasses = ['w-12', 'h-12', 'sm:w-14', 'sm:h-14', 'rounded-full', 'flex', 'items-center', 'justify-center', 'shadow-lg', 'hover:shadow-xl', 'transition-all', 'p-0', 'border-0', 'active:scale-90', 'text-white', 'btn-floating'];
 
   if (active) {
+    // Portal to document.body so position:fixed escapes #quiz-container's backdrop-filter
+    // and #quiz-screen's .anim-fade-in transform containing blocks.
+    if (elements.actionContainer.parentNode && elements.actionContainer.parentNode !== document.body) {
+      actionContainerOrigin = {
+        parent: elements.actionContainer.parentNode,
+        nextSibling: elements.actionContainer.nextSibling,
+      };
+      document.body.appendChild(elements.actionContainer);
+    }
+
     // --- 1. Configure Container ---
     elements.actionContainer.classList.remove('justify-between', 'mt-8', 'mt-12');
     elements.actionContainer.classList.add(...containerFloatingClasses);
@@ -747,6 +765,17 @@ function setFloatingNav(active) {
     if (elements.quizScreen) {
       elements.quizScreen.style.paddingBottom = '';
     }
+
+    // Restore #action-buttons to its original container in the DOM
+    if (actionContainerOrigin?.parent && elements.actionContainer.parentNode === document.body) {
+      const refNode = actionContainerOrigin.nextSibling;
+      if (refNode && refNode.parentNode === actionContainerOrigin.parent) {
+        actionContainerOrigin.parent.insertBefore(elements.actionContainer, refNode);
+      } else {
+        actionContainerOrigin.parent.appendChild(elements.actionContainer);
+      }
+      actionContainerOrigin = null;
+    }
   }
 }
 
@@ -759,6 +788,10 @@ function setFloatingNav(active) {
 function switchScreen(toScreen) {
   const transitionDuration = 300; // ms, should match CSS animation duration
   const fromScreen = state.activeScreen;
+
+  if (toScreen && toScreen !== elements.quizScreen && state.isFloatingNav) {
+    setFloatingNav(false);
+  }
 
   if (toScreen) {
     if (toScreen === elements.startScreen) {
@@ -2021,9 +2054,12 @@ function showFeedback(isCorrect, explanation, correctAnswer, userSelectedAnswer 
     elements.feedback.className = "mt-8 p-6 rounded-[2rem] anim-feedback-in shadow-xl border-2 bg-green-500/10 dark:bg-green-500/10 border-green-500/30 block";
   } else {
     const selectedRaw = userSelectedAnswer ?? state.userAnswers[state.currentQuestionIndex]?.selectedAnswer;
-    const selectedDisplay = Array.isArray(selectedRaw)
+    const rawSelectedDisplay = Array.isArray(selectedRaw)
       ? (selectedRaw.length > 0 ? selectedRaw.join(', ') : 'ไม่ได้ตอบ')
       : (selectedRaw !== null && selectedRaw !== undefined && String(selectedRaw).trim() !== '' ? String(selectedRaw) : 'ไม่ได้ตอบ');
+    const currentQType = state.shuffledQuestions?.[state.currentQuestionIndex]?.type;
+    const isFillInQuestion = currentQType === 'fill-in' || currentQType === 'fill-in-number';
+    const selectedDisplay = isFillInQuestion ? escapeHtml(rawSelectedDisplay) : rawSelectedDisplay;
 
     const comparisonHtml = `
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-3 text-left">
@@ -3548,7 +3584,10 @@ function renderReviewItems(sourceAnswers, filterCategory, totalIncorrect, isShow
     return;
   }
 
-  const formatReviewAnswer = (value) => Array.isArray(value) ? value.join(', ') : (value ?? '');
+  const formatReviewAnswer = (value, shouldEscape = false) => {
+    const formatted = Array.isArray(value) ? value.join(', ') : (value ?? '');
+    return shouldEscape ? escapeHtml(formatted) : formatted;
+  };
 
   filteredAnswers.forEach((answer, index) => {
     const reviewItem = document.createElement("div");
@@ -3578,6 +3617,8 @@ function renderReviewItems(sourceAnswers, filterCategory, totalIncorrect, isShow
       .map(tag => `<span class="inline-block mt-2 px-2.5 py-1 bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300 text-xs font-semibold rounded-full">${tag}</span>`)
       .join('');
 
+    const isFillInReview = answer.type === 'fill-in' || answer.type === 'fill-in-number' || state.shuffledQuestions?.find(q => q.question === answer.question)?.type?.startsWith('fill-in');
+
     reviewItem.innerHTML = `
             <div class="flex items-start gap-4">
                 <span class="flex-shrink-0 h-8 w-8 flex items-center justify-center bg-gray-100 dark:bg-gray-700 rounded-full text-gray-600 dark:text-gray-300 font-bold">${index + 1}</span>
@@ -3592,7 +3633,7 @@ function renderReviewItems(sourceAnswers, filterCategory, totalIncorrect, isShow
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0 text-rose-500 dark:text-rose-400 mt-0.5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" /></svg>
                         <div class="min-w-0">
                             <p class="text-sm font-medium text-rose-800 dark:text-rose-300">คำตอบของคุณ</p>
-                            <p class="text-rose-700 dark:text-rose-200 font-mono break-words whitespace-pre-wrap">${formatReviewAnswer(answer.selectedAnswer)}</p>
+                            <p class="text-rose-700 dark:text-rose-200 font-mono break-words whitespace-pre-wrap">${formatReviewAnswer(answer.selectedAnswer, isFillInReview)}</p>
                         </div>
                     </div>
                 ` : ''}
@@ -4760,6 +4801,9 @@ function bindEventListeners() {
         activeEl.isContentEditable
       )
     );
+    const isInsideCalculator = Boolean(
+      activeEl && typeof activeEl.closest === 'function' && activeEl.closest('#scientific-calculator-modal')
+    );
     const isButtonFocused = Boolean(activeEl && activeEl.tagName === 'BUTTON');
     const calcModal = document.getElementById("scientific-calculator-modal");
     const isCalculatorOpen = Boolean(calcModal && calcModal.classList.contains("visible"));
@@ -4782,6 +4826,7 @@ function bindEventListeners() {
       isQuizScreen: state.activeScreen === elements.quizScreen,
       ctrlOrMetaOrAlt: Boolean(e.ctrlKey || e.metaKey || e.altKey),
       isEditableTarget,
+      isInsideCalculator,
       isButtonFocused,
       isModalOpen,
       isCalculatorOpen,

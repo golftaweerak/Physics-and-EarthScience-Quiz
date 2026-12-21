@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 340" width="380" height="340" style="background:#ffffff;font-family:'Sarabun',sans-serif;">
+  <defs>
+    <pattern id="hatchP" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#94a3b8" stroke-width="1.2"/>
+    </pattern>
+    <marker id="arr-roseP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+    </marker>
+  </defs>
+  <!-- Ceiling -->
+  <rect x="60" y="16" width="260" height="16" fill="url(#hatchP)"/>
+  <line x1="60" y1="32" x2="320" y2="32" stroke="#1e293b" stroke-width="2"/>
+  <!-- Upper fixed pulley block -->
+  <line x1="170" y1="32" x2="170" y2="75" stroke="#1e293b" stroke-width="2.5"/>
+  <circle cx="170" cy="80" r="24" fill="#f8fafc" stroke="#142d5f" stroke-width="2"/>
+  <circle cx="170" cy="80" r="14" fill="#ffffff" stroke="#142d5f" stroke-width="1.8"/>
+  <circle cx="170" cy="80" r="3.5" fill="#1e293b"/>
+  <!-- Lower movable pulley block -->
+  <circle cx="170" cy="200" r="24" fill="#f8fafc" stroke="#0d9488" stroke-width="2"/>
+  <circle cx="170" cy="200" r="14" fill="#ffffff" stroke="#0d9488" stroke-width="1.8"/>
+  <circle cx="170" cy="200" r="3.5" fill="#1e293b"/>
+  <!-- 4 supporting rope strands between upper and lower blocks -->
+  <line x1="146" y1="80" x2="146" y2="200" stroke="#1e293b" stroke-width="1.8"/>
+  <line x1="156" y1="80" x2="156" y2="200" stroke="#1e293b" stroke-width="1.8"/>
+  <line x1="184" y1="80" x2="184" y2="200" stroke="#1e293b" stroke-width="1.8"/>
+  <line x1="194" y1="80" x2="194" y2="200" stroke="#1e293b" stroke-width="1.8"/>
+  <!-- Effort rope going down right -->
+  <line x1="194" y1="80" x2="265" y2="190" stroke="#e11d48" stroke-width="2.2" marker-end="url(#arr-roseP)"/>
+  <text x="295" y="196" text-anchor="middle" font-size="14" font-weight="700" fill="#e11d48">E = ?</text>
+  <!-- Load W hanging from lower pulley -->
+  <line x1="170" y1="224" x2="170" y2="255" stroke="#1e293b" stroke-width="2.5"/>
+  <rect x="132" y="255" width="76" height="52" rx="4" fill="#f8fafc" stroke="#142d5f" stroke-width="2.2"/>
+  <text x="170" y="286" text-anchor="middle" font-size="14" font-weight="700" fill="#142d5f">W = 800 N</text>
+  <!-- Annotation -->
+  <text x="78" y="146" text-anchor="middle" font-size="13" font-weight="700" fill="#0d9488">เชือกรับน้ำหนัก</text>
+  <text x="78" y="164" text-anchor="middle" font-size="13" font-weight="700" fill="#0d9488">4 เส้น</text>
+</svg>

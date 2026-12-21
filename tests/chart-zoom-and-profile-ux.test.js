@@ -5,6 +5,7 @@ import {
   formatMobileAxisLabel,
   clampTooltipPosition,
   buildExpandedChartConfig,
+  computeCenteredScrollPosition,
 } from '../scripts/chart-zoom.js';
 
 const ROOT_DIR = path.resolve(process.cwd());
@@ -156,6 +157,13 @@ describe('chart-zoom pure helpers', () => {
     expect(expandedLight.options.scales.r.pointLabels.font.size).toBe(13);
     expect(expandedLight.options.scales.r.pointLabels.color).toBe('#1f2937');
   });
+
+  it('computeCenteredScrollPosition centers zoomed chart scroll viewport cleanly', () => {
+    expect(computeCenteredScrollPosition({ scrollWidth: 720, scrollHeight: 800, clientWidth: 360, clientHeight: 400 }))
+      .toEqual({ left: 180, top: 200 });
+    expect(computeCenteredScrollPosition({ scrollWidth: 300, scrollHeight: 300, clientWidth: 360, clientHeight: 400 }))
+      .toEqual({ left: 0, top: 0 });
+  });
 });
 
 describe('Profile charts & mobile UX contracts', () => {
@@ -196,5 +204,9 @@ describe('Profile charts & mobile UX contracts', () => {
     expect(profileJs).toContain('clampTooltipPosition');
     expect(profileJs).toContain('radarChart.$fullLabels = labels;');
     expect(profileJs).toContain('ยังไม่มีข้อมูลพัฒนาการในช่วงเวลานี้');
+    expect(profileJs).toContain('export function formatThemeButtonLabel');
+    expect(profileJs).toContain('syncProfileChartsTheme');
+    expect(profileJs).toContain('radarChart.data.datasets[0].borderColor = themeColors.border;');
+    expect(profileJs).toContain('observe(document.body');
   });
 });

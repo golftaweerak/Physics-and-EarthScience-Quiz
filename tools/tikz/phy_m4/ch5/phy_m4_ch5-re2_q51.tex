@@ -1,0 +1,44 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}[scale=0.95]
+  % Table surface
+  \draw[ground] (0, 2.2) rectangle (5.2, 2.6);
+  \draw[line width=1.2pt, color=tbink] (0, 2.6) -- (5.2, 2.6) -- (5.2, 0);
+  \draw[line width=1.2pt, color=tbink] (0, 2.6) -- (0, 0);
+
+  % Rough surface highlight
+  \draw[line width=2pt, color=rose] (0.3, 2.6) -- (5.0, 2.6);
+
+  % Floor
+  \draw[ground] (-0.4, -0.35) rectangle (7.4, 0);
+  \draw[line width=1.1pt, color=tbink] (-0.4, 0) -- (7.4, 0);
+
+  % Pulley at table corner
+  \coordinate (P) at (5.45, 2.85);
+  \draw[line width=1.2pt, color=tbink] (5.2, 2.6) -- (P);
+  \draw[pulley] (P) circle (0.32);
+  \fill[tbink] (P) circle (1.5pt);
+
+  % Block m1 on table
+  \draw[block] (1.6, 2.62) rectangle (2.9, 3.42);
+  \node[font=\small\bfseries, color=navy] at (2.25, 3.02) {$m_1 = 4\text{ kg}$};
+  \node[labelbox, text=rose] at (2.6, 1.8) {โต๊ะขรุขระ ($\mu_k = 0.25$)};
+
+  % String
+  \draw[line width=1.0pt, color=tbink] (2.9, 3.17) -- (5.45, 3.17);
+  \draw[line width=1.0pt, color=tbink] (5.77, 2.85) -- (5.77, 1.9);
+
+  % Block m2 hanging
+  \draw[block] (5.27, 1.1) rectangle (6.27, 1.9);
+  \node[font=\small\bfseries, color=navy] at (5.77, 1.5) {$m_2$};
+  \node[labelbox, text=navy, right=4pt] at (6.27, 1.5) {$m_2 = 6\text{ kg}$};
+
+  % Velocity arrow
+  \draw[vel] (2.9, 3.65) -- (3.9, 3.65) node[right, labelbox, text=amber] {$v =\ ?$};
+
+  % Drop height dimension h = 2.5 m
+  \draw[dashed, color=tbmuted] (6.27, 1.1) -- (7.1, 1.1);
+  \draw[dim] (6.95, 0) -- (6.95, 1.1) node[midway, right=2pt, labelbox, text=tbink] {$h = 2.5\text{ m}$};
+\end{tikzpicture}
+\end{document}

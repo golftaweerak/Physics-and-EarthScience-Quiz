@@ -39,6 +39,12 @@ async function seedProfileHistory(page) {
     ({ state1, state2 }) => {
       localStorage.setItem('quizState-phy_m4_ch2-1', JSON.stringify(state1));
       localStorage.setItem('quizState-phy_m4_ch7-1', JSON.stringify(state2));
+      const existing = JSON.parse(localStorage.getItem('app_gamification_data') || '{}');
+      localStorage.setItem('app_gamification_data', JSON.stringify({
+        ...existing,
+        inventory: Array.from(new Set([...(existing.inventory || []), 'theme_sakura'])),
+        selectedTheme: null,
+      }));
     },
     {
       state1: buildSeedQuizState({
@@ -126,7 +132,7 @@ test.describe('Profile Analysis charts & mobile fullscreen zoom', () => {
     const zoomedCanvasBox = await page.locator('#chart-zoom-canvas').boundingBox();
     expect(zoomedCanvasBox.width).toBeGreaterThanOrEqual(radarCardBox.width);
 
-    // Zoom scale pills resize stage (150% -> 200% -> 100%)
+    // Zoom scale pills resize stage (150% -> 200% -> 100%) and center scroll viewport
     const baseStageWidth = (await page.locator('#chart-zoom-stage').boundingBox()).width;
     await page.locator('button[data-zoom-scale="1.5"]').click();
     const scaled150Width = (await page.locator('#chart-zoom-stage').boundingBox()).width;
@@ -135,6 +141,10 @@ test.describe('Profile Analysis charts & mobile fullscreen zoom', () => {
     await page.locator('button[data-zoom-scale="2"]').click();
     const scaled200Width = (await page.locator('#chart-zoom-stage').boundingBox()).width;
     expect(scaled200Width).toBeGreaterThan(scaled150Width);
+    await page.waitForFunction(() => {
+      const s = document.getElementById('chart-zoom-scroll');
+      return Boolean(s && s.scrollLeft > 0 && s.scrollTop > 0);
+    }, { timeout: 5000 });
 
     await page.locator('button[data-zoom-scale="1"]').click();
     await saveScreenshot(page, 'mobile_chart_fullscreen_modal.png');
@@ -159,6 +169,18 @@ test.describe('Profile Analysis charts & mobile fullscreen zoom', () => {
 
     await page.keyboard.press('Escape');
     await expect(dialog).not.toHaveAttribute('open', '');
+
+    // Switching shop theme immediately updates radar chart borderColor without reload
+    const radarColorBefore = await page.evaluate(() => {
+      return window.Chart.getChart(document.getElementById('skills-radar-chart'))?.data?.datasets?.[0]?.borderColor;
+    });
+    await page.locator('#edit-theme-btn').click();
+    await page.locator('.theme-option[data-theme="theme-sakura"]').click();
+    await page.waitForFunction((prev) => {
+      const next = window.Chart.getChart(document.getElementById('skills-radar-chart'))?.data?.datasets?.[0]?.borderColor;
+      return Boolean(next && next !== prev);
+    }, radarColorBefore, { timeout: 5000 });
+    await expect(page.locator('#edit-theme-btn')).toContainText('ซากุระ');
 
     // Switch history range to '7' (seeded data is 20–30 days old -> empty state + disabled expand btn)
     await page.locator('.history-range-btn[data-range="7"]').click();

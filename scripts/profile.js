@@ -35,6 +35,16 @@ import {
 import { getSavedCustomQuizzes } from './custom-quiz-handler.js';
 import { bindChartZoomTrigger, syncChartZoomTriggerState, formatMobileAxisLabel, clampTooltipPosition } from './chart-zoom.js';
 
+export function formatThemeButtonLabel(selectedTheme) {
+    if (!selectedTheme) return '🎨 ธีม: มาตรฐาน';
+    const item = SHOP_ITEMS.find(i => i.type === 'theme' && i.value === selectedTheme);
+    if (item && item.name) {
+        const cleanName = item.name.replace(/\s*\([^)]*\)\s*/g, '').trim() || item.name;
+        return `${item.icon || '🎨'} ธีม: ${cleanName}`;
+    }
+    return '🎨 ธีม: กำหนดเอง';
+}
+
 const AVATARS = [
     '🧑‍🎓', '👩‍🎓', '👨‍🔬', '👩‍🔬', '👨‍🚀', '👩‍🚀', '👽', '🤖', '👻', '💩'
 ];
@@ -513,10 +523,10 @@ function renderUserInfo(game) {
     // Update Shop XP
     animateXpDisplay('shop-user-xp', previousXP, currentXP);
 
-    // Update Theme Display (Optional, maybe just a text or icon)
+    // Update Theme Display (show actual equipped theme name)
     const themeBtn = document.getElementById('edit-theme-btn');
     if (themeBtn) {
-        themeBtn.textContent = game.state.selectedTheme ? '🎨 ธีม: กำหนดเอง' : '🎨 ธีม: มาตรฐาน';
+        themeBtn.textContent = formatThemeButtonLabel(game.state.selectedTheme);
     }
 
     renderRecentBadges(game);
@@ -2109,6 +2119,7 @@ function renderThemeGrid(game, grid, modal) {
             const theme = btn.dataset.theme;
             game.equipTheme(theme || null);
             renderUserInfo(game);
+            syncProfileChartsTheme(game);
             modal.close();
             showToast('บันทึกสำเร็จ', 'เปลี่ยนธีมเรียบร้อยแล้ว', '🎨');
         });
@@ -3354,41 +3365,70 @@ function getOrCreateTooltip(chart) {
  */
 let profileChartsThemeObserver = null;
 
-function ensureProfileChartsThemeObserver() {
-    if (profileChartsThemeObserver || typeof MutationObserver === 'undefined') return;
-    profileChartsThemeObserver = new MutationObserver(() => {
-        if (typeof Chart === 'undefined') return;
-        const { gridColor, textColor } = getChartJsTheme();
+function syncProfileChartsTheme(game = null) {
+    if (typeof Chart === 'undefined') return;
+    const { gridColor, textColor, themeColors } = getChartJsTheme(game);
 
-        const radarEl = document.getElementById('skills-radar-chart');
-        const radarChart = radarEl ? Chart.getChart(radarEl) : null;
-        if (radarChart?.options?.scales?.r) {
+    const radarEl = document.getElementById('skills-radar-chart');
+    const radarChart = radarEl ? Chart.getChart(radarEl) : null;
+    if (radarChart) {
+        if (radarChart.options?.scales?.r) {
             const r = radarChart.options.scales.r;
             if (r.angleLines) r.angleLines.color = gridColor;
             if (r.grid) r.grid.color = gridColor;
             if (r.pointLabels) r.pointLabels.color = textColor;
-            radarChart.update('none');
         }
+        if (radarChart.data?.datasets?.[0]) {
+            radarChart.data.datasets[0].backgroundColor = themeColors.background;
+            radarChart.data.datasets[0].borderColor = themeColors.border;
+            radarChart.data.datasets[0].pointBackgroundColor = themeColors.point;
+        }
+        radarChart.update('none');
+    }
 
-        const historyEl = document.getElementById('proficiency-history-chart');
-        const historyChart = historyEl ? Chart.getChart(historyEl) : null;
-        if (historyChart?.options) {
-            const scales = historyChart.options.scales;
-            if (scales?.x) {
-                if (scales.x.grid) scales.x.grid.color = gridColor;
-                if (scales.x.ticks) scales.x.ticks.color = textColor;
-            }
-            if (scales?.y) {
-                if (scales.y.grid) scales.y.grid.color = gridColor;
-                if (scales.y.ticks) scales.y.ticks.color = textColor;
-            }
-            if (historyChart.options.plugins?.legend?.labels) {
-                historyChart.options.plugins.legend.labels.color = textColor;
-            }
-            historyChart.update('none');
+    const historyEl = document.getElementById('proficiency-history-chart');
+    const historyChart = historyEl ? Chart.getChart(historyEl) : null;
+    if (historyChart?.options) {
+        const scales = historyChart.options.scales;
+        if (scales?.x) {
+            if (scales.x.grid) scales.x.grid.color = gridColor;
+            if (scales.x.ticks) scales.x.ticks.color = textColor;
         }
+        if (scales?.y) {
+            if (scales.y.grid) scales.y.grid.color = gridColor;
+            if (scales.y.ticks) scales.y.ticks.color = textColor;
+        }
+        if (historyChart.options.plugins?.legend?.labels) {
+            historyChart.options.plugins.legend.labels.color = textColor;
+        }
+        historyChart.update('none');
+    }
+}
+
+function ensureProfileChartsThemeObserver() {
+    if (profileChartsThemeObserver || typeof MutationObserver === 'undefined') return;
+    profileChartsThemeObserver = new MutationObserver(() => {
+        syncProfileChartsTheme(null);
     });
     profileChartsThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    if (document.body) {
+        profileChartsThemeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
+}
+
+function detectActiveThemeKey(game) {
+    if (game?.state?.selectedTheme) {
+        return game.state.selectedTheme.replace('theme-', '');
+    }
+    if (typeof document !== 'undefined') {
+        const candidates = [
+            ...Array.from(document.documentElement?.classList || []),
+            ...Array.from(document.body?.classList || [])
+        ];
+        const match = candidates.find(cls => cls.startsWith('theme-') && THEME_DEFINITIONS[cls.replace('theme-', '')]);
+        if (match) return match.replace('theme-', '');
+    }
+    return 'default';
 }
 
 function getChartJsTheme(game) {
@@ -3397,7 +3437,7 @@ function getChartJsTheme(game) {
     const textColor = isDark ? '#e5e7eb' : '#374151';
 
     // Get theme colors from definitions or fallback to default (blue-ish)
-    const currentTheme = game?.state?.selectedTheme?.replace('theme-', '') || 'default';
+    const currentTheme = detectActiveThemeKey(game);
     const def = THEME_DEFINITIONS[currentTheme] || {
         main: '#3b82f6', // blue-500
         secondary: '#60a5fa'

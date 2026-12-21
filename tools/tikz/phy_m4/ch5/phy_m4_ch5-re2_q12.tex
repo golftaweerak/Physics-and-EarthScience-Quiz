@@ -1,0 +1,46 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}[scale=1.0]
+  % Ceiling
+  \draw[ground] (-2.2, 0) rectangle (3.8, 0.35);
+  \draw[line width=1.1pt, color=tbink] (-2.2, 0) -- (3.8, 0);
+
+  % Pivot
+  \coordinate (O) at (0, 0);
+  \fill[tbink] (O) circle (2.5pt);
+
+  % Vertical reference line & lowest point B
+  \coordinate (B) at (0, -3.6);
+  \draw[dashed, line width=0.9pt, color=tbmuted] (O) -- (B);
+
+  % Released position A (60 degrees from vertical)
+  \coordinate (A) at ({3.6*sin(60)}, {-3.6*cos(60)});
+  \draw[line width=1.2pt, color=navy] (O) -- (A);
+
+  % Arc path from A to B
+  \draw[dashed, line width=1.0pt, color=teal, ->] (A) arc (-30:-87:3.6);
+
+  % Horizontal reference from A to vertical line
+  \coordinate (H) at (0, {-3.6*cos(60)});
+  \draw[dotted, line width=0.9pt, color=tbmuted] (H) -- (A);
+
+  % Angle arc
+  \pic[draw=rose, line width=1pt, angle radius=0.95cm, angle eccentricity=1.35, "$60^\circ$"] {angle = B--O--A};
+
+  % Bob at A
+  \filldraw[fill=tbsoft, draw=navy, line width=1.2pt] (A) circle (0.24);
+  \node[labelbox, text=navy, right=6pt] at (A) {$m = 0.5\text{ kg}\ (v = 0)$};
+
+  % Bob at lowest point B
+  \filldraw[fill=teal!20, draw=teal, line width=1.1pt, dashed] (B) circle (0.24);
+  \draw[vel] (0, -3.6) -- (-1.2, -3.6) node[left, labelbox, text=amber] {$v =\ ?$};
+  \node[labelbox, text=teal, below=6pt] at (B) {จุดต่ำสุด};
+
+  % Length label
+  \node[labelbox, text=navy, above right=2pt] at ($(O)!0.48!(A)$) {$L = 3.6\text{ m}$};
+
+  % Height h dimension
+  \draw[dim] (-0.55, -3.6) -- (-0.55, -1.8) node[midway, left=2pt, labelbox, text=tbink] {$h$};
+\end{tikzpicture}
+\end{document}

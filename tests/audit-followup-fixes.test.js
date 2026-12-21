@@ -59,15 +59,15 @@ function readRepoFile(relPath) {
 describe('Firestore rules: users role privilege lock', () => {
   it('blocks clients from creating or updating the role field on users/{userId} while allowing delete', () => {
     const rules = readRepoFile('firestore.rules');
-    const usersMatch = rules.match(/match \/users\/\{userId\}\s*\{([\s\S]*?)match \/\{document=\*\*\}/);
+    const usersMatch = rules.match(/match \/users\/\{userId\}\s*\{([\s\S]*?)match \/quiz_history\/\{quizKey\}/);
     expect(usersMatch).toBeTruthy();
     const block = usersMatch[1];
     const activeRules = block.replace(/\/\/.*$/gm, '');
 
     expect(activeRules).not.toMatch(/allow\s+write\s*:/);
-    expect(activeRules).toMatch(/allow\s+create\s*:[\s\S]*?!request\.resource\.data\.keys\(\)\.hasAny\(\['role'\]\)/);
-    expect(activeRules).toMatch(/allow\s+update\s*:[\s\S]*?!request\.resource\.data\.diff\(resource\.data\)\.affectedKeys\(\)\.hasAny\(\['role'\]\)/);
-    expect(activeRules).toMatch(/allow\s+delete\s*:\s*if\s+request\.auth\s*!=\s*null\s*&&\s*request\.auth\.uid\s*==\s*userId\s*;/);
+    expect(activeRules).toMatch(/allow\s+create\s*:[\s\S]*?!request\.resource\.data\.keys\(\)\.hasAny\(\['role'/);
+    expect(activeRules).toMatch(/allow\s+update\s*:[\s\S]*?!request\.resource\.data\.diff\(resource\.data\)\.affectedKeys\(\)\.hasAny\(\['role'/);
+    expect(activeRules).toMatch(/allow\s+delete\s*:\s*if\s+isOwner\(userId\)\s*;/);
   });
 });
 

@@ -82,6 +82,18 @@
   }
 }
 
+#action-buttons.fixed {
+  transition: bottom 0.25s ease;
+}
+
+body.calc-docked-open #action-buttons.fixed {
+  bottom: calc(46dvh + 0.75rem) !important;
+}
+
+#action-buttons.fixed:not(:has(button:not(.hidden))) {
+  display: none !important;
+}
+
 #action-buttons.fixed button {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);

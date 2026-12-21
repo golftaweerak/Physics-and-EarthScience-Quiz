@@ -58,6 +58,9 @@ describe('resolveQuizShortcutAction', () => {
     expect(resolveQuizShortcutAction('Enter', { ...baseQuizCtx, isSplitOverlayOpen: true, canNextOrSubmit: true })).toBeNull();
     expect(resolveQuizShortcutAction('1', { ...baseQuizCtx, isCalculatorOpen: true })).toBeNull();
     expect(resolveQuizShortcutAction('Enter', { ...baseQuizCtx, isCalculatorOpen: true, canNextOrSubmit: true })).toBeNull();
+    expect(resolveQuizShortcutAction('Enter', { ...baseQuizCtx, isCalculatorOpen: true, isEditableTarget: true, isInsideCalculator: false, canNextOrSubmit: true })).toEqual({ type: 'next_or_submit' });
+    expect(resolveQuizShortcutAction('Enter', { ...baseQuizCtx, isCalculatorOpen: true, isEditableTarget: true, isInsideCalculator: true, canNextOrSubmit: true })).toBeNull();
+    expect(resolveQuizShortcutAction('c', { ...baseQuizCtx, isCalculatorOpen: true, isInsideCalculator: true })).toBeNull();
   });
 
   it('starts quiz with Enter on start screen', () => {
@@ -131,6 +134,7 @@ describe('5-point UX/UI contract assertions', () => {
     expect(inputCss).toContain('dialog.image-lightbox-dialog[open]');
     expect(inputCss).toContain('overscroll-behavior: contain;');
     expect(inputCss).toContain('prefers-reduced-motion: reduce');
+    expect(inputCss).toMatch(/\.feedback-content\s*\{[^}]*max-height:\s*none;/);
 
     const themesCss = readRepoFile('styles/themes.css');
     expect(themesCss).toContain('.theme-accent-bar');
@@ -142,6 +146,11 @@ describe('5-point UX/UI contract assertions', () => {
     expect(quizCss).toContain('.katex-display.katex-is-overflowing');
     expect(quizCss).toContain('.explanation-body');
     expect(quizCss).toContain('.zoomable-img-badge');
+    expect(quizCss).toContain('body.calc-docked-open #action-buttons.fixed');
+
+    const lightboxSrc = readRepoFile('scripts/image-lightbox.js');
+    expect(lightboxSrc).toContain('bg-indigo-600');
+    expect(lightboxSrc).toContain('text-amber-300');
   });
 
   it('profile.html has tabbed quests and dashboard Smart Focus quick card', () => {
@@ -149,6 +158,8 @@ describe('5-point UX/UI contract assertions', () => {
     expect(html).toContain('data-quest-tab="daily"');
     expect(html).toContain('data-quest-tab="weekly"');
     expect(html).toContain('data-quest-tab="monthly"');
+    expect(html).toContain('w-full sm:w-auto');
+    expect(html).toContain('flex-1 sm:flex-none');
     expect(html).toContain('id="dashboard-smart-focus-card"');
     expect(html).toContain('theme-accent-bar');
     expect(html).toContain('theme-progress-fill');
@@ -167,6 +178,9 @@ describe('5-point UX/UI contract assertions', () => {
     const previewSrc = readRepoFile('scripts/preview.js');
     expect(previewSrc).toContain('enhanceZoomableImages');
     expect(previewSrc).toContain('enhanceScrollableMath');
+    expect(previewSrc).not.toContain("document.createElement('a')");
+    expect(previewSrc).toContain('enhanceZoomableImages(modalDescription)');
+    expect(previewSrc).toContain('enhanceScrollableMath(modalDescription)');
 
     const themesCss = readRepoFile('styles/themes.css');
     expect(themesCss).toContain('.profile-aurora-hero');

@@ -1,0 +1,39 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}[scale=0.85]
+  % Ground line
+  \draw[ground] (-0.5, -0.35) rectangle (9.8, 0);
+  \draw[line width=1.1pt, color=tbink] (-0.5, 0) -- (9.8, 0);
+
+  % Curved frictionless track A -> B -> C
+  \draw[line width=1.8pt, color=navy]
+    (0.8, 4.8) .. controls (1.5, 4.8) and (2.2, 1.6) .. (4.2, 1.6)
+    .. controls (5.8, 1.6) and (6.5, 2.8) .. (8.2, 2.8);
+
+  % Reference dashed horizontal lines
+  \draw[dashed, color=tbmuted] (0.8, 4.8) -- (0.0, 4.8);
+  \draw[dashed, color=tbmuted] (4.2, 1.6) -- (4.2, 0);
+  \draw[dashed, color=tbmuted] (8.2, 2.8) -- (9.0, 2.8);
+
+  % Cart / block at A
+  \node[block, minimum width=0.65cm, minimum height=0.4cm] (cartA) at (0.8, 5.05) {};
+  \node[labelbox, text=navy, font=\small\bfseries] at (0.8, 5.65) {$A\ (v_A = 0)$};
+
+  % Point B
+  \fill[teal] (4.2, 1.6) circle (2.8pt);
+  \node[labelbox, text=teal, font=\small\bfseries] at (4.2, 2.15) {$B$};
+
+  % Point C
+  \fill[rose] (8.2, 2.8) circle (2.8pt);
+  \node[labelbox, text=rose, font=\small\bfseries] at (8.2, 3.4) {$C\ (v_C =\ ?)$};
+
+  % Height dimensions
+  \draw[dim] (0.15, 0) -- (0.15, 4.8) node[midway, labelbox, text=tbink] {$h_A = 12\text{ m}$};
+  \draw[dim] (4.65, 0) -- (4.65, 1.6) node[midway, right=2pt, labelbox, text=tbink] {$h_B = 4\text{ m}$};
+  \draw[dim] (8.85, 0) -- (8.85, 2.8) node[midway, labelbox, text=tbink] {$h_C = 7\text{ m}$};
+
+  % Track label
+  \node[labelbox, text=tbmuted] at (2.8, 0.55) {รางโค้งลื่น (ไม่มีแรงเสียดทาน)};
+\end{tikzpicture}
+\end{document}

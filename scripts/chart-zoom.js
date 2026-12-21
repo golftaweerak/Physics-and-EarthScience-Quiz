@@ -268,10 +268,23 @@ function destroyActiveZoomChart() {
     }
 }
 
+export function computeCenteredScrollPosition({
+    scrollWidth = 0,
+    scrollHeight = 0,
+    clientWidth = 0,
+    clientHeight = 0
+} = {}) {
+    return {
+        left: Math.max(0, Math.round((scrollWidth - clientWidth) / 2)),
+        top: Math.max(0, Math.round((scrollHeight - clientHeight) / 2))
+    };
+}
+
 function applyZoomScale(scale) {
     activeZoomScale = scale;
     const stage = document.getElementById('chart-zoom-stage');
     const dialog = document.getElementById('chart-zoom-dialog');
+    const scrollEl = document.getElementById('chart-zoom-scroll');
     if (stage) {
         if (scale <= 1) {
             stage.style.width = '100%';
@@ -294,6 +307,28 @@ function applyZoomScale(scale) {
     }
     if (activeZoomChart) {
         activeZoomChart.resize();
+    }
+    if (scrollEl) {
+        if (scale <= 1) {
+            scrollEl.scrollLeft = 0;
+            scrollEl.scrollTop = 0;
+        } else {
+            const centerScroll = () => {
+                const { left, top } = computeCenteredScrollPosition({
+                    scrollWidth: scrollEl.scrollWidth,
+                    scrollHeight: scrollEl.scrollHeight,
+                    clientWidth: scrollEl.clientWidth,
+                    clientHeight: scrollEl.clientHeight
+                });
+                scrollEl.scrollLeft = left;
+                scrollEl.scrollTop = top;
+            };
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(centerScroll);
+            } else {
+                centerScroll();
+            }
+        }
     }
 }
 

@@ -568,8 +568,8 @@
   }
 
   .feedback-content {
-    max-height: 200px;
-    overflow-y: auto;
+    max-height: none;
+    overflow-y: visible;
   }
 
   .custom-scrollbar-menu,

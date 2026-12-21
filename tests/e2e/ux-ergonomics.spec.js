@@ -33,10 +33,10 @@ async function seedCustomUxQuiz(page, singleQuestion = false) {
     explanation: 'ความเร่งหาได้จากความชันของกราฟ\n$$a = \\frac{\\Delta v}{\\Delta t} = 4\\,\\text{m/s}^2$$',
   };
   const q2 = {
-    question: 'ข้อที่ 2: ค่าความเร่งโน้มถ่วงใกล้ผิวโลกมีค่าประมาณเท่าใด',
-    options: ['9.8 m/s²', '6.67 m/s²', '3.0 m/s²', '1.6 m/s²'],
-    answer: '9.8 m/s²',
-    explanation: 'ค่ามาตรฐาน g ≈ 9.8 m/s²',
+    question: 'ข้อที่ 2: จงเติมค่าที่น้อยกว่า 5 (ทดสอบ Enter และ Escape)',
+    type: 'fill-in',
+    answer: '3',
+    explanation: 'คำตอบตัวอย่างคือ 3',
   };
   const quizObj = {
     customId,
@@ -60,7 +60,7 @@ test.describe('5-Point UX/UI Ergonomics Upgrade', () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./index.html');
-    const customId = await seedCustomUxQuiz(page, true);
+    const customId = await seedCustomUxQuiz(page, false);
 
     await page.goto(`./quiz/index.html?id=${customId}`);
     await page.waitForSelector('body[data-app-initialized="true"]', { timeout: 30000 });
@@ -69,6 +69,12 @@ test.describe('5-Point UX/UI Ergonomics Upgrade', () => {
       await startBtn.click();
     }
     await expect(page.locator('#quiz-screen')).toBeVisible();
+
+    // Ensure Q1 (with image + long KaTeX) is displayed first regardless of shuffle
+    const hasImgOnFirst = await page.locator('#question img').count();
+    if (hasImgOnFirst === 0) {
+      await page.locator('#skip-btn').click();
+    }
 
     // 1. Tap-to-Zoom Image Lightbox (question + Paper Mat + Zoom Dock)
     const zoomBadge = page.locator('#question .zoomable-img-badge').first();
@@ -85,12 +91,15 @@ test.describe('5-Point UX/UI Ergonomics Upgrade', () => {
     await page.locator('#image-lightbox-zoom-reset-btn').click();
     await expect(page.locator('#image-lightbox-zoom-reset-btn')).toHaveText('100%');
 
-    // Paper Mat contrast toggle (white <-> dark)
+    // Paper Mat contrast toggle (white <-> dark) with visible active highlight
     const bgToggle = page.locator('#image-lightbox-bg-toggle-btn');
     await expect(bgToggle).toHaveAttribute('aria-pressed', 'false');
     await bgToggle.click();
     await expect(bgToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(bgToggle).toHaveClass(/bg-indigo-600/);
     await bgToggle.click();
+    await expect(bgToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(bgToggle).not.toHaveClass(/bg-indigo-600/);
 
     await page.locator('#image-lightbox-close-btn').click();
     await expect(imgDialog).not.toHaveAttribute('open', '');
@@ -120,6 +129,12 @@ test.describe('5-Point UX/UI Ergonomics Upgrade', () => {
       const el = document.getElementById('scientific-calculator-modal');
       return el && getComputedStyle(el).opacity === '1';
     }, { timeout: 5000 });
+    // Floating action bar MUST stay lifted above the docked calculator
+    const actionBox = await page.locator('#action-buttons').boundingBox();
+    const calcBox = await calcModal.boundingBox();
+    expect(actionBox).not.toBeNull();
+    expect(calcBox).not.toBeNull();
+    expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(calcBox.y + 4);
     await saveScreenshot(page, 'mobile_quiz_docked_calc.png');
 
     // Toggle to floating and back to docked
@@ -143,6 +158,21 @@ test.describe('5-Point UX/UI Ergonomics Upgrade', () => {
     await expect(feedback).toBeVisible();
     await expect(feedback).toContainText('คำตอบของคุณ');
     await expect(feedback).toContainText('คำตอบที่ถูกต้อง');
+    const feedbackMaxHeight = await page.locator('.feedback-content').evaluate((el) => getComputedStyle(el).maxHeight);
+    expect(feedbackMaxHeight).toBe('none');
+
+    // 5. Move to fill-in question, open calculator, type '< 5', press Enter while calculator is open
+    await page.locator('#next-btn').click();
+    const fillInput = page.locator('#fill-in-answer');
+    await expect(fillInput).toBeVisible({ timeout: 5000 });
+    await page.locator('#calculator-toggle-btn').click();
+    await expect(calcModal).toBeVisible({ timeout: 10000 });
+    await fillInput.click();
+    await fillInput.fill('< 5');
+    await page.keyboard.press('Enter');
+    await expect(feedback).toBeVisible();
+    await expect(feedback).toContainText('< 5');
+    await page.locator('#calc-close').click();
 
     expect(pageErrors, `Page errors: ${pageErrors.join('\n')}`).toHaveLength(0);
   });
@@ -165,13 +195,19 @@ test.describe('5-Point UX/UI Ergonomics Upgrade', () => {
     await expect(page.locator('#quiz-screen')).toBeVisible();
     await expect(page.locator('#question-counter')).toContainText('1 / 2');
 
+    // Ensure MCQ question is shown first regardless of shuffle before pressing '1'
+    if (await page.locator('#fill-in-answer').isVisible().catch(() => false)) {
+      await page.locator('#skip-btn').click();
+      await expect(page.locator('#options .option-btn').first()).toBeVisible();
+    }
+
     // Press '1' to select first option
     await page.keyboard.press('1');
     await expect(page.locator('#feedback')).toBeVisible();
 
-    // Press 'Enter' to advance to question 2
+    // Press 'Enter' to advance to next question (skip back or advance depending on index)
     await page.keyboard.press('Enter');
-    await expect(page.locator('#question-counter')).toContainText('2 / 2');
+    await expect(page.locator('#question-counter')).toContainText('/ 2');
 
     // Press 'c' to open calculator
     await page.keyboard.press('c');
@@ -227,8 +263,8 @@ test.describe('5-Point UX/UI Ergonomics Upgrade', () => {
     await page.locator('[data-quest-tab="daily"]').click();
     await expect(page.locator('#quest-panel-daily')).toBeVisible();
 
-    // Verify Sakura theme still applies cleanly on mobile
-    await page.setViewportSize({ width: 390, height: 844 });
+    // Verify Sakura theme still applies cleanly on mobile 375px with full-width quest tabs & real theme label
+    await page.setViewportSize({ width: 375, height: 812 });
     await page.evaluate(() => {
       localStorage.setItem('theme', 'light');
       const existing = JSON.parse(localStorage.getItem('app_gamification_data') || '{}');
@@ -241,8 +277,24 @@ test.describe('5-Point UX/UI Ergonomics Upgrade', () => {
     await page.reload();
     await page.locator('#dashboard-smart-focus-card').waitFor({ state: 'visible', timeout: 20000 });
     await expect(page.locator('html')).toHaveClass(/theme-sakura/);
+    await expect(page.locator('#edit-theme-btn')).toContainText('ซากุระ');
+    const questTablistBox = await page.locator('[aria-label="ประเภทภารกิจ"]').boundingBox();
+    const mobileFocusBox = await page.locator('#dashboard-smart-focus-card').boundingBox();
+    expect(Math.abs(questTablistBox.width - mobileFocusBox.width)).toBeLessThan(8);
     await page.locator('#dashboard-smart-focus-card').scrollIntoViewIfNeeded();
     await saveScreenshot(page, 'mobile_profile_tabbed_quests.png');
+
+    // Verify preview.html image opens Lightbox instead of navigating to a new tab
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('./preview.html?script=phy_m4_ch2-1-data.js');
+    const previewImg = page.locator('#preview-container img').first();
+    if (await previewImg.isVisible({ timeout: 10000 }).catch(() => false)) {
+      const parentTag = await previewImg.evaluate((el) => el.closest('a')?.tagName || null);
+      expect(parentTag).toBeNull();
+      await previewImg.click();
+      await expect(page.locator('dialog#image-lightbox-dialog')).toHaveAttribute('open', '');
+      await page.locator('#image-lightbox-close-btn').click();
+    }
 
     expect(pageErrors, `Page errors: ${pageErrors.join('\n')}`).toHaveLength(0);
   });

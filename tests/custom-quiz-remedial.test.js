@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { quizItems as ch4RemedialItems } from '../data/phy_m4/phy_m4_ch4-re1-data.js';
 import { quizItems as ch5RemedialItems } from '../data/phy_m4/phy_m4_ch5-re1-data.js';
+import { quizItems as ch5Remedial2Items } from '../data/phy_m4/phy_m4_ch5-re2-data.js';
 import {
   buildGroupedQuizData,
   getRemedialBucketKey,
@@ -180,6 +181,72 @@ describe('Chapter 5 Remedial Dataset', () => {
         uniqueChosen.add(q.question);
 
         const bucket = getRemedialBucketKey(q, 'PhysicsM4', 'บทที่ 5: งานและพลังงาน', 'ซ่อมบทที่ 5 ครั้งที่ 1');
+        perBucket.set(bucket, (perBucket.get(bucket) || 0) + 1);
+      }
+
+      expect(perBucket.size).toBe(4);
+      expect(Array.from(perBucket.values()).sort()).toEqual([1, 1, 1, 2]);
+    }
+  });
+});
+
+describe('Chapter 5 Remedial 2 Dataset (Conservation of Energy)', () => {
+  it('should contain 60 unique fill-in-number questions evenly split across the 4 conservation-of-energy topics', () => {
+    expect(ch5Remedial2Items).toHaveLength(60);
+
+    const countsByTopic = new Map();
+    const seenQuestions = new Set();
+
+    for (const q of ch5Remedial2Items) {
+      expect(q.type).toBe('fill-in-number');
+      expect(typeof q.answer).toBe('number');
+      expect(Number.isFinite(q.answer)).toBe(true);
+      expect(q.subCategory?.main).toBe('บทที่ 5: งานและพลังงาน');
+      expect(q.subCategory?.specific).toBe('ซ่อมบทที่ 5 ครั้งที่ 2');
+      expect(q.remedialTopic).toBeTruthy();
+
+      expect(seenQuestions.has(q.question)).toBe(false);
+      seenQuestions.add(q.question);
+
+      countsByTopic.set(q.remedialTopic, (countsByTopic.get(q.remedialTopic) || 0) + 1);
+    }
+
+    expect(countsByTopic.get('กฎการอนุรักษ์พลังงานกล (โน้มถ่วงและจลน์)')).toBe(15);
+    expect(countsByTopic.get('กฎการอนุรักษ์พลังงานกลกับสปริง')).toBe(15);
+    expect(countsByTopic.get('กฎการอนุรักษ์พลังงานเมื่อมีแรงเสียดทานและแรงภายนอก')).toBe(15);
+    expect(countsByTopic.get('การประยุกต์กฎการอนุรักษ์พลังงานแบบหลายช่วงและระบบมวล')).toBe(15);
+  });
+
+  it('should always sample all 4 Chapter 5 Remedial 2 sub-topics with counts [1, 1, 1, 2] across 100 runs', () => {
+    const taggedQuestions = ch5Remedial2Items.map((q) => ({
+      ...q,
+      sourceQuizCategory: 'PhysicsM4',
+    }));
+
+    const grouped = buildGroupedQuizData(taggedQuestions);
+    const selectedChapters = new Set();
+    const selectedTopics = new Set(['PhysicsM4___บทที่ 5: งานและพลังงาน___ซ่อมบทที่ 5 ครั้งที่ 2']);
+
+    for (let run = 0; run < 100; run++) {
+      const { chosen, totalAvailable, bucketCount } = selectBalancedRemedialQuestions(
+        grouped,
+        selectedChapters,
+        selectedTopics,
+        5
+      );
+
+      expect(totalAvailable).toBe(60);
+      expect(bucketCount).toBe(4);
+      expect(chosen).toHaveLength(5);
+
+      const perBucket = new Map();
+      const uniqueChosen = new Set();
+      for (const q of chosen) {
+        expect(q.type).toBe('fill-in-number');
+        expect(uniqueChosen.has(q.question)).toBe(false);
+        uniqueChosen.add(q.question);
+
+        const bucket = getRemedialBucketKey(q, 'PhysicsM4', 'บทที่ 5: งานและพลังงาน', 'ซ่อมบทที่ 5 ครั้งที่ 2');
         perBucket.set(bucket, (perBucket.get(bucket) || 0) + 1);
       }
 

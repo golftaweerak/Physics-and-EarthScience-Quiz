@@ -281,12 +281,15 @@ describe('Carbon Polish Fixes — Regression Guards', () => {
 });
 
 describe('Packages 1-3 — Security, Scores UX & Carbon Polish Guards', () => {
-  it('locks student_scores and scores_summaries in firestore.rules to @promma.ac.th auth', () => {
+  it('locks student_scores and scores_summaries in firestore.rules to verified @promma.ac.th auth', () => {
     const rulesSrc = readRepoFile('firestore.rules');
+    expect(rulesSrc).toContain('function isVerifiedSchoolUser()');
+    expect(rulesSrc).toContain('request.auth.token.email_verified == true');
+    expect(rulesSrc).toContain("@promma\\\\.ac\\\\.th$");
     const studentMatch = rulesSrc.match(/match \/student_scores\/\{studentId\}[\s\S]*?\}/);
     const summaryMatch = rulesSrc.match(/match \/scores_summaries\/\{semesterId\}[\s\S]*?\}/);
-    expect(studentMatch?.[0]).toContain("@promma\\\\.ac\\\\.th$");
-    expect(summaryMatch?.[0]).toContain("@promma\\\\.ac\\\\.th$");
+    expect(studentMatch?.[0]).toContain('isVerifiedSchoolUser()');
+    expect(summaryMatch?.[0]).toContain('isVerifiedSchoolUser()');
     expect(studentMatch?.[0]).not.toContain('allow read: if true');
     expect(summaryMatch?.[0]).not.toContain('allow read: if true');
   });

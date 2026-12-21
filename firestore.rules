@@ -2,89 +2,191 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // กฎสำหรับ Collection 'users'
-    match /users/{userId} {
-      allow read: if true; // สำหรับ Leaderboard
-      
-      // =========================================================================
-      // 🚨 จุดที่ 1: สิทธิ์การเขียนข้อมูลโปรไฟล์และ XP (Collection 'users')
-      // =========================================================================
-      // ปัจจุบัน: เปิดให้หน้าเว็บเซฟคะแนนตัวเองได้ แต่ห้ามผู้ใช้เพิ่มหรือแก้ไขฟิลด์ role เอง
-      allow create: if request.auth != null
-                    && request.auth.uid == userId
-                    && !request.resource.data.keys().hasAny(['role']);
-      allow update: if request.auth != null
-                    && request.auth.uid == userId
-                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']);
-      allow delete: if request.auth != null && request.auth.uid == userId; 
-      
-      // 🛡️ อนาคต (เมื่อคุณย้ายการคำนวณ XP ไปบน Cloud Functions หมดแล้ว):
-      // ให้ลบบรรทัด "ปัจจุบัน" ข้างบนทิ้ง แล้วเอาเครื่องหมาย // ออกจากบรรทัดข้างล่างนี้แทน
-      // allow write: if false;
 
-      match /{document=**} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedSchoolUser() {
+      return isSignedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.matches('.*@promma\\.ac\\.th$');
+    }
+
+    function validNonNegNumber(val, maxVal) {
+      return (val is int || val is float) && val >= 0 && val <= maxVal;
+    }
+
+    function validOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidUserData(data) {
+      return data.keys().size() <= 60
+        && validOptionalString(data, 'displayName', 80)
+        && validOptionalString(data, 'selectedTitle', 80)
+        && validOptionalString(data, 'selectedTheme', 40)
+        && validOptionalString(data, 'avatar', 300)
+        && (!('xp' in data) || validNonNegNumber(data.xp, 10000000))
+        && (!('totalXP' in data) || validNonNegNumber(data.totalXP, 10000000))
+        && (!('level' in data) || (data.level is int && data.level >= 1 && data.level <= 999));
+    }
+
+    function isValidLeaderboardData(data) {
+      return data.keys().hasOnly(['displayName', 'photoURL', 'xp', 'totalXP', 'level', 'lastUpdated'])
+        && validOptionalString(data, 'displayName', 80)
+        && validOptionalString(data, 'photoURL', 500)
+        && (!('xp' in data) || validNonNegNumber(data.xp, 10000000))
+        && (!('totalXP' in data) || validNonNegNumber(data.totalXP, 10000000))
+        && (!('level' in data) || (data.level is int && data.level >= 1 && data.level <= 999));
+    }
+
+    // Default deny for any unmatched path
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Collection: users
+    // =========================================================================
+    match /users/{userId} {
+      // Required by scripts/leaderboard.js and scripts/profile.js
+      allow read: if true;
+
+      // Prevent client-side creation/modification of privileged fields
+      allow create: if isOwner(userId)
+        && !request.resource.data.keys().hasAny(['role', 'isAdmin', 'email'])
+        && isValidUserData(request.resource.data);
+
+      allow update: if isOwner(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'isAdmin', 'email'])
+        && isValidUserData(request.resource.data);
+
+      allow delete: if isOwner(userId);
+
+      // Explicit subcollections (replaces broad /{document=**} wildcard)
+      match /quiz_history/{quizKey} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.keys().size() <= 40;
+      }
+
+      match /custom_quizzes/{customId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.keys().size() <= 30
+          && validOptionalString(request.resource.data, 'title', 150);
       }
     }
 
-
-    // Leaderboard
+    // =========================================================================
+    // Collection: leaderboard
+    // =========================================================================
     match /leaderboard/{userId} {
       allow read: if true;
-      
-      // =========================================================================
-      // 🚨 จุดที่ 2: สิทธิ์การเขียนกระดานจัดอันดับ (Collection 'leaderboard')
-      // =========================================================================
-      // ปัจจุบัน: เปิดให้หน้าเว็บอัปเดตคะแนนตัวเองลงกระดานได้
-      allow write: if request.auth != null && request.auth.uid == userId; 
-      
-      // 🛡️ อนาคต (เมื่อคุณใช้ Cloud Functions อัปเดต Leaderboard แล้ว):
-      // ให้ลบบรรทัด "ปัจจุบัน" ข้างบนทิ้ง แล้วเอาเครื่องหมาย // ออกจากบรรทัดข้างล่างนี้แทน
-      // allow write: if false;
+      allow create, update: if isOwner(userId)
+        && isValidLeaderboardData(request.resource.data);
+      allow delete: if isOwner(userId);
     }
 
-    // --- Challenge / Lobby System ---
+    // =========================================================================
+    // Collection: lobbies (Challenge / Multiplayer)
+    // =========================================================================
     match /lobbies/{lobbyId} {
-      // อนุญาตให้ใครก็ได้ที่ล็อกอินอ่านห้องได้
-      allow read: if request.auth != null;
-      
-      // อนุญาตให้สร้างห้อง หรืออัปเดตห้อง (เช่น เริ่มเกม, อัปเดตคะแนน)
-      allow create: if request.auth != null;
-      
-      // ในอุดมคติควรเขียนให้รัดกุมกว่านี้ แต่เบื้องต้นอนุญาตให้อัปเดตได้เพื่อไม่ให้ระบบ Join/Ready พัง
-      allow update: if request.auth != null; 
-      
-      // ลบห้อง: เฉพาะ Host (เช็คจาก field hostId) หรือใครก็ได้ (เพื่อความง่ายในการ Cleanup ถ้าจำเป็น)
-      allow delete: if request.auth != null && (resource.data.hostId == request.auth.uid || resource.data.hostId == null);
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && lobbyId.matches('^[0-9]{6}$')
+        && request.resource.data.hostId == request.auth.uid
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.hostName is string
+        && request.resource.data.hostName.size() <= 80
+        && request.resource.data.players is list
+        && request.resource.data.players.size() >= 1
+        && request.resource.data.players.size() <= 20
+        && request.resource.data.maxPlayers is int
+        && request.resource.data.maxPlayers >= 2
+        && request.resource.data.maxPlayers <= 20;
+
+      // Note: client uses status 'started' (challenge-manager.js startGame) and 'finished' (quiz-logic.js)
+      allow update: if isSignedIn()
+        && request.resource.data.hostId == resource.data.hostId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.players is list
+        && request.resource.data.players.size() <= 20
+        && request.resource.data.status in ['waiting', 'started', 'playing', 'finished']
+        && validOptionalString(request.resource.data, 'winnerName', 80)
+        && validOptionalString(request.resource.data, 'hostName', 80)
+        && (!('maxPlayers' in request.resource.data)
+          || (request.resource.data.maxPlayers is int && request.resource.data.maxPlayers >= 2 && request.resource.data.maxPlayers <= 20))
+        && (
+          (resource.data.hostId == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'mode', 'quizConfig', 'status', 'players', 'winnerName',
+              'startedAt', 'finishedAt', 'maxPlayers', 'hostName'
+            ]))
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players'])
+          || (resource.data.status in ['started', 'playing']
+            && request.resource.data.status == 'finished'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players', 'status', 'winnerName']))
+        );
+
+      allow delete: if isSignedIn() && resource.data.hostId == request.auth.uid;
 
       // Subcollection: messages (Chat)
       match /messages/{messageId} {
-        allow read, create: if request.auth != null;
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'avatar', 'text', 'timestamp'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 80
+          && validOptionalString(request.resource.data, 'avatar', 300)
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500;
+        allow update, delete: if false;
       }
 
-      // Subcollection: presence (Heartbeat) - MISSING IN PREVIOUS RULES
+      // Subcollection: presence (Heartbeat)
       match /presence/{uid} {
-        allow read: if request.auth != null;
-        allow write: if request.auth != null && request.auth.uid == uid;
+        allow read: if isSignedIn();
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().size() <= 10;
+        allow delete: if isOwner(uid);
       }
 
-      // Subcollection: typing (Typing Indicator) - MISSING IN PREVIOUS RULES
+      // Subcollection: typing (Typing Indicator)
       match /typing/{uid} {
-        allow read: if request.auth != null;
-        allow write: if request.auth != null && request.auth.uid == uid;
+        allow read: if isSignedIn();
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().size() <= 10;
+        allow delete: if isOwner(uid);
       }
     }
 
-    // Student Scores — read-only (จำกัดเฉพาะบัญชีโรงเรียน @promma.ac.th)
+    // =========================================================================
+    // Student Scores — read-only for verified @promma.ac.th accounts
+    // =========================================================================
     match /student_scores/{studentId} {
-      allow read: if request.auth != null && request.auth.token.email != null && request.auth.token.email.matches('.*@promma\\.ac\\.th$');
+      allow read: if isVerifiedSchoolUser();
       allow write: if false;
     }
 
-    // Pre-computed summary statistics — read-only (จำกัดเฉพาะบัญชีโรงเรียน @promma.ac.th)
+    // Pre-computed summary statistics — read-only for verified @promma.ac.th accounts
     match /scores_summaries/{semesterId} {
-      allow read: if request.auth != null && request.auth.token.email != null && request.auth.token.email.matches('.*@promma\\.ac\\.th$');
+      allow read: if isVerifiedSchoolUser();
       allow write: if false;
     }
   }

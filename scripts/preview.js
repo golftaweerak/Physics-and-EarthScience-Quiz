@@ -413,36 +413,27 @@ function createQuestionElement(item, displayIndex, keyword) {
 function styleContainedImages(container) {
     container.querySelectorAll('img').forEach(img => {
         // Skip if the image is already wrapped/styled to prevent re-processing
-        if (img.closest('.image-wrapper')) {
+        if (img.closest('.image-wrapper, .zoomable-img-wrap')) {
             return;
         }
 
-        // Create a wrapper for centering, spacing, and adding a caption.
+        // Create a wrapper for centering and spacing.
+        // Do NOT wrap in <a> so enhanceZoomableImages() can attach the Lightbox trigger.
         const wrapper = document.createElement('div');
         wrapper.className = 'image-wrapper my-4 text-center';
-
-        // Create a link to open the image in a new tab for a larger view.
-        const link = document.createElement('a');
-        link.href = img.src;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.title = 'คลิกเพื่อดูภาพขยาย';
-        // The 'group' class allows the image to scale on link hover.
-        link.className = 'inline-block group';
 
         // Apply Tailwind classes for styling the image.
         img.classList.add(
             'max-w-full', 'h-auto', 'rounded-lg', 'shadow-md', 'border',
             'border-gray-200', 'dark:border-gray-700',
-            'transition-transform', 'duration-300', 'group-hover:scale-105', 'cursor-pointer'
+            'transition-transform', 'duration-300', 'cursor-zoom-in'
         );
 
-        // Replace the original image with the new structure: wrapper > link > img
+        // Replace the original image with the new structure: wrapper > img
         if (img.parentNode) {
             img.parentNode.replaceChild(wrapper, img);
         }
-        link.appendChild(img);
-        wrapper.appendChild(link);
+        wrapper.appendChild(img);
     });
 }
 
@@ -1257,6 +1248,9 @@ export async function initializePreviewPage() {
                 throwOnError: false
             });
         }
+        styleContainedImages(modalDescription);
+        enhanceScrollableMath(modalDescription);
+        enhanceZoomableImages(modalDescription);
         scenarioModal.open(triggerElement);
     };
 

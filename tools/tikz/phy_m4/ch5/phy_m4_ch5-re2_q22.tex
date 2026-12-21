@@ -1,0 +1,34 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}[scale=0.95]
+  % Ground
+  \draw[ground] (-2.2, -0.35) rectangle (2.6, 0);
+  \draw[line width=1.1pt, color=tbink] (-2.2, 0) -- (2.6, 0);
+
+  % Vertical spring
+  \draw[spring] (0, 0) -- (0, 2.2);
+  % Top plate of spring
+  \draw[line width=2pt, color=navy] (-0.55, 2.2) -- (0.55, 2.2);
+
+  % Block above spring
+  \draw[block] (-0.45, 3.6) rectangle (0.45, 4.35);
+  \node[font=\small\bfseries, color=navy] at (0, 3.975) {$2\text{ kg}$};
+  \node[labelbox, text=tbmuted, above=3pt] at (0, 4.35) {ปล่อยจากหยุดนิ่ง ($v = 0$)};
+
+  % Fall arrow
+  \draw[vel] (0, 3.5) -- (0, 2.75);
+
+  % Reference dashed lines
+  \draw[dashed, color=tbmuted] (0.55, 3.6) -- (1.85, 3.6);
+  \draw[dashed, color=tbmuted] (0.55, 2.2) -- (1.85, 2.2);
+  \draw[dashed, color=rose!70] (0.55, 1.3) -- (1.85, 1.3);
+
+  % Dimensions
+  \draw[dim] (1.6, 2.2) -- (1.6, 3.6) node[midway, right=2pt, labelbox, text=tbink] {$h = 0.6\text{ m}$};
+  \draw[dim, color=rose] (1.6, 1.3) -- (1.6, 2.2) node[midway, right=2pt, labelbox, text=rose] {$x =\ ?$};
+
+  % Spring constant label
+  \node[labelbox, text=navy, left=10pt] at (-0.25, 1.1) {$k = 800\text{ N/m}$};
+\end{tikzpicture}
+\end{document}

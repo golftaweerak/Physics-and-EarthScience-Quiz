@@ -376,7 +376,7 @@ export class ScientificCalculator {
             gap: 0.35rem;
         }
         body.calc-docked-open {
-            padding-bottom: 50dvh !important;
+            padding-bottom: calc(46dvh + 5.5rem) !important;
         }
         
         .c-btn.active-shift { color: #f6e05e !important; text-shadow: 0 0 2px rgba(246, 224, 94, 0.4); }
