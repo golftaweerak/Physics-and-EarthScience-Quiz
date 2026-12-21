@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -16,6 +17,37 @@ import tempfile
 from pathlib import Path
 
 import fitz  # PyMuPDF
+
+
+SVG_DIM_RE = re.compile(r"(?:width|height)\s*=\s*['\"]([0-9]+(?:\.[0-9]+)?)(?:pt|bp|px)?['\"]")
+SVG_WIDTH_RE = re.compile(r"<svg\b[^>]*\bwidth\s*=\s*['\"]([0-9]+(?:\.[0-9]+)?)(?:pt|bp|px)?['\"]", re.IGNORECASE | re.DOTALL)
+SVG_HEIGHT_RE = re.compile(r"<svg\b[^>]*\bheight\s*=\s*['\"]([0-9]+(?:\.[0-9]+)?)(?:pt|bp|px)?['\"]", re.IGNORECASE | re.DOTALL)
+SVG_DRAWN_RE = re.compile(
+    r"<path\b[^>]*(?:\bstroke|\bfill)\s*=|<(?:line|rect|circle|ellipse|polygon|polyline)\b",
+    re.IGNORECASE,
+)
+
+
+def validate_svg(svg_path: Path) -> tuple[bool, str]:
+    """Ensure the generated SVG has reasonable dimensions, drawn geometry, and visible opacity."""
+    if not svg_path.exists():
+        return False, "SVG file was not created"
+    text = svg_path.read_text(encoding="utf-8", errors="replace")
+    wm = SVG_WIDTH_RE.search(text)
+    hm = SVG_HEIGHT_RE.search(text)
+    if not wm or not hm:
+        return False, "missing numeric width/height attributes"
+    width = float(wm.group(1))
+    height = float(hm.group(1))
+    if width < 30.0 or height < 30.0:
+        return False, f"suspiciously small SVG dimensions ({width:.1f} x {height:.1f})"
+    body = text.split("</defs>", 1)[1] if "</defs>" in text else text
+    if not SVG_DRAWN_RE.search(body):
+        return False, "SVG body contains no drawn vector shapes/paths after </defs>"
+    zero_opacity_count = len(re.findall(r"(?:stroke-opacity|fill-opacity|(?<![a-z-])opacity)\s*=\s*['\"]0(?:\.0+)?['\"]", body))
+    if zero_opacity_count > 5:
+        return False, f"SVG contains {zero_opacity_count} invisible opacity=0 elements"
+    return True, f"{width:.1f} x {height:.1f}"
 
 
 def collect_tex_files(target_dir: Path, single_file: Path | None) -> list[Path]:
@@ -70,39 +102,34 @@ def compile_diagram(
         local_tex = work_dir / tex_file.name
         shutil.copy2(tex_file, local_tex)
 
-        if fmt in ("svg", "both"):
-            res = run_cmd(
-                ["xelatex", "-no-pdf", "-interaction=nonstopmode", "-halt-on-error", local_tex.name],
-                work_dir,
-                env,
-            )
-            if res.returncode != 0:
-                print(f"[FAIL] xelatex -no-pdf failed for {tex_file.name}:\n{res.stdout[-1200:]}\n{res.stderr[-600:]}")
-                return False
+        res = run_cmd(
+            ["xelatex", "-interaction=nonstopmode", "-halt-on-error", local_tex.name],
+            work_dir,
+            env,
+        )
+        if res.returncode != 0:
+            print(f"[FAIL] xelatex PDF failed for {tex_file.name}:\n{res.stdout[-1200:]}\n{res.stderr[-600:]}")
+            return False
 
-            xdv_file = work_dir / f"{stem}.xdv"
+        pdf_file = work_dir / f"{stem}.pdf"
+
+        if fmt in ("svg", "both"):
             svg_out = out_dir / f"{stem}.svg"
             res_svg = run_cmd(
-                ["dvisvgm", "--no-fonts", "--exact-bbox", f"--output={svg_out}", str(xdv_file)],
+                ["pdftocairo", "-svg", str(pdf_file), str(svg_out)],
                 work_dir,
                 env,
             )
             if res_svg.returncode != 0 or not svg_out.exists():
-                print(f"[FAIL] dvisvgm failed for {tex_file.name}:\n{res_svg.stdout[-800:]}\n{res_svg.stderr[-800:]}")
+                print(f"[FAIL] pdftocairo -svg failed for {tex_file.name}:\n{res_svg.stdout[-800:]}\n{res_svg.stderr[-800:]}")
                 return False
-            print(f"[OK] SVG -> {svg_out}")
+            valid, info = validate_svg(svg_out)
+            if not valid:
+                print(f"[FAIL] invalid SVG for {tex_file.name}: {info}")
+                return False
+            print(f"[OK] SVG -> {svg_out} ({info})")
 
         if fmt in ("png", "both"):
-            res = run_cmd(
-                ["xelatex", "-interaction=nonstopmode", "-halt-on-error", local_tex.name],
-                work_dir,
-                env,
-            )
-            if res.returncode != 0:
-                print(f"[FAIL] xelatex PDF failed for {tex_file.name}:\n{res.stdout[-1200:]}\n{res.stderr[-600:]}")
-                return False
-
-            pdf_file = work_dir / f"{stem}.pdf"
             png_out = out_dir / f"{stem}.png"
             doc = fitz.open(str(pdf_file))
             try:

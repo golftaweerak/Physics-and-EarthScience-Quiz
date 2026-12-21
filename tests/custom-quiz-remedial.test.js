@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { quizItems as ch4RemedialItems } from '../data/phy_m4/phy_m4_ch4-re1-data.js';
 import { quizItems as ch5RemedialItems } from '../data/phy_m4/phy_m4_ch5-re1-data.js';
 import { quizItems as ch5Remedial2Items } from '../data/phy_m4/phy_m4_ch5-re2-data.js';
+import { quizItems as ch5Remedial3Items } from '../data/phy_m4/phy_m4_ch5-re3-data.js';
 import {
   buildGroupedQuizData,
   getRemedialBucketKey,
@@ -252,6 +253,61 @@ describe('Chapter 5 Remedial 2 Dataset (Conservation of Energy)', () => {
 
       expect(perBucket.size).toBe(4);
       expect(Array.from(perBucket.values()).sort()).toEqual([1, 1, 1, 2]);
+    }
+  });
+});
+
+describe('Chapter 5 Remedial 3 Dataset (Simple Machines - All 6 Types)', () => {
+  it('should contain 60 unique fill-in-number questions evenly split across all 6 simple machines', () => {
+    expect(ch5Remedial3Items).toHaveLength(60);
+
+    const countsByTopic = new Map();
+    const seenQuestions = new Set();
+
+    for (const q of ch5Remedial3Items) {
+      expect(q.type).toBe('fill-in-number');
+      expect(typeof q.answer).toBe('number');
+      expect(Number.isFinite(q.answer)).toBe(true);
+      expect(q.subCategory?.main).toBe('บทที่ 5: งานและพลังงาน');
+      expect(q.subCategory?.specific).toBe('ซ่อมบทที่ 5 ครั้งที่ 3');
+      expect(q.remedialTopic).toBeTruthy();
+
+      expect(seenQuestions.has(q.question)).toBe(false);
+      seenQuestions.add(q.question);
+
+      countsByTopic.set(q.remedialTopic, (countsByTopic.get(q.remedialTopic) || 0) + 1);
+    }
+
+    expect(countsByTopic.get('คาน (Lever)')).toBe(10);
+    expect(countsByTopic.get('รอก (Pulley)')).toBe(10);
+    expect(countsByTopic.get('พื้นเอียง (Inclined Plane)')).toBe(10);
+    expect(countsByTopic.get('ล้อและเพลา (Wheel and Axle)')).toBe(10);
+    expect(countsByTopic.get('ลิ่ม (Wedge)')).toBe(10);
+    expect(countsByTopic.get('สกรู (Screw)')).toBe(10);
+  });
+
+  it('should sample 5 distinct simple machines when count=5 and all 6 when count=6 across 100 runs', () => {
+    const taggedQuestions = ch5Remedial3Items.map((q) => ({
+      ...q,
+      sourceQuizCategory: 'PhysicsM4',
+    }));
+
+    const grouped = buildGroupedQuizData(taggedQuestions);
+    const selectedChapters = new Set();
+    const selectedTopics = new Set(['PhysicsM4___บทที่ 5: งานและพลังงาน___ซ่อมบทที่ 5 ครั้งที่ 3']);
+
+    for (let run = 0; run < 100; run++) {
+      const res5 = selectBalancedRemedialQuestions(grouped, selectedChapters, selectedTopics, 5);
+      expect(res5.totalAvailable).toBe(60);
+      expect(res5.bucketCount).toBe(6);
+      expect(res5.chosen).toHaveLength(5);
+      const buckets5 = new Set(res5.chosen.map((q) => getRemedialBucketKey(q, 'PhysicsM4', 'บทที่ 5: งานและพลังงาน', 'ซ่อมบทที่ 5 ครั้งที่ 3')));
+      expect(buckets5.size).toBe(5);
+
+      const res6 = selectBalancedRemedialQuestions(grouped, selectedChapters, selectedTopics, 6);
+      expect(res6.chosen).toHaveLength(6);
+      const buckets6 = new Set(res6.chosen.map((q) => getRemedialBucketKey(q, 'PhysicsM4', 'บทที่ 5: งานและพลังงาน', 'ซ่อมบทที่ 5 ครั้งที่ 3')));
+      expect(buckets6.size).toBe(6);
     }
   });
 });
