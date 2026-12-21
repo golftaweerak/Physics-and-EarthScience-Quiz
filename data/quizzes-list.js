@@ -277,6 +277,19 @@ export const quizList = [
     "isRemedialOnly": true
   },
   {
+    "id": "phy_m4/phy_m4_ch5-re3",
+    "title": "ซ่อม บทที่ 5 ครั้งที่ 3",
+    "amount": 60,
+    "description": "บทที่ 5: งานและพลังงาน (สอบซ่อมครั้งที่ 3 - เครื่องกลอย่างง่าย 6 ชนิด)",
+    "url": "./quiz/index.html?id=phy_m4/phy_m4_ch5-re3",
+    "storageKey": "quizState-phy_m4_ch5-re3",
+    "icon": "./assets/icons/exam-time.png",
+    "altText": "ไอคอนสำหรับ phy_m4_ch5-re3",
+    "category": "PhysicsM4",
+    "subCategory": "บทที่ 5: งานและพลังงาน",
+    "isRemedialOnly": true
+  },
+  {
     "id": "phy_m4/phy_m4_mid1-exam-1",
     "title": "แนวข้อสอบกลางภาค 1 ชุดที่ 1",
     "amount": 40,
