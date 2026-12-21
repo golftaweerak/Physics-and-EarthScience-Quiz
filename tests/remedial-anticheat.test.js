@@ -20,10 +20,13 @@ vi.mock('../scripts/syllabus-manager.js', () => ({ getSyllabusForCategory: vi.fn
 import {
   REMEDIAL_MAX_TAB_SWITCHES,
   REMEDIAL_HINT_COST,
+  REMEDIAL_TAB_CLOSE_GRACE_SECONDS,
+  REMEDIAL_MAX_AWAY_SECONDS,
   computeRemainingSeconds,
   detectSplitScreenViewport,
   getResultInfo,
 } from '../scripts/quiz-logic.js';
+import { getQuizProgress } from '../scripts/data-manager.js';
 import { buildGroupedQuizData } from '../scripts/custom-quiz-handler.js';
 
 const repoRoot = path.resolve(process.cwd());
@@ -99,13 +102,26 @@ describe('Split-screen viewport detector (detectSplitScreenViewport)', () => {
     expect(phoneWithKeyboard.isSplit).toBe(false);
   });
 
-  it('detects Android vertical split-screen on phones via outerHeight', () => {
+  it('detects Android vertical split-screen and landscape side-by-side split on phones', () => {
     const androidSplit = detectSplitScreenViewport({
       innerWidth: 390, innerHeight: 380, outerHeight: 410,
       screenWidth: 390, screenHeight: 844, orientationType: 'portrait-primary',
     });
     expect(androidSplit.isSplit).toBe(true);
     expect(androidSplit.reason).toBe('mobile_vertical_split');
+
+    const androidLandscapeSplit = detectSplitScreenViewport({
+      innerWidth: 410, innerHeight: 390, outerHeight: 390,
+      screenWidth: 390, screenHeight: 844, orientationType: 'landscape-primary',
+    });
+    expect(androidLandscapeSplit.isSplit).toBe(true);
+    expect(androidLandscapeSplit.reason).toBe('mobile_landscape_split');
+
+    const normalLandscapePhone = detectSplitScreenViewport({
+      innerWidth: 780, innerHeight: 390, outerHeight: 390,
+      screenWidth: 390, screenHeight: 844, orientationType: 'landscape-primary',
+    });
+    expect(normalLandscapePhone.isSplit).toBe(false);
   });
 
   it('detects Desktop side-by-side windows and ignores zero-sized jsdom screens', () => {
@@ -134,9 +150,45 @@ describe('Remedial disqualification result formatting', () => {
     });
     expect(REMEDIAL_MAX_TAB_SWITCHES).toBe(3);
     expect(REMEDIAL_HINT_COST).toBe(10);
+    expect(REMEDIAL_TAB_CLOSE_GRACE_SECONDS).toBe(10);
+    expect(REMEDIAL_MAX_AWAY_SECONDS).toBe(45);
     expect(info.isPassed).toBe(false);
     expect(info.circleMainText).toBe('ไม่ผ่าน');
     expect(info.title).toContain('สลับหน้าจอเกินกำหนด');
+  });
+
+  it('forces fail result when cumulative awaySeconds exceeds 45s limit', () => {
+    const info = getResultInfo(60, {
+      isRemedial: true,
+      correctAnswers: 3,
+      answeredCount: 3,
+      totalQuestions: 5,
+      passingScore: 3,
+      remedialFailedReason: 'away_time_limit',
+      awaySeconds: 50,
+    });
+    expect(info.isPassed).toBe(false);
+    expect(info.circleMainText).toBe('ไม่ผ่าน');
+    expect(info.title).toContain('ออกนอกหน้าจอนานเกินกำหนด');
+    expect(info.message).toContain('50 วินาที');
+
+    const key = 'quizState-remedial_away_dq';
+    localStorage.setItem(key, JSON.stringify({
+      currentQuestionIndex: 2,
+      score: 3,
+      shuffledQuestions: [{ type: 'fill-in-number' }, {}, {}, {}, {}],
+      userAnswers: [{ isCorrect: true }, { isCorrect: true }, { isCorrect: true }, null, null],
+      isFinished: true,
+      isRemedial: true,
+      passingScore: 3,
+      remedialFailedReason: 'away_time_limit',
+      awaySeconds: 50,
+    }));
+    const progress = getQuizProgress(key, 5);
+    expect(progress.isFinished).toBe(true);
+    expect(progress.remedialPassed).toBe(false);
+    expect(progress.remedialFailedReason).toBe('away_time_limit');
+    localStorage.removeItem(key);
   });
 });
 
@@ -177,13 +229,21 @@ describe('Remedial anti-cheat source contracts', () => {
     expect(logic).toContain('remedial-proctor-badge');
     expect(logic).toContain('remedial-split-screen-overlay');
     expect(logic).toContain("disqualifyRemedial('tab_switch_limit')");
+    expect(logic).toContain("disqualifyRemedial('away_time_limit')");
+    expect(logic).toContain('lastUnloadTimestamp');
     expect(logic).toContain('elements.restartBtn?.classList.add(\'hidden\')');
 
     const handler = fs.readFileSync(path.join(repoRoot, 'scripts/custom-quiz-handler.js'), 'utf8');
     expect(handler).toContain('ดูผลสอบซ่อม');
     expect(handler).toContain('isRemedialCard ? \'\'');
     expect(handler).toContain('if (savedQuizzes[quizIndex].isRemedial)');
+    expect(handler).toContain('const canDeleteCard = !(isRemedialCard && isInProgress);');
+    expect(handler).toContain('ไม่สามารถลบชุดสอบซ่อมที่กำลังทำค้างอยู่ได้');
     expect(handler).toContain('if (!q || !q.subCategory || q.isRemedialOnly) return false;');
+
+    const gamification = fs.readFileSync(path.join(repoRoot, 'scripts/gamification.js'), 'utf8');
+    expect(gamification).toContain("if (key.includes('remedial_')) continue;");
+    expect(gamification).toContain('if (data?.isRemedial) continue;');
 
     const loader = fs.readFileSync(path.join(repoRoot, 'scripts/quiz-loader.js'), 'utf8');
     expect(loader).toContain('if (quizInfo.isRemedialOnly)');

@@ -593,6 +593,12 @@ export function initializeCustomQuizHandler() {
         const quizToDelete = savedQuizzes.find(q => q.customId === customId);
         if (!quizToDelete) return;
 
+        const progress = getQuizProgress(quizToDelete.storageKey, quizToDelete.questions?.length || 0);
+        if (quizToDelete.isRemedial && progress.hasProgress && !progress.isFinished) {
+            showToast("ไม่สามารถลบได้", "ไม่สามารถลบชุดสอบซ่อมที่กำลังทำค้างอยู่ได้ กรุณาทำให้เสร็จสิ้นก่อน", "🔒", "warning");
+            return;
+        }
+
         // Local Deletion
         if (quizToDelete.storageKey) localStorage.removeItem(quizToDelete.storageKey);
         const updatedQuizzes = savedQuizzes.filter((q) => q.customId !== customId);
@@ -697,7 +703,11 @@ export function initializeCustomQuizHandler() {
         let displayPercent = progress.percentage;
 
         if (isRemedial && progress.isFinished) {
-            if (remedialFailedReason === 'tab_switch_limit') {
+            if (remedialFailedReason === 'away_time_limit') {
+                progressText = `ไม่ผ่านสอบซ่อม (ออกนอกจอนานเกินกำหนด)`;
+                progressBarColor = 'bg-red-600';
+                displayPercent = 100;
+            } else if (remedialFailedReason === 'tab_switch_limit') {
                 progressText = `ไม่ผ่านสอบซ่อม (สลับหน้าจอเกินกำหนด)`;
                 progressBarColor = 'bg-red-600';
                 displayPercent = 100;
@@ -755,6 +765,7 @@ export function initializeCustomQuizHandler() {
             const progress = getQuizProgress(quiz.storageKey, totalQuestions);
             const isInProgress = progress.hasProgress && !progress.isFinished;
             const isRemedialCard = Boolean(quiz.isRemedial);
+            const canDeleteCard = !(isRemedialCard && isInProgress);
             const buttonText = progress.isFinished
                 ? (isRemedialCard ? "ดูผลสอบซ่อม" : "ดูผล / ทำใหม่")
                 : (isInProgress ? "ทำต่อ" : "เริ่มทำ");
@@ -830,7 +841,7 @@ export function initializeCustomQuizHandler() {
                                 </div>
                                 <div data-view-controls class="flex items-center gap-1 flex-shrink-0">
                                     ${isRemedialCard ? '' : `<button data-action="edit" aria-label="แก้ไขชื่อ" class="p-2 text-gray-500 hover:bg-yellow-100 hover:text-yellow-600 dark:hover:bg-yellow-900/50 dark:hover:text-yellow-400 rounded-full transition"><svg class="h-5 w-5 pointer-events-none" width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" /><path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" /></svg></button>`}
-                                    <button data-action="delete" aria-label="ลบแบบทดสอบ" class="p-2 text-gray-500 hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-900/50 dark:hover:text-red-400 rounded-full transition"><svg class="h-5 w-5 pointer-events-none" width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg></button>
+                                    ${canDeleteCard ? `<button data-action="delete" aria-label="ลบแบบทดสอบ" class="p-2 text-gray-500 hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-900/50 dark:hover:text-red-400 rounded-full transition"><svg class="h-5 w-5 pointer-events-none" width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" /></svg></button>` : `<span title="กำลังสอบซ่อมอยู่ ไม่สามารถลบได้" class="p-2 text-amber-600 dark:text-amber-400" aria-label="ล็อกการลบระหว่างสอบซ่อม">🔒</span>`}
                                 </div>
                             </div>
                             <div data-edit-controls class="hidden flex items-center gap-2 mt-1">

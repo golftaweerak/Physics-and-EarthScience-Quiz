@@ -75,7 +75,7 @@ test('remedial mode anti-cheat, wall-clock timer, split-view guard, and genuine 
   await expect(rulesBanner).toContainText('ไม่เปิดเฉลยระหว่างสอบ');
   await expect(rulesBanner).toContainText('-10 XP');
   await expect(rulesBanner).toContainText('Split View');
-  await expect(rulesBanner).toContainText('เกิน 3 ครั้งถือว่าสอบซ่อมไม่ผ่านทันที');
+  await expect(rulesBanner).toContainText('เกิน 3 ครั้ง หรือหายไปรวมเกิน 45 วินาที ถือว่าสอบซ่อมไม่ผ่านทันที');
 
   await saveScreenshot(page, 'remedial_start_rules.png');
 
@@ -298,4 +298,82 @@ test('remedial hint genuinely deducts 10 XP immediately, blocks when XP < 10, an
   await expect(page.locator('#hint-text')).toBeVisible();
   gameData = await page.evaluate(() => JSON.parse(localStorage.getItem('app_gamification_data') || '{}'));
   expect(gameData.xp).toBe(15);
+});
+
+test('in-progress remedial card locks delete and close-tab gap > 45s auto-disqualifies', async ({ page }) => {
+  const remedialId = 'remedial_tabclose_test_001';
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('./?dev=true');
+  await page.waitForSelector('body[data-app-initialized="true"]', { timeout: 30000 });
+
+  // Seed an in-progress remedial quiz
+  await page.evaluate((id) => {
+    const existingList = JSON.parse(localStorage.getItem('customQuizzesList') || '[]');
+    existingList.push({
+      customId: id,
+      title: 'สอบซ่อม: ทดสอบปิดแท็บหนี',
+      description: 'ทดสอบปิดแท็บและล็อกลบ',
+      questions: [
+        { type: 'fill-in-number', question: '1 + 1 = ?', answer: 2 },
+        { type: 'fill-in-number', question: '2 + 3 = ?', answer: 5 },
+      ],
+      timerMode: 'overall',
+      customTime: 600,
+      category: 'Custom',
+      categoryDisplay: 'แบบทดสอบสอบซ่อม',
+      isRemedial: true,
+      passingScore: 2,
+      storageKey: `quizState-${id}`,
+    });
+    localStorage.setItem('customQuizzesList', JSON.stringify(existingList));
+    localStorage.setItem(`quizState-${id}`, JSON.stringify({
+      currentQuestionIndex: 0,
+      score: 0,
+      shuffledQuestions: [
+        { type: 'fill-in-number', question: '1 + 1 = ?', answer: 2 },
+        { type: 'fill-in-number', question: '2 + 3 = ?', answer: 5 },
+      ],
+      userAnswers: [null, null],
+      timerMode: 'overall',
+      timeLeft: 590,
+      initialTime: 600,
+      deadlineTimestamp: Date.now() + 590_000,
+      lastUnloadTimestamp: Date.now() - 5_000,
+      tabSwitchCount: 0,
+      awaySeconds: 0,
+      splitScreenCount: 0,
+      isFinished: false,
+      isRemedial: true,
+      passingScore: 2,
+    }));
+  }, remedialId);
+
+  // 1. In Hub: delete button must be locked/hidden while remedial quiz is in progress
+  await page.reload();
+  await page.waitForSelector('body[data-app-initialized="true"]', { timeout: 30000 });
+  await page.locator('#create-custom-quiz-btn').click({ force: true });
+  await expect(page.locator('#custom-quiz-hub-modal')).toBeVisible({ timeout: 15000 });
+  const card = page.locator(`.custom-quiz-item[data-quiz-id="${remedialId}"]`);
+  await expect(card).toBeVisible({ timeout: 15000 });
+  await expect(card.locator('button[data-action="delete"]')).toHaveCount(0);
+  await expect(card.locator('button[data-action="edit"]')).toHaveCount(0);
+
+  // 2. Simulate closing tab and returning 50 seconds later (> 10s grace & > 45s cumulative away cap)
+  await page.evaluate((id) => {
+    const key = `quizState-${id}`;
+    const saved = JSON.parse(localStorage.getItem(key) || '{}');
+    saved.lastUnloadTimestamp = Date.now() - 50_000;
+    localStorage.setItem(key, JSON.stringify(saved));
+  }, remedialId);
+
+  await page.goto(`./quiz/index.html?id=${remedialId}&dev=true`);
+  await page.waitForSelector('body[data-app-initialized="true"]', { timeout: 30000 });
+
+  await expect(page.locator('#result-screen')).toBeVisible({ timeout: 15000 });
+  const proofCard = page.locator('#remedial-proof-card');
+  await expect(proofCard).toBeVisible();
+  await expect(proofCard).toContainText('ไม่ผ่านเกณฑ์ (ออกนอกจอนานเกินกำหนด)');
+  await expect(proofCard).toContainText('สลับหน้าจอ 1/3 ครั้ง');
+  await expect(proofCard).toContainText('/45 วิ');
+  await expect(page.locator('#restart-btn')).toBeHidden();
 });

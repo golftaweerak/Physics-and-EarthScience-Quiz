@@ -8,6 +8,8 @@ import { authManager } from './auth-manager.js';
 
 export const REMEDIAL_MAX_TAB_SWITCHES = 3;
 export const REMEDIAL_HINT_COST = 10;
+export const REMEDIAL_TAB_CLOSE_GRACE_SECONDS = 10;
+export const REMEDIAL_MAX_AWAY_SECONDS = 45;
 
 /**
  * Computes remaining countdown seconds from a wall-clock deadline timestamp.
@@ -53,9 +55,16 @@ export function detectSplitScreenViewport(metrics = {}) {
   const expectedFullWidth = isLandscape ? maxDim : minDim;
   const expectedFullHeight = isLandscape ? minDim : maxDim;
 
-  // Phone (shortest side < 600px): check outerHeight ratio for Android vertical split-screen
-  // (virtual keyboard shrinks innerHeight, not outerHeight)
+  // Phone (shortest side < 600px): check width in landscape and outerHeight in portrait
+  // (virtual keyboard shrinks innerHeight, not outerHeight or landscape width)
   if (minDim < 600) {
+    if (isLandscape) {
+      const widthRatio = innerWidth / expectedFullWidth;
+      if (widthRatio < 0.78) {
+        return { isSplit: true, reason: 'mobile_landscape_split', ratio: Number(widthRatio.toFixed(3)) };
+      }
+      return { isSplit: false, reason: null, ratio: Number(widthRatio.toFixed(3)) };
+    }
     if (outerHeight > 0 && outerHeight <= expectedFullHeight) {
       const outerHeightRatio = outerHeight / expectedFullHeight;
       if (outerHeightRatio < 0.68) {
@@ -379,6 +388,7 @@ export function init(quizData, storageKey, quizTitle, customTime, action, isChal
   state.tabSwitchCount = 0;
   state.awaySeconds = 0;
   state.splitScreenCount = 0;
+  state.lastUnloadTimestamp = null;
   state.isAway = false;
   state.awayStartedAt = null;
   state.isSplitBlocked = false;
@@ -2156,6 +2166,7 @@ function showResults(isViewOnly = false) {
     formattedTime,
     remedialFailedReason: state.remedialFailedReason,
     tabSwitchCount: state.tabSwitchCount || 0,
+    awaySeconds: state.awaySeconds || 0,
   });
 
   // --- GAMIFICATION: Calculate XP and Check Badges ---
@@ -2553,6 +2564,21 @@ export function getResultInfo(percentage, options = {}) {
     const total = Number(options.totalQuestions ?? 5);
     const timeSuffix = options.formattedTime ? ` · ใช้เวลา ${options.formattedTime}` : '';
 
+    if (options.remedialFailedReason === 'away_time_limit') {
+      const awaySec = Math.round(Number(options.awaySeconds) || 0);
+      return {
+        title: "ไม่ผ่านการสอบซ่อม (ออกนอกหน้าจอนานเกินกำหนด)",
+        message: `ระบบตรวจพบการออกนอกหน้าจอ/ปิดแท็บสะสม ${awaySec} วินาที (เกินเกณฑ์ ${REMEDIAL_MAX_AWAY_SECONDS} วินาที) จึงปรับเป็นไม่ผ่านอัตโนมัติ กรุณาสร้างชุดสอบซ่อมใหม่`,
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>`,
+        colorClass: "text-rose-600",
+        circlePercent: 0,
+        circleMainText: "ไม่ผ่าน",
+        circleSubText: `ออกนอกจอเกิน ${REMEDIAL_MAX_AWAY_SECONDS} วิ`,
+        circleColorClass: "text-rose-600",
+        isPassed: false,
+      };
+    }
+
     if (options.remedialFailedReason === 'tab_switch_limit') {
       const switchCount = Number(options.tabSwitchCount) || (REMEDIAL_MAX_TAB_SWITCHES + 1);
       return {
@@ -2929,7 +2955,7 @@ function buildResultsLayout(resultInfo, stats) {
   // --- Remedial Proof Card (screenshot-friendly for teacher verification) ---
   if (state.isRemedial) {
     const isPassed = Boolean(resultInfo.isPassed);
-    const isDisqualified = stats.remedialFailedReason === 'tab_switch_limit';
+    const isDisqualified = stats.remedialFailedReason === 'tab_switch_limit' || stats.remedialFailedReason === 'away_time_limit';
     const user = authManager?.currentUser || null;
     const verifiedSchool = isSchoolEmail(user);
     const identityText = user
@@ -2945,9 +2971,11 @@ function buildResultsLayout(resultInfo, stats) {
     const splitCount = Number(stats.splitScreenCount ?? state.splitScreenCount) || 0;
     const xpSpent = Number(stats.remedialXpSpent ?? state.remedialXpSpent) || 0;
     const itemsUsedArr = Array.isArray(stats.remedialItemsUsed) ? stats.remedialItemsUsed : (state.remedialItemsUsed || []);
-    const statusLabel = isDisqualified
-      ? 'ไม่ผ่านเกณฑ์ (สลับหน้าจอเกินกำหนด)'
-      : (isPassed ? 'ผ่านเกณฑ์' : 'ยังไม่ผ่านเกณฑ์');
+    const statusLabel = stats.remedialFailedReason === 'away_time_limit'
+      ? 'ไม่ผ่านเกณฑ์ (ออกนอกจอนานเกินกำหนด)'
+      : (stats.remedialFailedReason === 'tab_switch_limit'
+        ? 'ไม่ผ่านเกณฑ์ (สลับหน้าจอเกินกำหนด)'
+        : (isPassed ? 'ผ่านเกณฑ์' : 'ยังไม่ผ่านเกณฑ์'));
 
     const proofCard = document.createElement('div');
     proofCard.id = 'remedial-proof-card';
@@ -2972,7 +3000,7 @@ function buildResultsLayout(resultInfo, stats) {
         <div><span class="text-gray-500 dark:text-gray-400">ผลการทำ:</span> <span class="font-semibold tabular-nums">ทำไป ${stats.answeredCount ?? stats.correctAnswers}/${stats.totalQuestions} ข้อ · ถูก ${stats.correctAnswers} ข้อ</span></div>
         <div><span class="text-gray-500 dark:text-gray-400">เวลาที่ใช้:</span> <span class="font-semibold tabular-nums">${escapeHtml(stats.formattedTime)}</span></div>
         <div class="sm:col-span-2"><span class="text-gray-500 dark:text-gray-400">บันทึกเมื่อ:</span> <span class="font-semibold">${escapeHtml(finishedAt)}</span></div>
-        <div class="sm:col-span-2"><span class="text-gray-500 dark:text-gray-400">ประวัติการคุมสอบ:</span> <span class="font-semibold tabular-nums ${tabSwitches > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}">สลับหน้าจอ ${tabSwitches}/${REMEDIAL_MAX_TAB_SWITCHES} ครั้ง (หายไป ${awaySeconds} วิ) · แบ่งจอ ${splitCount} ครั้ง</span></div>
+        <div class="sm:col-span-2"><span class="text-gray-500 dark:text-gray-400">ประวัติการคุมสอบ:</span> <span class="font-semibold tabular-nums ${tabSwitches > 0 || awaySeconds > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}">สลับหน้าจอ ${tabSwitches}/${REMEDIAL_MAX_TAB_SWITCHES} ครั้ง (หายไป ${awaySeconds}/${REMEDIAL_MAX_AWAY_SECONDS} วิ) · แบ่งจอ ${splitCount} ครั้ง</span></div>
         <div class="sm:col-span-2"><span class="text-gray-500 dark:text-gray-400">ตัวช่วยและ XP:</span> <span class="font-semibold tabular-nums">ใช้ไอเทม ${itemsUsedArr.length} ชิ้น · หัก XP จริง ${xpSpent} XP (ตอบถูกไม่เพิ่ม XP)</span></div>
       </div>
       <p class="mt-3 pt-2 border-t border-gray-300/60 dark:border-gray-600/50 text-xs text-gray-600 dark:text-gray-300">
@@ -3246,6 +3274,7 @@ function startQuiz() {
   state.tabSwitchCount = 0;
   state.awaySeconds = 0;
   state.splitScreenCount = 0;
+  state.lastUnloadTimestamp = null;
   state.isAway = false;
   state.awayStartedAt = null;
   state.isSplitBlocked = false;
@@ -3526,6 +3555,7 @@ function loadStateFromSave(savedState) {
   state.tabSwitchCount = Number(savedState.tabSwitchCount) || 0;
   state.awaySeconds = Number(savedState.awaySeconds) || 0;
   state.splitScreenCount = Number(savedState.splitScreenCount) || 0;
+  state.lastUnloadTimestamp = savedState.lastUnloadTimestamp || null;
   state.remedialFailedReason = savedState.remedialFailedReason || null;
   state.unlockedHints = (savedState.unlockedHints && typeof savedState.unlockedHints === 'object') ? { ...savedState.unlockedHints } : {};
   state.remedialXpSpent = Number(savedState.remedialXpSpent) || 0;
@@ -3567,6 +3597,7 @@ function saveQuizState() {
     tabSwitchCount: Number(state.tabSwitchCount) || 0,
     awaySeconds: Number(state.awaySeconds) || 0,
     splitScreenCount: Number(state.splitScreenCount) || 0,
+    lastUnloadTimestamp: state.lastUnloadTimestamp || null,
     remedialFailedReason: state.remedialFailedReason || null,
     unlockedHints: state.unlockedHints || {},
     remedialXpSpent: Number(state.remedialXpSpent) || 0,
@@ -3908,6 +3939,35 @@ function resumeQuiz(savedState) {
   showQuestion();
 
   if (state.isRemedial) {
+    // Check if the student closed the tab and stayed away longer than the refresh grace window
+    const unloadTs = Number(savedState.lastUnloadTimestamp) || 0;
+    state.lastUnloadTimestamp = null;
+    if (unloadTs > 0) {
+      const gapSeconds = Math.max(0, Math.round((Date.now() - unloadTs) / 1000));
+      if (gapSeconds > REMEDIAL_TAB_CLOSE_GRACE_SECONDS) {
+        state.awaySeconds = (Number(state.awaySeconds) || 0) + gapSeconds;
+        state.tabSwitchCount = (Number(state.tabSwitchCount) || 0) + 1;
+        saveQuizState();
+        updateRemedialProctorBadge();
+        if (state.tabSwitchCount > REMEDIAL_MAX_TAB_SWITCHES) {
+          disqualifyRemedial('tab_switch_limit');
+          return;
+        }
+        if (state.awaySeconds > REMEDIAL_MAX_AWAY_SECONDS) {
+          disqualifyRemedial('away_time_limit');
+          return;
+        }
+        showToast(
+          `คำเตือนครั้งที่ ${state.tabSwitchCount}/${REMEDIAL_MAX_TAB_SWITCHES}`,
+          `ตรวจพบการปิดหน้าเว็บออกไป ${gapSeconds} วินาที (สะสม ${state.awaySeconds}/${REMEDIAL_MAX_AWAY_SECONDS} วิ)`,
+          '🚨',
+          'error'
+        );
+      } else {
+        saveQuizState();
+      }
+    }
+
     attachRemedialProctoring();
     updateRemedialProctorBadge();
     checkRemedialSplitScreenOnActive();
@@ -4014,7 +4074,9 @@ function disqualifyRemedial(reason = 'tab_switch_limit') {
   saveQuizState();
   showToast(
     'สอบซ่อมไม่ผ่าน',
-    `สลับหน้าจอ/แบ่งจอเกิน ${REMEDIAL_MAX_TAB_SWITCHES} ครั้ง ระบบปรับเป็นไม่ผ่านทันที`,
+    reason === 'away_time_limit'
+      ? `ออกนอกหน้าจอรวมเกิน ${REMEDIAL_MAX_AWAY_SECONDS} วินาที ระบบปรับเป็นไม่ผ่านทันที`
+      : `สลับหน้าจอ/แบ่งจอเกิน ${REMEDIAL_MAX_TAB_SWITCHES} ครั้ง ระบบปรับเป็นไม่ผ่านทันที`,
     '⛔',
     'error'
   );
@@ -4068,6 +4130,10 @@ function handleRemedialReturn() {
     state.isAway = false;
     state.awayStartedAt = null;
     saveQuizState();
+    if (state.awaySeconds > REMEDIAL_MAX_AWAY_SECONDS) {
+      disqualifyRemedial('away_time_limit');
+      return;
+    }
   }
 
   if (state.timerMode === 'overall' && state.deadlineTimestamp) {
@@ -4083,7 +4149,7 @@ function handleRemedialReturn() {
   if (state.tabSwitchCount >= 1 && state.tabSwitchCount <= REMEDIAL_MAX_TAB_SWITCHES) {
     showToast(
       `คำเตือนครั้งที่ ${state.tabSwitchCount}/${REMEDIAL_MAX_TAB_SWITCHES}`,
-      `ตรวจพบการสลับหน้าจอ หากเกิน ${REMEDIAL_MAX_TAB_SWITCHES} ครั้งจะถือว่าสอบซ่อมไม่ผ่านทันที`,
+      `ตรวจพบการสลับหน้าจอ (สะสม ${state.awaySeconds}/${REMEDIAL_MAX_AWAY_SECONDS} วิ) หากเกินกำหนดจะปรับไม่ผ่านทันที`,
       '🚨',
       'error'
     );
@@ -4108,6 +4174,10 @@ function attachRemedialProctoring() {
   let isUnloading = false;
   const onBeforeUnload = () => {
     isUnloading = true;
+    if (!state.isFinished && state.activeScreen === elements.quizScreen) {
+      state.lastUnloadTimestamp = Date.now();
+      saveQuizState();
+    }
   };
 
   const onVisibilityChange = () => {

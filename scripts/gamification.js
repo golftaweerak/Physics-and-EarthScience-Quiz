@@ -607,10 +607,12 @@ export class Gamification {
         // วนลูปดูข้อมูลทั้งหมดใน LocalStorage
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
-            // ถ้าเจอคีย์ที่เป็นข้อมูลการทำโจทย์ (quizState-...)
+            // ถ้าเจอคีย์ที่เป็นข้อมูลการทำโจทย์ (quizState-...) — ข้ามชุดสอบซ่อมทุกกรณี
             if (key && key.startsWith('quizState-')) {
+                if (key.includes('remedial_')) continue;
                 try {
                     const data = JSON.parse(localStorage.getItem(key));
+                    if (data?.isRemedial) continue;
                     // NEW: Check for shuffledQuestions to ensure we can calculate XP accurately
                     if (data && data.userAnswers && data.shuffledQuestions) {
                         let calculatedXp = 0;
