@@ -33,6 +33,7 @@ import {
     calculateScoreDistribution, renderScoreDistributionChart
 } from './stats.js';
 import { getSavedCustomQuizzes } from './custom-quiz-handler.js';
+import { bindChartZoomTrigger, syncChartZoomTriggerState, formatMobileAxisLabel, clampTooltipPosition } from './chart-zoom.js';
 
 const AVATARS = [
     '🧑‍🎓', '👩‍🎓', '👨‍🔬', '👩‍🔬', '👨‍🚀', '👩‍🚀', '👽', '🤖', '👻', '💩'
@@ -53,6 +54,7 @@ let activeProficiencyTrack = 'highschool'; // 'highschool' or 'posn'
 let historySearchQuery = ''; // Track search in History panel
 let activeAnalysisSyllabus = 'overall';
 let activeReportTrendRange = '7'; // Default for Analysis tab
+let latestAnalysisStats = [];
 let chartsInitialized = { dashboard: false, analysis: false };
 
 export async function initializeProfile(gameInstance) {
@@ -245,7 +247,7 @@ async function renderAnalysisTab(game) {
         const answeredCount = Array.isArray(quiz.userAnswers) ? quiz.userAnswers.filter(a => a !== null).length : 0;
         if (quiz.totalTimeSpent && answeredCount > 0) {
             totalTimeSpentSeconds += quiz.totalTimeSpent;
-            totalQuestionsAnswered += quiz.shuffledQuestions?.length || answeredCount;
+            totalQuestionsAnswered += answeredCount;
         }
     });
     if (spdStatEl) {
@@ -254,11 +256,15 @@ async function renderAnalysisTab(game) {
             : '--';
     }
 
+    latestAnalysisStats = allStats;
+
     if (allStats.length === 0) {
         const summaryGrid = document.getElementById('analysis-summary-grid');
         if (summaryGrid) {
             summaryGrid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-8 text-center text-gray-500 dark:text-gray-400">ยังไม่มีสถิติการทำแบบทดสอบสำหรับวิเคราะห์</div>`;
         }
+        syncChartZoomTriggerState('score-trend-chart', false);
+        syncChartZoomTriggerState('subject-performance-chart', false);
         return;
     }
 
@@ -312,16 +318,28 @@ async function renderHistoryTab(game) {
 }
 
 function setupAnalysisFilters(game, allStats) {
-    // Trend filter
+    latestAnalysisStats = allStats;
     const trendBtns = document.querySelectorAll('.trend-range-btn');
+    const activeClasses = ['active', 'bg-white', 'dark:bg-gray-600', 'shadow', 'text-blue-600', 'dark:text-blue-300'];
+    const inactiveClasses = ['text-gray-500', 'dark:text-gray-400', 'hover:text-gray-700', 'dark:hover:text-gray-200'];
+
+    const syncTrendBtnClasses = () => {
+        trendBtns.forEach(b => {
+            const isActive = b.dataset.range === activeReportTrendRange;
+            b.classList.remove(...activeClasses, ...inactiveClasses);
+            b.classList.add(...(isActive ? activeClasses : inactiveClasses));
+        });
+    };
+    syncTrendBtnClasses();
+
+    // Trend filter
     trendBtns.forEach(btn => {
         if (btn.dataset.listenerBound) return;
         btn.dataset.listenerBound = 'true';
         btn.addEventListener('click', () => {
             activeReportTrendRange = btn.dataset.range;
-            trendBtns.forEach(b => b.classList.remove('active', 'bg-blue-100', 'text-blue-700'));
-            btn.classList.add('active', 'bg-blue-100', 'text-blue-700');
-            const trendData = calculateScoreTrend(allStats, activeReportTrendRange);
+            syncTrendBtnClasses();
+            const trendData = calculateScoreTrend(latestAnalysisStats, activeReportTrendRange);
             renderScoreTrendChart(trendData);
         });
     });
@@ -332,7 +350,7 @@ function setupAnalysisFilters(game, allStats) {
         topicSelect.dataset.listenerBound = 'true';
         topicSelect.addEventListener('change', (e) => {
             activeAnalysisSyllabus = e.target.value;
-            const groupedData = calculateGroupedPerformance(allStats, activeAnalysisSyllabus);
+            const groupedData = calculateGroupedPerformance(latestAnalysisStats, activeAnalysisSyllabus);
             renderPerformanceAccordions(groupedData);
         });
     }
@@ -2870,16 +2888,18 @@ async function renderRadarChart(game, allProgress = null, mode = 'overall') {
         if (typeof Chart !== 'undefined') {
             const labels = Object.values(stats).map(s => s.label);
             const dataPoints = Object.values(stats).map(s => s.total > 0 ? (s.correct / s.total) * 100 : 0);
+            const isMobile = window.innerWidth < 640;
+            const displayLabels = isMobile ? labels.map(l => formatMobileAxisLabel(l, 12)) : labels;
 
             const { gridColor, textColor, themeColors } = getChartJsTheme(game);
             const existingChart = Chart.getChart(ctx);
             if (existingChart) existingChart.destroy();
 
             ensureProfileChartsThemeObserver();
-            new Chart(ctx, {
+            const radarChart = new Chart(ctx, {
                 type: 'radar',
                 data: {
-                    labels: labels,
+                    labels: displayLabels,
                     datasets: [{
                         label: 'ความถนัด',
                         data: dataPoints,
@@ -2896,7 +2916,7 @@ async function renderRadarChart(game, allProgress = null, mode = 'overall') {
                         r: {
                             angleLines: { color: gridColor },
                             grid: { color: gridColor },
-                            pointLabels: { color: textColor, font: { family: 'Kanit', size: 11 } },
+                            pointLabels: { color: textColor, font: { family: 'Kanit', size: isMobile ? 10 : 11 } },
                             ticks: { display: false }, suggestedMin: 0, suggestedMax: 100
                         }
                     },
@@ -2904,6 +2924,10 @@ async function renderRadarChart(game, allProgress = null, mode = 'overall') {
                         legend: { display: false },
                         tooltip: {
                             callbacks: {
+                                title: (items) => {
+                                    const idx = items?.[0]?.dataIndex;
+                                    return idx !== undefined ? (labels[idx] || items[0].label) : '';
+                                },
                                 label: (context) => {
                                     const s = Object.values(stats)[context.dataIndex];
                                     return `ความแม่นยำ: ${context.raw.toFixed(1)}% (${s.correct}/${s.total})`;
@@ -2913,8 +2937,15 @@ async function renderRadarChart(game, allProgress = null, mode = 'overall') {
                     }
                 }
             });
+            radarChart.$fullLabels = labels;
+            syncChartZoomTriggerState('skills-radar-chart', labels.length > 0);
+            bindChartZoomTrigger('skills-radar-chart', {
+                title: '🎯 ความถนัดรายด้าน',
+                getSubtitle: () => document.getElementById('proficiency-mode-select')?.selectedOptions?.[0]?.textContent || ''
+            });
         } else {
             console.warn("Chart.js is not loaded. Skipping radar chart.");
+            syncChartZoomTriggerState('skills-radar-chart', false);
         }
 
         // --- NEW: Mastery Tiers & Smart Focus ---
@@ -3123,20 +3154,27 @@ function setupHistoryRangeSystem(game, allProgress) {
     const buttons = document.querySelectorAll('.history-range-btn');
     if (buttons.length === 0) return;
 
+    const activeClasses = ['active', 'bg-white', 'dark:bg-gray-600', 'shadow', 'text-blue-600', 'dark:text-blue-300'];
+    const inactiveClasses = ['text-gray-500', 'dark:text-gray-400', 'hover:text-gray-700', 'dark:hover:text-gray-200'];
+
+    const syncButtons = () => {
+        buttons.forEach(b => {
+            const isActive = b.dataset.range === activeHistoryRange;
+            b.classList.remove(...activeClasses, ...inactiveClasses);
+            b.classList.add(...(isActive ? activeClasses : inactiveClasses));
+        });
+    };
+
+    syncButtons();
+
     buttons.forEach(btn => {
         btn.addEventListener('click', async () => {
             const range = btn.dataset.range;
             if (range === activeHistoryRange) return;
 
-            // UI Update
-            buttons.forEach(b => {
-                b.classList.remove('bg-white', 'dark:bg-gray-600', 'shadow', 'text-blue-600', 'dark:text-blue-300');
-                b.classList.add('text-gray-500', 'dark:text-gray-400', 'hover:text-gray-700', 'dark:hover:text-gray-200');
-            });
-            btn.classList.add('bg-white', 'dark:bg-gray-600', 'shadow', 'text-blue-600', 'dark:text-blue-300');
-            btn.classList.remove('text-gray-500', 'dark:text-gray-400', 'hover:text-gray-700', 'dark:hover:text-gray-200');
-
             activeHistoryRange = range;
+            syncButtons();
+
             const loader = document.getElementById('history-chart-loader');
             if (loader) loader.classList.remove('hidden');
 
@@ -3228,7 +3266,7 @@ function getOrCreateTooltip(chart) {
 
     if (!tooltipEl) {
         tooltipEl = document.createElement('div');
-        tooltipEl.className = 'chartjs-tooltip bg-gray-900/95 dark:bg-gray-700/95 text-white text-xs rounded-lg shadow-xl pointer-events-auto absolute transition-all duration-150 z-50 backdrop-blur-sm border border-gray-700 dark:border-gray-600';
+        tooltipEl.className = 'chartjs-tooltip bg-gray-900/95 dark:bg-gray-700/95 text-white text-xs rounded-lg shadow-xl pointer-events-auto absolute transition-all duration-150 z-50 backdrop-blur-sm border border-gray-700 dark:border-gray-600 max-w-[230px] sm:max-w-xs break-words';
         tooltipEl.style.opacity = 0;
         tooltipEl.style.transition = 'opacity .3s';
 
@@ -3518,28 +3556,25 @@ function externalTooltipHandler(context) {
     }
 
     const { offsetLeft: positionX, offsetTop: positionY } = chart.canvas;
+    const container = chart.canvas.parentNode;
 
-    // Display, position, and set styles for font
+    // Display, position, and clamp inside chart card bounds (prevents mobile clipping)
     tooltipEl.style.opacity = 1;
-    tooltipEl.style.left = positionX + tooltip.caretX + 'px';
-    tooltipEl.style.top = positionY + tooltip.caretY + 'px';
     tooltipEl.style.padding = '12px';
 
-    // Smart positioning
-    let transformX = '-50%';
-    let transformY = '-100%';
-    let marginTop = '-10px';
+    const clamped = clampTooltipPosition({
+        caretX: positionX + tooltip.caretX,
+        caretY: positionY + tooltip.caretY,
+        containerWidth: container?.clientWidth || chart.width || 320,
+        containerHeight: container?.clientHeight || chart.height || 240,
+        tooltipWidth: tooltipEl.offsetWidth || 180,
+        tooltipHeight: tooltipEl.offsetHeight || 80
+    });
 
-    if (tooltip.yAlign === 'top') {
-        transformY = '0';
-        marginTop = '10px';
-    } else if (tooltip.yAlign === 'center') {
-        transformY = '-50%';
-        marginTop = '0';
-    }
-
-    tooltipEl.style.transform = `translate(${transformX}, ${transformY})`;
-    tooltipEl.style.marginTop = marginTop;
+    tooltipEl.style.left = `${clamped.left}px`;
+    tooltipEl.style.top = `${clamped.top}px`;
+    tooltipEl.style.transform = 'none';
+    tooltipEl.style.marginTop = '0px';
 }
 
 async function renderProficiencyHistoryChart(game, allProgress = null, range = 'all') {
@@ -3665,6 +3700,29 @@ async function renderProficiencyHistoryChart(game, allProgress = null, range = '
         const existingChart = Chart.getChart(ctx);
         if (existingChart) existingChart.destroy();
 
+        const canvas = document.getElementById('proficiency-history-chart');
+        const wrapper = canvas?.parentElement;
+        let emptyState = wrapper?.querySelector('.chart-empty-state');
+
+        if (datasets.length === 0) {
+            if (canvas) canvas.classList.add('hidden');
+            if (wrapper) {
+                if (!emptyState) {
+                    emptyState = document.createElement('div');
+                    emptyState.className = 'chart-empty-state flex items-center justify-center h-full';
+                    emptyState.innerHTML = `<p class="text-center text-sm text-gray-500 dark:text-gray-400">ยังไม่มีข้อมูลพัฒนาการในช่วงเวลานี้</p>`;
+                    wrapper.appendChild(emptyState);
+                }
+                emptyState.classList.remove('hidden');
+            }
+            syncChartZoomTriggerState('proficiency-history-chart', false);
+            return true;
+        }
+
+        if (canvas) canvas.classList.remove('hidden');
+        if (emptyState) emptyState.classList.add('hidden');
+
+        const isMobile = window.innerWidth < 640;
         ensureProfileChartsThemeObserver();
         new Chart(ctx, {
             type: 'line',
@@ -3685,7 +3743,10 @@ async function renderProficiencyHistoryChart(game, allProgress = null, range = '
                             tooltipFormat: 'd MMM yyyy HH:mm'
                         },
                         grid: { color: gridColor },
-                        ticks: { color: textColor }
+                        ticks: {
+                            color: textColor,
+                            ...(isMobile ? { maxTicksLimit: 5 } : {})
+                        }
                     },
                     y: {
                         beginAtZero: true,
@@ -3696,7 +3757,11 @@ async function renderProficiencyHistoryChart(game, allProgress = null, range = '
                 },
                 plugins: {
                     legend: {
-                        labels: { color: textColor, font: { family: "'Kanit', sans-serif" } }
+                        labels: {
+                            color: textColor,
+                            font: { family: "'Kanit', sans-serif", size: isMobile ? 11 : 12 },
+                            ...(isMobile ? { boxWidth: 10 } : {})
+                        }
                     },
                     tooltip: {
                         enabled: false,
@@ -3712,6 +3777,11 @@ async function renderProficiencyHistoryChart(game, allProgress = null, range = '
                     intersect: false
                 }
             }
+        });
+        syncChartZoomTriggerState('proficiency-history-chart', true);
+        bindChartZoomTrigger('proficiency-history-chart', {
+            title: '💹 พัฒนาการสะสม',
+            getSubtitle: () => activeHistoryRange === 'all' ? 'ทั้งหมด' : `${activeHistoryRange} วันล่าสุด`
         });
         return true;
     } catch (error) {

@@ -824,4 +824,47 @@
     appearance: none;
     display: none;
   }
+
+  /* Native fullscreen interactive Chart.js modal dialog */
+  dialog.chart-zoom-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  dialog.chart-zoom-dialog:modal {
+    overscroll-behavior: contain;
+    width: min(96vw, 72rem);
+    height: min(88dvh, 52rem);
+    max-width: 96vw;
+    max-height: 92dvh;
+    margin: auto;
+    padding: 0;
+    border-radius: 1.25rem;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.45);
+    overflow: hidden;
+  }
+
+  .dark dialog.chart-zoom-dialog:modal {
+    background: #0f172a;
+    color: #f8fafc;
+    border-color: rgba(51, 65, 85, 0.9);
+  }
+
+  dialog.chart-zoom-dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgba(15, 23, 42, 0.78);
+    backdrop-filter: blur(6px);
+  }
+
+  .chart-zoom-btn {
+    transition: transform 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+  }
+
+  .chart-zoom-btn:not(:disabled):active {
+    transform: scale(0.95);
+  }
 }

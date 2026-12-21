@@ -528,15 +528,25 @@
                                 Proficiency Analysis</p>
                         </div>
 
-                        <!-- Track Selector Toggle -->
-                        <div class="flex bg-gray-100/90 dark:bg-gray-700/60 p-1 rounded-xl border border-gray-200 dark:border-gray-600">
-                            <button id="track-toggle-highschool"
-                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 bg-white dark:bg-blue-600 text-blue-600 dark:text-white shadow-sm">
-                                ม.ปลาย
-                            </button>
-                            <button id="track-toggle-posn"
-                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
-                                สอวน.
+                        <!-- Track Selector Toggle & Expand Button -->
+                        <div class="flex items-center gap-2">
+                            <div class="flex bg-gray-100/90 dark:bg-gray-700/60 p-1 rounded-xl border border-gray-200 dark:border-gray-600">
+                                <button id="track-toggle-highschool"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 bg-white dark:bg-blue-600 text-blue-600 dark:text-white shadow-sm">
+                                    ม.ปลาย
+                                </button>
+                                <button id="track-toggle-posn"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+                                    สอวน.
+                                </button>
+                            </div>
+                            <button type="button" data-chart-zoom-trigger="skills-radar-chart"
+                                aria-label="ขยายกราฟความถนัดรายด้านเต็มจอ" title="ขยายเต็มจอ"
+                                class="chart-zoom-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/40 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-700/60 transition-colors cursor-pointer">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+                                </svg>
+                                <span class="hidden sm:inline">เต็มจอ</span>
                             </button>
                         </div>
                     </div>
@@ -611,33 +621,60 @@
                 <!-- Charts -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     <section class="glass-card rounded-2xl p-6 shadow-md">
-                        <div class="flex justify-between items-center mb-6">
+                        <div class="flex justify-between items-center gap-2 mb-6">
                             <h2 class="font-bold font-kanit text-gray-900 dark:text-white">📈 แนวโน้มคะแนน</h2>
-                            <div class="flex gap-1 bg-gray-100 dark:bg-gray-700/60 p-1 rounded-lg border border-gray-200 dark:border-gray-600">
-                                <button class="trend-range-btn text-[10px] font-bold px-2 py-1 rounded active" data-range="7">7d</button>
-                                <button class="trend-range-btn text-[10px] font-bold px-2 py-1 rounded" data-range="all">all</button>
+                            <div class="flex items-center gap-1.5">
+                                <div class="flex gap-1 bg-gray-100 dark:bg-gray-700/60 p-1 rounded-lg border border-gray-200 dark:border-gray-600">
+                                    <button type="button" class="trend-range-btn text-[10px] font-bold px-2 py-1 rounded bg-white dark:bg-gray-600 shadow text-blue-600 dark:text-blue-300 active" data-range="7">7d</button>
+                                    <button type="button" class="trend-range-btn text-[10px] font-bold px-2 py-1 rounded text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" data-range="all">all</button>
+                                </div>
+                                <button type="button" data-chart-zoom-trigger="score-trend-chart"
+                                    aria-label="ขยายกราฟแนวโน้มคะแนนเต็มจอ" title="ขยายเต็มจอ"
+                                    class="chart-zoom-btn inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/40 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-700/60 transition-colors cursor-pointer">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+                                    </svg>
+                                </button>
                             </div>
                         </div>
-                        <div class="h-64"><canvas id="score-trend-chart"></canvas></div>
+                        <div class="h-64 relative"><canvas id="score-trend-chart"></canvas></div>
                     </section>
 
                     <section class="glass-card rounded-2xl p-6 shadow-md">
-                        <div class="flex justify-between items-center mb-6">
+                        <div class="flex justify-between items-center gap-2 mb-6">
                             <h2 class="font-bold font-kanit text-gray-900 dark:text-white">💹 พัฒนาการสะสม</h2>
-                            <div class="flex gap-1 bg-gray-100 dark:bg-gray-700/60 p-1 rounded-lg border border-gray-200 dark:border-gray-600">
-                                <button class="history-range-btn text-[10px] font-bold px-2 py-1 rounded active" data-range="7">7d</button>
-                                <button class="history-range-btn text-[10px] font-bold px-2 py-1 rounded" data-range="all">all</button>
+                            <div class="flex items-center gap-1.5">
+                                <div class="flex gap-1 bg-gray-100 dark:bg-gray-700/60 p-1 rounded-lg border border-gray-200 dark:border-gray-600">
+                                    <button type="button" class="history-range-btn text-[10px] font-bold px-2 py-1 rounded text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" data-range="7">7d</button>
+                                    <button type="button" class="history-range-btn text-[10px] font-bold px-2 py-1 rounded bg-white dark:bg-gray-600 shadow text-blue-600 dark:text-blue-300 active" data-range="all">all</button>
+                                </div>
+                                <button type="button" data-chart-zoom-trigger="proficiency-history-chart"
+                                    aria-label="ขยายกราฟพัฒนาการสะสมเต็มจอ" title="ขยายเต็มจอ"
+                                    class="chart-zoom-btn inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/40 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-700/60 transition-colors cursor-pointer">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+                                    </svg>
+                                </button>
                             </div>
                         </div>
-                        <div class="h-64"><canvas id="proficiency-history-chart"></canvas></div>
+                        <div class="h-64 relative"><canvas id="proficiency-history-chart"></canvas></div>
                     </section>
                 </div>
 
                 <!-- Middle Stats -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
                     <section class="glass-card rounded-2xl p-6 shadow-md">
-                        <h2 class="font-bold font-kanit mb-6 text-center text-gray-900 dark:text-white">คะแนนเฉลี่ยรายวิชา</h2>
-                        <div class="h-64"><canvas id="subject-performance-chart"></canvas></div>
+                        <div class="flex items-center justify-between gap-2 mb-6">
+                            <h2 class="font-bold font-kanit text-gray-900 dark:text-white">คะแนนเฉลี่ยรายวิชา</h2>
+                            <button type="button" data-chart-zoom-trigger="subject-performance-chart"
+                                aria-label="ขยายกราฟคะแนนเฉลี่ยรายวิชาเต็มจอ" title="ขยายเต็มจอ"
+                                class="chart-zoom-btn inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/40 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-700/60 transition-colors cursor-pointer">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div class="h-64 relative"><canvas id="subject-performance-chart"></canvas></div>
                     </section>
 
                     <section class="glass-card rounded-2xl p-6 h-full">

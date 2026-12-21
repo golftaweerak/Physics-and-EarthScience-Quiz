@@ -3,6 +3,7 @@ import { getCategoryDisplayName, categoryDetails, getQuizzesList } from "./data-
 import { ModalHandler } from "./modal-handler.js";
 import { subCategoryData } from "../data/sub-category-data.js";
 import { escapeHtml, isSafeNavigationUrl } from "./utils.js";
+import { bindChartZoomTrigger, syncChartZoomTriggerState, formatMobileAxisLabel } from "./chart-zoom.js";
 
 /**
  * Centralized function to get theme colors for Chart.js.
@@ -508,11 +509,13 @@ export function renderScoreTrendChart(trendData) {
             wrapper.appendChild(emptyState);
         }
         emptyState.classList.remove('hidden');
+        syncChartZoomTriggerState('score-trend-chart', false);
         return;
     }
     canvas.classList.remove('hidden');
     if (emptyState) emptyState.classList.add('hidden');
 
+    const isMobile = window.innerWidth < 640;
     ensureStatsChartsThemeObserver();
     new Chart(ctx, {
         type: 'line',
@@ -547,7 +550,10 @@ export function renderScoreTrendChart(trendData) {
                     grid: { color: getChartJsTheme().gridColor }
                 },
                 x: {
-                    ticks: { color: getChartJsTheme().textColor },
+                    ticks: {
+                        color: getChartJsTheme().textColor,
+                        maxTicksLimit: isMobile ? 5 : 10
+                    },
                     grid: { display: false }
                 }
             },
@@ -559,6 +565,14 @@ export function renderScoreTrendChart(trendData) {
                     callbacks: { label: context => ` คะแนน: ${context.raw.toFixed(1)}% ` }
                 }
             }
+        }
+    });
+    syncChartZoomTriggerState('score-trend-chart', true);
+    bindChartZoomTrigger('score-trend-chart', {
+        title: '📈 แนวโน้มคะแนน',
+        getSubtitle: () => {
+            const activeBtn = document.querySelector('.trend-range-btn.active');
+            return activeBtn?.dataset.range === '7' ? '7 วันล่าสุด' : 'ทั้งหมด';
         }
     });
 }
@@ -1008,12 +1022,15 @@ export function renderSubjectPerformanceChart(subjectData) {
             wrapper.appendChild(emptyState);
         }
         emptyState.classList.remove('hidden');
+        syncChartZoomTriggerState('subject-performance-chart', false);
         return;
     }
     canvas.classList.remove('hidden');
     if (emptyState) emptyState.classList.add('hidden');
 
     const labels = subjectData.map(d => d.subject);
+    const isMobile = window.innerWidth < 640;
+    const displayLabels = isMobile ? labels.map(lbl => formatMobileAxisLabel(lbl, 13)) : labels;
     const scores = subjectData.map(d => d.score);
     const backgroundColors = subjectData.map(d => {
         const details = categoryDetails[d.subjectKey] || {};
@@ -1025,10 +1042,10 @@ export function renderSubjectPerformanceChart(subjectData) {
     });
 
     ensureStatsChartsThemeObserver();
-    new Chart(ctx, {
+    const subjectChart = new Chart(ctx, {
         type: 'bar',
         data: {
-            labels: labels,
+            labels: displayLabels,
             datasets: [{
                 label: 'คะแนนเฉลี่ย (%)',
                 data: scores,
@@ -1058,16 +1075,27 @@ export function renderSubjectPerformanceChart(subjectData) {
                     grid: { display: false },
                     ticks: {
                         color: getChartJsTheme().textColor,
-                        font: { family: "'Kanit', sans-serif", weight: 'bold' }
+                        font: { family: "'Kanit', sans-serif", weight: 'bold', size: isMobile ? 11 : 12 }
                     }
                 }
             },
             plugins: {
                 legend: { display: false },
-                tooltip: { callbacks: { label: context => `คะแนนเฉลี่ย: ${context.raw.toFixed(1)}% ` } }
+                tooltip: {
+                    callbacks: {
+                        title: (items) => {
+                            const idx = items?.[0]?.dataIndex;
+                            return idx !== undefined ? (labels[idx] || items[0].label) : '';
+                        },
+                        label: context => `คะแนนเฉลี่ย: ${context.raw.toFixed(1)}% `
+                    }
+                }
             }
         }
     });
+    subjectChart.$fullLabels = labels;
+    syncChartZoomTriggerState('subject-performance-chart', true);
+    bindChartZoomTrigger('subject-performance-chart', { title: '📊 คะแนนเฉลี่ยรายวิชา' });
 }
 
 /**
