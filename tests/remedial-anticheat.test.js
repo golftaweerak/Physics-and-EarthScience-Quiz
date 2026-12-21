@@ -263,6 +263,10 @@ describe('Remedial anti-cheat source contracts', () => {
 
     const statsJs = fs.readFileSync(path.join(repoRoot, 'scripts/stats.js'), 'utf8');
     expect(statsJs).toContain("const isRemedial = String(storageKey || '').includes('remedial_')");
+    expect(statsJs).toContain('Boolean(progress.isFinished)');
+    expect(statsJs).toContain('remedialFailedReason');
+    expect(statsJs).toContain('remedialPassed');
+    expect(statsJs).toContain('ดูผลสอบซ่อม');
   });
 
   it('findActiveRemedialQuiz detects active unexpired remedial quiz and ignores expired or finished ones', () => {

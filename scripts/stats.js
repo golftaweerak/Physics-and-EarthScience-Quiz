@@ -154,10 +154,15 @@ export async function getAllStats(customQuizzes = []) {
                 const totalQuestions = progress.shuffledQuestions?.length || 0;
                 const userAnswers = progress.userAnswers || [];
                 const answeredCount = userAnswers.filter((a) => a !== null).length;
-                const isFinished = totalQuestions > 0 && answeredCount >= totalQuestions;
 
                 // ROBUST SCORING: Calculate correct answers directly from the answers array
                 const robustScore = userAnswers.filter(ans => ans && ans.isCorrect).length;
+
+                const isRemedial = Boolean(quiz.isRemedial || progress.isRemedial || String(storageKey || '').includes('remedial_'));
+                const passingScore = Number(quiz.passingScore || progress.passingScore) || 3;
+                const remedialFailedReason = progress.remedialFailedReason || null;
+                const remedialPassed = isRemedial && !remedialFailedReason && robustScore >= passingScore;
+                const isFinished = Boolean(progress.isFinished) || Boolean(remedialFailedReason) || remedialPassed || (totalQuestions > 0 && answeredCount >= totalQuestions);
 
                 let finalUrl = quiz.url;
                 if (!finalUrl && quiz.customId) {
@@ -171,6 +176,10 @@ export async function getAllStats(customQuizzes = []) {
                     storageKey: storageKey, // Ensure the correct storageKey is carried forward
                     url: finalUrl,
                     isFinished: isFinished,
+                    isRemedial,
+                    passingScore,
+                    remedialFailedReason,
+                    remedialPassed,
                 });
             } catch (e) {
                 console.error(`Failed to process stats for ${quiz.storageKey}.Data might be corrupted.`, e);
@@ -1236,7 +1245,11 @@ export function renderDetailedList(stats) {
     }
 
     container.innerHTML = stats.map((stat, index) => {
-        const { title, url, isFinished, score, shuffledQuestions, userAnswers, icon, altText, category, storageKey } = stat;
+        const {
+            title, url, isFinished, score, shuffledQuestions, userAnswers,
+            icon, altText, category, storageKey,
+            isRemedial, passingScore, remedialFailedReason, remedialPassed,
+        } = stat;
         const totalQuestions = shuffledQuestions?.length || 0;
         const answeredCount = userAnswers?.filter((a) => a !== null).length || 0;
         const scorePercentage = totalQuestions > 0 ? ((score / totalQuestions) * 100).toFixed(0) : 0;
@@ -1270,9 +1283,26 @@ export function renderDetailedList(stats) {
         let statusText, statusColor, buttonText, buttonColor;
 
         if (isFinished) {
-            statusText = `ทำเสร็จแล้ว - คะแนน ${scorePercentage}% `;
-            statusColor = 'text-green-600 dark:text-green-400';
-            buttonText = 'ดูผล / ทำใหม่';
+            if (isRemedial) {
+                if (remedialFailedReason === 'away_time_limit') {
+                    statusText = 'ไม่ผ่านสอบซ่อม (ออกนอกจอนานเกินกำหนด)';
+                    statusColor = 'text-red-600 dark:text-red-400';
+                } else if (remedialFailedReason === 'tab_switch_limit') {
+                    statusText = 'ไม่ผ่านสอบซ่อม (สลับหน้าจอเกินกำหนด)';
+                    statusColor = 'text-red-600 dark:text-red-400';
+                } else if (remedialPassed) {
+                    statusText = `ผ่านสอบซ่อมแล้ว (${score}/${passingScore || 3})`;
+                    statusColor = 'text-green-600 dark:text-green-400';
+                } else {
+                    statusText = `ยังไม่ผ่านสอบซ่อม (${score}/${totalQuestions})`;
+                    statusColor = 'text-red-600 dark:text-red-400';
+                }
+                buttonText = 'ดูผลสอบซ่อม';
+            } else {
+                statusText = `ทำเสร็จแล้ว - คะแนน ${scorePercentage}% `;
+                statusColor = 'text-green-600 dark:text-green-400';
+                buttonText = 'ดูผล / ทำใหม่';
+            }
             buttonColor = `bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600`;
         } else {
             statusText = `ทำไป ${answeredCount}/${totalQuestions} ข้อ`;
