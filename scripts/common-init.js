@@ -1,5 +1,4 @@
 import { initializeDarkMode } from './dark-mode.js';
-import { initializeDropdown } from './dropdown.js';
 import { initializeMenu } from './menu-handler.js';
 import { initializeDevTools } from './dev-tools-handler.js';
 import { authManager } from './auth-manager.js';
@@ -131,10 +130,8 @@ export async function initializeCommonComponents() {
     initializeDarkMode();
     console.log("🔄 common-init: DarkMode initialized.");
 
-    // Assumes the main menu button and dropdown have these IDs on all pages where this is called.
-    initializeDropdown('main-menu-btn', 'main-menu-dropdown');
-    initializeDropdown('user-hub-btn', 'user-hub-dropdown');
-    console.log("🔄 common-init: Dropdowns initialized. Calling initializeMenu...");
+    // Sidebar open/close/backdrop/remedial-lock is managed directly by menu-handler.js
+    console.log("🔄 common-init: Calling initializeMenu...");
 
     initializeMenu(); // Initialize menu in the background to prevent blocking main UI loading
     console.log("🔄 common-init: Menu initialization started in background. Calling initializeAuthUI...");
