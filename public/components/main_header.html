@@ -36,12 +36,11 @@
             </a>
         </div>
 
-        <!-- Right Side: Compact Network Status (no empty stretched rail, no duplicate user button) -->
+        <!-- Right Side: Compact Network Status & Future Pet Slot (no duplicate profile icon) -->
         <div class="w-fit max-w-[140px] shrink-0 justify-self-end flex items-center gap-2">
             <div id="header-network-status" class="hidden w-fit max-w-[140px] shrink-0 transition-all duration-300">
             </div>
-            <!-- Hidden compatibility anchor so gamification.js updateHeaderAvatar() keeps syncing -->
-            <span id="main-header-profile-link" class="hidden" aria-hidden="true"></span>
+            <div id="header-pet-slot" class="hidden w-fit shrink-0" aria-hidden="true"></div>
         </div>
     </div>
 </header>
@@ -282,6 +281,7 @@
 
 <!-- Hidden compatibility anchors for legacy DOM selectors -->
 <div class="hidden" aria-hidden="true">
+    <span id="main-header-profile-link"></span>
     <div id="user-hub-profile-card"></div>
     <button id="user-hub-btn" type="button"></button>
     <div id="user-hub-dropdown"></div>

@@ -915,7 +915,7 @@ function createOptionButton(optionText, previousAnswer, optionIndex = null) {
     : '';
   button.innerHTML = `<span class="flex items-start w-full">${keyBadgeHtml}<span class="flex-1 min-w-0">${optionText.replace(/\n/g, "<br>")}</span></span>`;
   button.dataset.optionValue = optionText; // Store raw value
-  button.className = "option-btn w-full p-5 border-2 border-gray-100 dark:border-gray-700/50 rounded-2xl text-left bg-white/50 dark:bg-gray-800/40 hover:bg-white dark:hover:bg-gray-700/60 hover:border-blue-500 dark:hover:border-blue-400 hover:shadow-lg transition-all duration-300 font-medium shadow-sm";
+  button.className = "option-btn quiz-glass-choice w-full p-5 border-2 border-gray-100 dark:border-gray-700/50 rounded-2xl text-left hover:border-blue-500 dark:hover:border-blue-400 hover:shadow-lg font-medium shadow-sm";
 
   if (previousAnswer) {
     // This is a revisited question, so we disable the button and show its state.
@@ -950,7 +950,7 @@ function createCheckboxOption(optionText, previousAnswer) {
   const wrapperLabel = document.createElement('label');
   // The entire element is now a label, making it fully clickable.
   // Added cursor-pointer to the wrapper itself and a smooth transition.
-  wrapperLabel.className = 'option-checkbox-wrapper flex items-center w-full p-5 border-2 border-gray-100 dark:border-gray-700/50 rounded-2xl bg-white/50 dark:bg-gray-800/40 hover:bg-white dark:hover:bg-gray-800/60 hover:border-blue-500 dark:hover:border-blue-400 cursor-pointer transition-all duration-300 shadow-sm';
+  wrapperLabel.className = 'option-checkbox-wrapper quiz-glass-choice flex items-center w-full p-5 border-2 border-gray-100 dark:border-gray-700/50 rounded-2xl hover:border-blue-500 dark:hover:border-blue-400 cursor-pointer shadow-sm';
 
   const checkbox = document.createElement('input');
   checkbox.type = 'checkbox';

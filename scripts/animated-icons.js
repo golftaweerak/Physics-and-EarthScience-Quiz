@@ -8,8 +8,12 @@ let lottiePromise = null;
 let menuToggleAnim = null;
 let desiredMenuOpenState = false;
 
-function getLottieBasePath() {
-    return window.location.pathname.includes('/quiz/') ? '../assets/lottie/' : './assets/lottie/';
+function resolveIconUrl(name) {
+    const rawBase = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.BASE_URL)
+        ? String(import.meta.env.BASE_URL)
+        : (window.location.pathname.includes('/quiz/') ? '../' : './');
+    const normalizedBase = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+    return `${normalizedBase}assets/lottie/${name}.json`;
 }
 
 function prefersReducedMotion() {
@@ -29,7 +33,7 @@ function loadLottie() {
 
 async function fetchIconJson(name) {
     if (jsonCache.has(name)) return jsonCache.get(name);
-    const url = `${getLottieBasePath()}${name}.json`;
+    const url = resolveIconUrl(name);
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Failed to load Lottie icon: ${name} (${res.status})`);
     const data = await res.json();
