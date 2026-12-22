@@ -5,13 +5,11 @@
         <!-- Left Side: Single Clean Status Capsule Toggle (useAnimations menu2) -->
         <div class="w-fit justify-self-start flex items-center">
             <nav class="relative" aria-label="Main navigation">
-                <button type="button" id="main-menu-btn"
-                    aria-label="เปิดเมนูหลักและโปรไฟล์"
-                    aria-haspopup="dialog"
-                    aria-expanded="false"
-                    aria-controls="main-menu-dropdown"
+                <button type="button" id="main-menu-btn" aria-label="เปิดเมนูหลักและโปรไฟล์" aria-haspopup="dialog"
+                    aria-expanded="false" aria-controls="main-menu-dropdown"
                     class="sidebar-interactive relative h-10 px-2.5 rounded-full flex items-center gap-2 bg-white/75 dark:bg-slate-800/75 border border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/60 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 shadow-xs active:scale-95 cursor-pointer">
-                    <span class="ua-icon w-5 h-5" data-ua-icon="menu2" data-ua-role="menu-toggle" aria-hidden="true">☰</span>
+                    <span class="ua-icon w-5 h-5" data-ua-icon="menu2" data-ua-role="menu-toggle"
+                        aria-hidden="true">☰</span>
                     <span id="sidebar-menu-guest-badge"
                         class="text-xs font-kanit font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">เข้าสู่ระบบ</span>
                     <span id="sidebar-menu-avatar"
@@ -19,8 +17,7 @@
                         aria-hidden="true"></span>
                     <span id="sidebar-quest-dot"
                         class="hidden absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-gray-900 animate-pulse"
-                        title="มีรางวัลเควสรอรับ"
-                        aria-label="มีรางวัลเควสรอรับ"></span>
+                        title="มีรางวัลเควสรอรับ" aria-label="มีรางวัลเควสรอรับ"></span>
                 </button>
             </nav>
         </div>
@@ -41,7 +38,8 @@
 
         <!-- Right Side: Compact Network Status (no empty stretched rail, no duplicate user button) -->
         <div class="w-fit max-w-[140px] shrink-0 justify-self-end flex items-center gap-2">
-            <div id="header-network-status" class="hidden w-fit max-w-[140px] shrink-0 transition-all duration-300"></div>
+            <div id="header-network-status" class="hidden w-fit max-w-[140px] shrink-0 transition-all duration-300">
+            </div>
             <!-- Hidden compatibility anchor so gamification.js updateHeaderAvatar() keeps syncing -->
             <span id="main-header-profile-link" class="hidden" aria-hidden="true"></span>
         </div>
@@ -58,9 +56,7 @@
     class="modal hidden aurora-sidebar-panel fixed top-3 bottom-3 left-3 w-[305px] max-w-[86vw] z-[75] overflow-visible font-sarabun">
 
     <!-- Right-Edge Circular Collapse Button (unclipped by outer overflow-visible) -->
-    <button type="button" id="sidebar-collapse-btn"
-        aria-label="พับเก็บเมนู"
-        title="พับเก็บเมนู (Esc)"
+    <button type="button" id="sidebar-collapse-btn" aria-label="พับเก็บเมนู" title="พับเก็บเมนู (Esc)"
         class="sidebar-collapse-tab absolute -right-3.5 top-4 z-20 w-8 h-8 rounded-full flex items-center justify-center text-lg font-bold leading-none select-none cursor-pointer">
         ‹
     </button>
@@ -71,13 +67,14 @@
         <div class="aurora-sidebar-glow" aria-hidden="true"></div>
 
         <!-- Zone 1: Top Search Bar (extra right padding to clear #sidebar-collapse-btn) -->
-        <div class="relative z-10 px-4 pr-7 pt-3.5 pb-3 shrink-0 border-b border-slate-900/[0.07] dark:border-white/[0.07]">
+        <div
+            class="relative z-10 px-4 pr-7 pt-3.5 pb-3 shrink-0 border-b border-slate-900/[0.07] dark:border-white/[0.07]">
             <div class="relative">
-                <span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 ua-icon w-4 h-4 text-slate-400 dark:text-slate-400" data-ua-icon="searchToX" aria-hidden="true"></span>
-                <input type="search" id="sidebar-quiz-search"
-                    placeholder="ค้นหาบทเรียนหรือชุดข้อสอบ..."
-                    autocomplete="off"
-                    aria-label="ค้นหาบทเรียนหรือชุดข้อสอบ"
+                <span
+                    class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 ua-icon w-4 h-4 text-slate-400 dark:text-slate-400"
+                    data-ua-icon="searchToX" aria-hidden="true"></span>
+                <input type="search" id="sidebar-quiz-search" placeholder="ค้นหาบทเรียนหรือชุดข้อสอบ..."
+                    autocomplete="off" aria-label="ค้นหาบทเรียนหรือชุดข้อสอบ"
                     class="sidebar-interactive w-full pl-8 pr-7 py-2 rounded-xl text-xs bg-slate-900/[0.04] dark:bg-white/[0.06] text-slate-800 dark:text-slate-100 placeholder-slate-500 dark:placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500/40">
                 <button type="button" id="sidebar-quiz-search-clear"
                     class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full flex items-center justify-center text-[10px] text-slate-500 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/10 transition-colors cursor-pointer"
@@ -86,7 +83,8 @@
         </div>
 
         <!-- Zone 2: Flat Unified Player Hero & Compact Boss (single plane, separated by 1px hairline) -->
-        <div id="sidebar-hero-zone" class="relative z-10 px-4 py-3 shrink-0 space-y-3 border-b border-slate-900/[0.07] dark:border-white/[0.07]">
+        <div id="sidebar-hero-zone"
+            class="relative z-10 px-4 py-3 shrink-0 space-y-3 border-b border-slate-900/[0.07] dark:border-white/[0.07]">
             <div class="space-y-2.5">
                 <!-- Row 1: Avatar + Status Dot + Name/Email + Profile Link -->
                 <div class="flex items-center gap-2.5">
@@ -97,12 +95,14 @@
                         </div>
                         <span id="sidebar-account-status-dot"
                             class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-slate-400 ring-2 ring-white dark:ring-slate-900"
-                            title="ผู้เยี่ยมชม"
-                            aria-label="สถานะบัญชี"></span>
+                            title="ผู้เยี่ยมชม" aria-label="สถานะบัญชี"></span>
                     </div>
                     <div class="min-w-0 flex-1">
-                        <div id="user-hub-card-name" class="font-bold text-xs text-slate-900 dark:text-white truncate font-kanit leading-tight">ผู้เรียน</div>
-                        <p id="user-hub-email" class="text-[10px] text-slate-500 dark:text-slate-400 truncate leading-tight mt-0.5"></p>
+                        <div id="user-hub-card-name"
+                            class="font-bold text-xs text-slate-900 dark:text-white truncate font-kanit leading-tight">
+                            ผู้เรียน</div>
+                        <p id="user-hub-email"
+                            class="text-[10px] text-slate-500 dark:text-slate-400 truncate leading-tight mt-0.5"></p>
                     </div>
                     <a href="./profile.html"
                         class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-900/[0.06] dark:bg-white/[0.08] hover:bg-slate-900/[0.12] dark:hover:bg-white/[0.14] transition-colors"
@@ -113,11 +113,14 @@
                 <div id="sidebar-hero-login-wrap" class="space-y-1">
                     <button id="user-hub-login-btn" type="button"
                         class="hidden w-full px-3 py-1.5 bg-white text-gray-700 border border-gray-200 rounded-xl text-xs font-bold hover:bg-gray-50 transition-all duration-150 flex items-center justify-center gap-2 shadow-xs cursor-pointer">
-                        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-4 h-4" alt="Google">
+                        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-4 h-4"
+                            alt="Google">
                         <span>เข้าสู่ระบบด้วย Google</span>
                     </button>
-                    <p id="user-hub-login-hint" class="hidden text-[10px] text-center text-slate-500 dark:text-slate-400 leading-snug">
-                        นักเรียนใช้เมลโรงเรียน <span class="font-semibold text-blue-600 dark:text-blue-400">@promma.ac.th</span> เพื่อดูคะแนน
+                    <p id="user-hub-login-hint"
+                        class="hidden text-[10px] text-center text-slate-500 dark:text-slate-400 leading-snug">
+                        นักเรียนใช้เมลโรงเรียน <span
+                            class="font-semibold text-blue-600 dark:text-blue-400">@promma.ac.th</span> เพื่อดูคะแนน
                     </p>
                 </div>
 
@@ -126,16 +129,20 @@
                     <div class="flex items-center gap-1.5 min-w-0 flex-1">
                         <span id="user-hub-card-level"
                             class="px-2 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 to-blue-600 text-white text-[10px] font-bold font-mono shrink-0">Lv.1</span>
-                        <span class="text-[10px] text-slate-400 dark:text-slate-500 shrink-0" aria-hidden="true">•</span>
-                        <span id="sidebar-rpg-title" class="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate">ผู้เยี่ยมชม</span>
+                        <span class="text-[10px] text-slate-400 dark:text-slate-500 shrink-0"
+                            aria-hidden="true">•</span>
+                        <span id="sidebar-rpg-title"
+                            class="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate">ผู้เยี่ยมชม</span>
                         <span id="sidebar-user-title" class="hidden" aria-hidden="true"></span>
                     </div>
                     <div class="flex items-center gap-2 shrink-0 text-[10px] font-mono font-bold">
-                        <span class="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-300" title="XP คงเหลือ (เหรียญ)">
+                        <span class="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-300"
+                            title="XP คงเหลือ (เหรียญ)">
                             <span aria-hidden="true">🪙</span>
                             <span id="sidebar-rpg-coins">0</span>
                         </span>
-                        <span class="inline-flex items-center gap-0.5 text-orange-600 dark:text-orange-300" title="Streak ต่อเนื่อง (วัน)">
+                        <span class="inline-flex items-center gap-0.5 text-orange-600 dark:text-orange-300"
+                            title="Streak ต่อเนื่อง (วัน)">
                             <span aria-hidden="true">🔥</span>
                             <span id="sidebar-rpg-streak">0</span>
                         </span>
@@ -149,18 +156,25 @@
                             class="bg-gradient-to-r from-blue-500 via-indigo-500 to-cyan-400 h-full rounded-full transition-all duration-500"
                             style="width: 0%"></div>
                     </div>
-                    <span id="user-hub-card-xp-text" class="text-[10px] font-mono font-bold tabular-nums text-indigo-600 dark:text-indigo-300 shrink-0">0 XP</span>
+                    <span id="user-hub-card-xp-text"
+                        class="text-[10px] font-mono font-bold tabular-nums text-indigo-600 dark:text-indigo-300 shrink-0">0
+                        XP</span>
                 </div>
             </div>
 
             <!-- Flat Compact Weekly Boss Raid Section (no nested card border) -->
-            <div id="user-hub-boss-card" class="pt-2.5 border-t border-slate-900/[0.07] dark:border-white/[0.07] space-y-1.5">
+            <div id="user-hub-boss-card"
+                class="pt-2.5 border-t border-slate-900/[0.07] dark:border-white/[0.07] space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 min-w-0">
                         <span id="user-hub-boss-icon" class="text-sm leading-none shrink-0" aria-hidden="true">⚔️</span>
                         <div class="min-w-0">
-                            <h5 id="user-hub-boss-name" class="font-bold text-[11px] text-slate-900 dark:text-white truncate font-kanit leading-tight">บอสประจำสัปดาห์</h5>
-                            <p id="user-hub-boss-hp" class="text-[10px] font-mono tabular-nums text-purple-700 dark:text-purple-300 leading-tight">HP: 500 / 500</p>
+                            <h5 id="user-hub-boss-name"
+                                class="font-bold text-[11px] text-slate-900 dark:text-white truncate font-kanit leading-tight">
+                                บอสประจำสัปดาห์</h5>
+                            <p id="user-hub-boss-hp"
+                                class="text-[10px] font-mono tabular-nums text-purple-700 dark:text-purple-300 leading-tight">
+                                HP: 500 / 500</p>
                         </div>
                     </div>
                     <a id="user-hub-boss-link" href="./quiz/index.html?id=random"
@@ -177,7 +191,8 @@
         </div>
 
         <!-- Zone 3: Scrollable Navigation -->
-        <nav aria-label="เมนูนำทางหลัก" class="relative z-10 flex-1 min-h-0 overflow-y-auto px-3 py-2.5 custom-scrollbar-menu space-y-2.5">
+        <nav aria-label="เมนูนำทางหลัก"
+            class="relative z-10 flex-1 min-h-0 overflow-y-auto px-3 py-2.5 custom-scrollbar-menu space-y-2.5">
             <!-- Primary Links with Monochrome useAnimations Icons (hidden while searching) -->
             <div id="sidebar-primary-nav" class="space-y-2.5">
                 <div class="space-y-0.5">
@@ -208,13 +223,13 @@
                     <a href="./scores.html" data-school-only="true"
                         class="hidden nav-link sidebar-interactive group text-slate-800 dark:text-slate-100 hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2.5">
                         <span class="ua-icon w-4 h-4 opacity-85" data-ua-icon="barChart2" aria-hidden="true"></span>
-                        <span class="truncate">ดูคะแนนของฉัน</span>
+                        <span class="truncate">ดูคะแนนของฉัน (<span id="nav-course-code">ว30161</span>)</span>
                     </a>
 
                     <a href="./summary.html" data-school-only="true"
                         class="hidden nav-link sidebar-interactive group text-slate-800 dark:text-slate-100 hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-2.5">
                         <span class="ua-icon w-4 h-4 opacity-85" data-ua-icon="folder" aria-hidden="true"></span>
-                        <span class="truncate">คะแนนเก็บ (<span id="nav-course-code">ว30161</span>)</span>
+                        <span class="truncate">ภาพรวมวิชาวิทย์โลกฯ (<span id="nav-course-code">ว30161</span>)</span>
                     </a>
 
                     <a href="./preview.html"
@@ -233,7 +248,8 @@
                 <hr class="border-slate-900/[0.07] dark:border-white/[0.07]">
             </div>
 
-            <div id="sidebar-search-empty" class="hidden px-3 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+            <div id="sidebar-search-empty"
+                class="hidden px-3 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
                 ไม่พบบทเรียนที่ตรงกับคำค้นหา
             </div>
 
@@ -242,7 +258,8 @@
         </nav>
 
         <!-- Zone 4: Slim Single-Row Sticky Footer (instant 0ms theme color switch) -->
-        <div class="relative z-10 shrink-0 px-3 py-2 border-t border-slate-900/[0.07] dark:border-white/[0.07] flex items-center gap-1.5">
+        <div
+            class="relative z-10 shrink-0 px-3 py-2 border-t border-slate-900/[0.07] dark:border-white/[0.07] flex items-center gap-1.5">
             <button type="button"
                 class="dark-mode-toggle sidebar-interactive flex-1 min-w-0 px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.08] flex items-center justify-center gap-1.5 cursor-pointer"
                 aria-label="สลับโหมดมืด/สว่าง"></button>

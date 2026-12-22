@@ -1,22 +1,20 @@
 import { escapeHtml } from './utils.js';
 
 /**
- * แสดง Notification เล็กๆ มุมขวาล่างของหน้าจอ (Toast)
+ * แสดง Notification แคปซูลกระจกฝ้า (Anti-Slop Floating Glass Toast) มุมขวาล่างของหน้าจอ
  * @param {string} title - หัวข้อของแจ้งเตือน
  * @param {string} message - ข้อความรายละเอียด
- * @param {string} icon - ไอคอน (Emoji หรือข้อความ)
- * @param {string} type - ประเภท ('success', 'gold', 'info', 'error') เพื่อกำหนดสีขอบ
+ * @param {string} _icon - พารามิเตอร์เดิมเพื่อความเข้ากันได้ (ไม่แสดงอีโมจิแล้ว ใช้จุดไฟสถานะแทน)
+ * @param {string} type - ประเภท ('success', 'gold', 'warning', 'info', 'error') เพื่อกำหนดสีจุดไฟ
  * @param {object} action - (Optional) ออบเจกต์ปุ่มแอคชั่น { label: string, url: string }
  */
-export function showToast(title, message, icon = '🔔', type = 'success', action = null) {
+export function showToast(title, message, _icon = '🔔', type = 'success', action = null) {
     let container = document.getElementById('toast-container');
 
-    // ถ้ายังไม่มี Container ให้สร้างใหม่
     if (!container) {
         container = document.createElement('div');
         container.id = 'toast-container';
-        // Fixed position ขวาล่าง, z-index สูงเพื่อให้ลอยอยู่บนสุด
-        container.className = 'fixed bottom-4 right-4 z-[200] flex flex-col gap-3 pointer-events-none';
+        container.className = 'fixed bottom-4 right-4 z-[200] flex flex-col gap-2.5 pointer-events-none';
         document.body.appendChild(container);
     }
 
@@ -24,52 +22,67 @@ export function showToast(title, message, icon = '🔔', type = 'success', actio
     toast.setAttribute('role', 'status');
     toast.setAttribute('aria-live', 'polite');
 
-    let borderClass = 'border-blue-500';
-    if (type === 'success') borderClass = 'border-green-500';
-    else if (type === 'gold') borderClass = 'border-yellow-500';
-    else if (type === 'error') borderClass = 'border-red-500';
+    let dotClass = 'bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.75)]';
+    if (type === 'success') {
+        dotClass = 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.75)]';
+    } else if (type === 'error') {
+        dotClass = 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.75)]';
+    } else if (type === 'gold' || type === 'warning') {
+        dotClass = 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.75)]';
+    }
 
-    // ใช้ Tailwind CSS สำหรับ Animation และ Styling
-    toast.className = `pointer-events-auto bg-white dark:bg-gray-800 border-l-4 ${borderClass} shadow-lg rounded-r-lg p-4 flex items-start gap-3 transform transition-all duration-500 translate-x-full opacity-0 max-w-sm w-80 max-w-[90vw]`;
+    toast.className = 'glass-toast pointer-events-auto rounded-2xl px-4 py-3 flex items-start gap-3 translate-x-8 opacity-0 max-w-[90vw] w-80';
 
     let actionHtml = '';
     const rawUrl = action?.url ? String(action.url).trim() : '';
     const isSafeUrl = /^(?:\.\/|\.\.\/|\/(?!\/)|https:\/\/)/i.test(rawUrl);
     if (action && action.label && isSafeUrl) {
         actionHtml = `
-            <a href="${escapeHtml(rawUrl)}" class="mt-2 inline-block px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded transition-colors shadow-sm no-underline">
+            <a href="${escapeHtml(rawUrl)}" class="mt-2 inline-block px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-full no-underline shadow-xs">
                 ${escapeHtml(String(action.label))}
             </a>
         `;
     }
 
     toast.innerHTML = `
-        <div class="text-2xl flex-shrink-0">${escapeHtml(String(icon ?? ''))}</div>
-        <div class="flex-grow">
-            <h4 class="font-bold text-gray-800 dark:text-gray-100 text-sm font-kanit">${escapeHtml(String(title ?? ''))}</h4>
-            <p class="text-xs text-gray-600 dark:text-gray-400 mt-0.5 leading-snug">${escapeHtml(String(message ?? ''))}</p>
+        <span class="w-2 h-2 rounded-full shrink-0 mt-1.5 ${dotClass}" aria-hidden="true"></span>
+        <div class="flex-grow min-w-0">
+            <h4 class="font-bold text-sm font-kanit leading-snug text-slate-900 dark:text-slate-100">${escapeHtml(String(title ?? ''))}</h4>
+            <p class="text-xs mt-0.5 leading-snug text-slate-600 dark:text-slate-300">${escapeHtml(String(message ?? ''))}</p>
             ${actionHtml}
         </div>
+        <button type="button" class="toast-close-btn shrink-0 -mr-1 -mt-0.5 w-6 h-6 rounded-full flex items-center justify-center text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-100 hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.1] cursor-pointer" aria-label="ปิดการแจ้งเตือน">✕</button>
     `;
 
     container.appendChild(toast);
 
-    // Animation เลื่อนเข้ามา (Slide In)
-    requestAnimationFrame(() => {
-        toast.classList.remove('translate-x-full', 'opacity-0');
-    });
-
-    // ตั้งเวลาลบออกอัตโนมัติ (4 วินาที)
-    setTimeout(() => {
-        toast.classList.add('translate-x-full', 'opacity-0'); // Slide Out
-        toast.addEventListener('transitionend', () => {
+    let dismissed = false;
+    let autoTimer = null;
+    let removeTimer = null;
+    const dismiss = () => {
+        if (dismissed) return;
+        dismissed = true;
+        if (autoTimer) clearTimeout(autoTimer);
+        toast.classList.add('translate-x-8', 'opacity-0');
+        const removeNode = () => {
+            if (removeTimer) clearTimeout(removeTimer);
             toast.remove();
-            // ถ้าไม่มี Toast เหลือแล้ว ให้ลบ Container ทิ้ง
-            if (container.children.length === 0) {
+            if (container && container.children.length === 0) {
                 container.remove();
             }
-        });
-    }, 4000);
+        };
+        toast.addEventListener('transitionend', removeNode, { once: true });
+        removeTimer = setTimeout(removeNode, 340);
+    };
+
+    const closeBtn = toast.querySelector('.toast-close-btn');
+    if (closeBtn) closeBtn.addEventListener('click', dismiss);
+
+    requestAnimationFrame(() => {
+        toast.classList.remove('translate-x-8', 'opacity-0');
+    });
+
+    autoTimer = setTimeout(dismiss, 4000);
 
     return toast;
 }

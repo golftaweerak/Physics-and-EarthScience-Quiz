@@ -43,36 +43,25 @@
       display: none;
     }
 
-    /* Premium Glassmorphic Attributes */
-    .glass-card {
-      background: rgba(255, 255, 255, 0.7);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.3);
-    }
-
-    .dark .glass-card {
-      background: rgba(30, 41, 59, 0.7);
-      border: 1px solid rgba(255, 255, 255, 0.05);
-    }
+    /* Glassmorphism tokens are centralized in styles/input.css (html.dark anchored) */
 
     .mode-card {
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
     }
 
     .mode-card:hover {
-      transform: translateY(-4px);
+      transform: translateY(-3px);
     }
 
     .mode-card.active {
-      border-color: #3b82f6;
-      background: rgba(59, 130, 246, 0.05);
-      box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.1);
+      border-color: #6366f1;
+      background: rgba(99, 102, 241, 0.06);
+      box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.14);
     }
 
-    .dark .mode-card.active {
-      background: rgba(59, 130, 246, 0.1);
-      border-color: #60a5fa;
+    html.dark .mode-card.active {
+      background: rgba(99, 102, 241, 0.14);
+      border-color: #818cf8;
     }
 
     .status-bar-item {
@@ -116,15 +105,16 @@
 </head>
 
 <body
-  class="pt-16 sm:pt-24 bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 transition-colors duration-300 p-3 sm:p-4">
+  class="pt-16 sm:pt-24 bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 p-3 sm:p-4">
   <div class="max-w-3xl mx-auto">
     <!-- Header with buttons -->
     <div id="main_header-placeholder"></div>
 
     <main id="quiz-container"
       class="glass-card theme-card-accent p-4 sm:p-10 rounded-2xl sm:rounded-[2rem] shadow-2xl relative overflow-hidden">
+      <div class="quiz-aurora-layer" aria-hidden="true"></div>
       <!-- Start Screen -->
-      <div id="start-screen" class="max-w-2xl mx-auto py-2 sm:py-4">
+      <div id="start-screen" class="relative z-10 max-w-2xl mx-auto py-2 sm:py-4">
         <div class="text-center mb-6 sm:mb-10">
           <h1 id="start-screen-title"
             class="text-2xl sm:text-4xl font-black text-gray-800 dark:text-white mb-3 sm:mb-4 tracking-tight">
@@ -211,7 +201,7 @@
       </div>
 
       <!-- Quiz Screen -->
-      <div id="quiz-screen" class="hidden">
+      <div id="quiz-screen" class="hidden relative z-10">
         <!-- Real-Time Boss HP Banner (Boss Raid Mode) -->
         <div id="boss-hp-banner" class="hidden mb-6 p-3 sm:p-4 rounded-2xl bg-gradient-to-r from-purple-950/80 via-indigo-950/80 to-slate-900/90 border-2 border-purple-500/40 shadow-xl relative overflow-hidden">
             <div class="flex items-center justify-between gap-3 mb-2">
@@ -242,11 +232,11 @@
               </div>
               <div
                 id="score-counter-pill"
-                class="bg-blue-500/10 dark:bg-blue-400/10 text-blue-600 dark:text-blue-400 px-3 sm:px-4 py-1.5 rounded-full text-xs font-black tracking-wider border border-blue-500/20 tabular-nums">
+                class="bg-slate-900/[0.04] dark:bg-white/[0.06] text-indigo-600 dark:text-indigo-300 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide border border-slate-900/[0.08] dark:border-white/[0.10] tabular-nums">
                 <span id="score-counter">คะแนน: 0</span>
               </div>
               <div
-                class="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 px-3 py-1.5 rounded-full text-xs font-bold tabular-nums border border-gray-200 dark:border-gray-700">
+                class="bg-slate-900/[0.04] dark:bg-white/[0.06] text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-full text-xs font-bold tabular-nums border border-slate-900/[0.08] dark:border-white/[0.10]">
                 <span id="question-counter">1 / 1</span>
               </div>
               <div id="remedial-proctor-badge"
@@ -258,34 +248,33 @@
 
             <!-- Center: Timer (if active) -->
             <div id="timer-display"
-              class="hidden flex items-center gap-2 bg-emerald-500/10 dark:bg-emerald-400/10 text-emerald-600 dark:text-emerald-400 px-4 py-1.5 rounded-full border border-emerald-500/20 shadow-sm">
+              class="hidden flex items-center gap-2 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-3.5 py-1.5 rounded-full border border-emerald-500/25 tabular-nums">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
-                stroke="currentColor" stroke-width="3">
+                stroke="currentColor" stroke-width="2.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              <span id="timer-value" class="font-mono font-bold">00:00</span>
+              <span id="timer-value" class="font-mono font-bold text-xs sm:text-sm">00:00</span>
             </div>
 
-            <!-- Right: Sound & Menu Toggle -->
+            <!-- Right: Sound & Calculator Toggle (matched monochrome glass) -->
             <div class="flex items-center gap-2">
               <button id="sound-toggle-btn" type="button" aria-label="เปิด/ปิดเสียงประกอบ"
-                class="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 transition-all active:scale-90">
+                class="sidebar-interactive w-9 h-9 rounded-xl flex items-center justify-center bg-slate-900/[0.05] dark:bg-white/[0.07] hover:bg-slate-900/[0.10] dark:hover:bg-white/[0.12] text-slate-700 dark:text-slate-200 border border-slate-900/[0.08] dark:border-white/[0.10] active:scale-95 cursor-pointer">
                 <!-- Icon inserted by JS -->
               </button>
               <button id="calculator-toggle-btn" type="button" aria-label="เปิดเครื่องคิดเลขวิทยาศาสตร์"
-                class="p-2 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-400 transition-all active:scale-90"
+                class="sidebar-interactive w-9 h-9 rounded-xl flex items-center justify-center bg-slate-900/[0.05] dark:bg-white/[0.07] hover:bg-slate-900/[0.10] dark:hover:bg-white/[0.12] text-slate-700 dark:text-slate-200 border border-slate-900/[0.08] dark:border-white/[0.10] active:scale-95 cursor-pointer"
                 title="เครื่องคิดเลขวิทยาศาสตร์ (กด C)">
-                🧮
+                <span class="font-mono text-xs font-extrabold tracking-tighter leading-none" aria-hidden="true">fx</span>
               </button>
             </div>
           </div>
 
-          <!-- Progress Bar -->
-          <div class="relative w-full h-3 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden shadow-inner">
+          <!-- Slim Crisp Progress Bar -->
+          <div class="relative w-full h-1.5 bg-slate-900/10 dark:bg-white/10 rounded-full overflow-hidden">
             <div id="progress-bar"
-              class="absolute inset-y-0 left-0 theme-progress-fill transition-all duration-700 ease-out"
+              class="absolute inset-y-0 left-0 theme-progress-fill rounded-full transition-all duration-700 ease-out"
               style="width: 0%">
-              <div class="absolute inset-0 bg-white/20 animate-pulse"></div>
             </div>
           </div>
         </header>
@@ -303,12 +292,13 @@
 
         <div id="hint-area" class="mb-8 hidden anim-fade-in">
           <button id="hint-btn"
-            class="w-full sm:w-auto px-6 py-2.5 bg-yellow-400/10 hover:bg-yellow-400/20 border-2 border-yellow-400/30 text-yellow-700 dark:text-yellow-400 font-black rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2 active:scale-95">
-            <span>💡 แสดงคำใบ้</span>
-            <kbd class="hidden lg:inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-yellow-200/70 dark:bg-yellow-900/60 text-yellow-800 dark:text-yellow-200 border border-yellow-400/40">H</kbd>
+            class="sidebar-interactive w-full sm:w-auto px-4 py-2 bg-slate-900/[0.05] dark:bg-white/[0.07] hover:bg-slate-900/[0.09] dark:hover:bg-white/[0.12] border border-slate-900/[0.08] dark:border-white/[0.10] text-slate-800 dark:text-slate-100 font-bold text-xs rounded-full flex items-center justify-center gap-2 active:scale-95 cursor-pointer">
+            <span>แสดงคำใบ้</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[10px] font-mono font-bold tabular-nums">-10 XP</span>
+            <kbd class="hidden lg:inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-slate-900/[0.06] dark:bg-white/[0.08] text-slate-600 dark:text-slate-300 border border-slate-900/[0.08] dark:border-white/[0.10]">H</kbd>
           </button>
           <div id="hint-text"
-            class="hidden mt-4 p-5 bg-yellow-50 dark:bg-yellow-900/10 border-2 border-yellow-200 dark:border-yellow-800/30 text-yellow-800 dark:text-yellow-200 rounded-2xl text-sm font-medium leading-relaxed">
+            class="hidden mt-4 p-4 bg-amber-500/[0.08] border border-amber-500/20 text-slate-800 dark:text-amber-100 rounded-2xl text-sm font-medium leading-relaxed">
           </div>
         </div>
 
@@ -336,7 +326,7 @@
         </div> <!-- End action-buttons -->
       </div> <!-- End quiz-screen -->
 
-      <div id="result-screen" class="hidden text-center">
+      <div id="result-screen" class="hidden relative z-10 text-center">
         <div id="result-content-container"></div>
 
         <div class="w-full max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-4 mt-12">

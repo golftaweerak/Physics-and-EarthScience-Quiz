@@ -70,7 +70,7 @@ function ensureThemeColorObserver() {
     window.__uaThemeObserverBound = true;
 
     const observer = new MutationObserver(() => {
-        document.querySelectorAll('[data-ua-icon][data-ua-mounted="true"]').forEach(applyCurrentColor);
+        document.querySelectorAll('[data-ua-icon][data-ua-mounted="true"], [data-useanim][data-ua-mounted="true"]').forEach(applyCurrentColor);
     });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 }
@@ -109,7 +109,7 @@ export async function initAnimatedIcons(root = document) {
         return;
     }
 
-    const targets = Array.from(root.querySelectorAll('[data-ua-icon]')).filter(
+    const targets = Array.from(root.querySelectorAll('[data-ua-icon], [data-useanim]')).filter(
         (el) => el.dataset.uaMounted !== 'true'
     );
     if (targets.length === 0) return;
@@ -131,7 +131,7 @@ export async function initAnimatedIcons(root = document) {
 
     await Promise.all(
         targets.map(async (el) => {
-            const name = el.dataset.uaIcon;
+            const name = el.dataset.uaIcon || el.dataset.useanim;
             if (!name) return;
 
             try {

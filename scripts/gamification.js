@@ -438,6 +438,11 @@ export class Gamification {
             needsSave = true;
         }
 
+        // --- Ensure overall level never stays stuck below the XP threshold level (e.g. Lv.1 with 2,862 XP) ---
+        if (this.syncLevelFromXP()) {
+            needsSave = true;
+        }
+
         // --- NEW: Perform global achievement and badge check ---
         // This catches any missed unlocks from bugs or sync issues
         const newAchievements = this.checkAchievements();
@@ -513,6 +518,24 @@ export class Gamification {
             console.log(`Removing inflated XP: ${difference}. Resetting total XP from ${this.state.xp} to ${sumOfParts}.`);
             this.state.xp = sumOfParts;
             this.saveState();
+            return true;
+        }
+        return false;
+    }
+
+    syncLevelFromXP() {
+        const xp = Number(this.state.xp) || 0;
+        let xpLevel = 1;
+        for (const threshold of XP_THRESHOLDS) {
+            if (xp >= threshold.xp) {
+                xpLevel = threshold.level;
+            } else {
+                break;
+            }
+        }
+        const currentLevel = parseInt(this.state.level, 10) || 1;
+        if (xpLevel > currentLevel) {
+            this.state.level = xpLevel;
             return true;
         }
         return false;
@@ -812,6 +835,7 @@ export class Gamification {
         // ตรวจสอบและปลดล็อกเหรียญรางวัลจากข้อมูลเก่าทันที
         this.checkBadges(0);
         this.checkAchievements();
+        this.syncLevelFromXP();
         this.saveState();
         console.log(`Recalculated progress: ${totalXP} XP, ${completed} Quizzes`);
 
@@ -832,6 +856,7 @@ export class Gamification {
             const data = await this.authManager.loadUserData();
             if (data) {
                 this.state = { ...this.getDefaultState(), ...data };
+                this.syncLevelFromXP();
                 this.updateStreak();
                 this.onStateUpdated();
                 return true;
@@ -1455,8 +1480,9 @@ export class Gamification {
         }
 
         // --- REVISED LOGIC FOR OVERALL LEVEL ---
-        // The level is now stored in the state. We just calculate progress towards the next one.
-        const currentLevel = this.state.level || 1;
+        // Ensure stored level stays aligned with XP threshold so UI never stalls at Lv.1 with high XP.
+        this.syncLevelFromXP();
+        const currentLevel = parseInt(this.state.level, 10) || 1;
 
         const currentLevelData = XP_THRESHOLDS.find(t => t.level === currentLevel);
         const nextLevelData = XP_THRESHOLDS.find(t => t.level === currentLevel + 1);

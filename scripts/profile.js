@@ -34,6 +34,7 @@ import {
 } from './stats.js';
 import { getSavedCustomQuizzes } from './custom-quiz-handler.js';
 import { bindChartZoomTrigger, syncChartZoomTriggerState, formatMobileAxisLabel, clampTooltipPosition } from './chart-zoom.js';
+import { initAnimatedIcons } from './animated-icons.js';
 
 export function formatThemeButtonLabel(selectedTheme) {
     if (!selectedTheme) return '🎨 ธีม: มาตรฐาน';
@@ -95,6 +96,7 @@ export async function initializeProfile(gameInstance) {
     setupBadgeInteractions(game);
     setupAchievementInteractions(game); // NEW: Achievement modal
     setupHubTabs(game); // NEW: Hub navigation logic
+    initAnimatedIcons(document);
 
     // 3. เรนเดอร์กราฟ (Asynchronous/ช้ากว่า)
     document.getElementById('radar-chart-loader')?.classList.remove('hidden');
@@ -514,19 +516,22 @@ function renderUserInfo(game) {
     const titleBtn = document.getElementById('edit-title-btn');
     if (titleBtn) {
         if (game.state.selectedTitle) {
-            titleBtn.innerHTML = `<span class="text-purple-600 dark:text-purple-400 font-bold">《 ${escapeHtml(game.state.selectedTitle)} 》</span>`;
+            titleBtn.innerHTML = `<span class="ua-icon w-3.5 h-3.5" data-useanim="bookmark" aria-hidden="true"></span><span class="text-indigo-600 dark:text-indigo-300 font-bold">《 ${escapeHtml(game.state.selectedTitle)} 》</span>`;
         } else {
-            titleBtn.innerHTML = `🏷️ เปลี่ยนฉายา`;
+            titleBtn.innerHTML = `<span class="ua-icon w-3.5 h-3.5" data-useanim="bookmark" aria-hidden="true"></span><span>เปลี่ยนฉายา</span>`;
         }
+        initAnimatedIcons(titleBtn);
     }
 
     // Update Shop XP
     animateXpDisplay('shop-user-xp', previousXP, currentXP);
 
-    // Update Theme Display (show actual equipped theme name)
+    // Update Theme Display (show actual equipped theme name with monochrome Lottie icon)
     const themeBtn = document.getElementById('edit-theme-btn');
     if (themeBtn) {
-        themeBtn.textContent = formatThemeButtonLabel(game.state.selectedTheme);
+        const cleanThemeText = formatThemeButtonLabel(game.state.selectedTheme).replace(/^[^\p{L}\p{N}]+/u, '').trim() || 'ธีม: มาตรฐาน';
+        themeBtn.innerHTML = `<span class="ua-icon w-3.5 h-3.5" data-useanim="settings" aria-hidden="true"></span><span>${escapeHtml(cleanThemeText)}</span>`;
+        initAnimatedIcons(themeBtn);
     }
 
     renderRecentBadges(game);
@@ -1110,25 +1115,28 @@ function renderWeeklyAndMonthlyQuests(game) {
         weeklyContainer.innerHTML = `
             <div class="space-y-3">
                 <h4 class="text-xs font-black uppercase text-blue-600 dark:text-blue-400 tracking-widest flex items-center justify-between">
-                    <span class="flex items-center gap-1.5"><span>📅</span> ภารกิจประจำสัปดาห์ (Weekly)</span>
-                    <span class="text-[10px] text-gray-400 font-bold normal-case">รีเซ็ตทุกวันจันทร์</span>
+                    <span class="flex items-center gap-1.5">
+                        <span aria-hidden="true">📅</span>
+                        <span>ภารกิจประจำสัปดาห์ (Weekly)</span>
+                    </span>
+                    <span class="text-[10px] text-slate-400 font-bold normal-case">รีเซ็ตทุกวันจันทร์</span>
                 </h4>
-                <div class="p-4 rounded-2xl bg-white/70 dark:bg-gray-800/80 border border-blue-200/80 dark:border-blue-800/60 shadow-sm relative overflow-hidden transition hover:shadow-md">
+                <div class="p-4 rounded-2xl bg-slate-900/[0.03] dark:bg-white/[0.04] relative overflow-hidden">
                     <div class="flex items-start gap-3">
-                        <span class="text-3xl shrink-0 p-2 rounded-xl bg-blue-100 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-800/50">${quest.icon || '📜'}</span>
+                        <span class="w-10 h-10 shrink-0 rounded-xl bg-blue-500/15 border border-blue-500/20 text-lg flex items-center justify-center" aria-hidden="true">📜</span>
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center justify-between gap-2 mb-0.5">
-                                <h5 class="font-extrabold text-xs sm:text-sm text-gray-900 dark:text-white font-kanit truncate">${escapeHtml(quest.title)}</h5>
-                                <span class="text-xs font-black font-mono text-yellow-600 dark:text-yellow-400 shrink-0">+${quest.rewardXP} XP</span>
+                                <h5 class="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white font-kanit truncate">${escapeHtml(quest.title)}</h5>
+                                <span class="text-xs font-black font-mono tabular-nums text-amber-600 dark:text-amber-400 shrink-0">+${quest.rewardXP} XP</span>
                             </div>
-                            <p class="text-[11px] text-gray-500 dark:text-gray-400 font-medium mb-2.5">${escapeHtml(quest.desc)}</p>
-                            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden mb-1.5">
-                                <div class="bg-gradient-to-r from-blue-500 to-indigo-600 h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-2.5">${escapeHtml(quest.desc)}</p>
+                            <div class="w-full bg-slate-900/10 dark:bg-white/10 rounded-full h-1.5 overflow-hidden mb-1.5">
+                                <div class="bg-gradient-to-r from-blue-500 to-indigo-500 h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
                             </div>
-                            <div class="flex items-center justify-between text-[11px] font-mono font-bold text-gray-500 dark:text-gray-400">
+                            <div class="flex items-center justify-between text-[11px] font-mono tabular-nums font-bold text-slate-500 dark:text-slate-400">
                                 <span>${currentCount} / ${targetCount}</span>
-                                <button id="claim-weekly-btn" ${!isCompleted || isClaimed ? 'disabled' : ''} class="px-3 py-1 rounded-lg text-xs font-bold font-kanit transition-all ${isClaimed ? 'bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-default' : isCompleted ? 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white cursor-pointer shadow-md animate-bounce' : 'bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border border-blue-300/40 cursor-not-allowed'}">
-                                    ${isClaimed ? 'รับแล้ว ✓' : isCompleted ? '🎁 รับรางวัล!' : `${currentCount}/${targetCount}`}
+                                <button id="claim-weekly-btn" ${!isCompleted || isClaimed ? 'disabled' : ''} class="px-3 py-1 rounded-full text-xs font-bold font-kanit ${isClaimed ? 'bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-default' : isCompleted ? 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white cursor-pointer shadow-md' : 'bg-blue-500/10 text-blue-700 dark:text-blue-300 cursor-not-allowed'}">
+                                    ${isClaimed ? 'รับแล้ว ✓' : isCompleted ? 'รับรางวัล!' : `${currentCount}/${targetCount}`}
                                 </button>
                             </div>
                         </div>
@@ -1157,25 +1165,28 @@ function renderWeeklyAndMonthlyQuests(game) {
         monthlyContainer.innerHTML = `
             <div class="space-y-3">
                 <h4 class="text-xs font-black uppercase text-emerald-600 dark:text-emerald-400 tracking-widest flex items-center justify-between">
-                    <span class="flex items-center gap-1.5"><span>🗓️</span> ภารกิจประจำเดือน (Monthly)</span>
-                    <span class="text-[10px] text-gray-400 font-bold normal-case">รีเซ็ตทุกวันที่ 1</span>
+                    <span class="flex items-center gap-1.5">
+                        <span aria-hidden="true">🗓️</span>
+                        <span>ภารกิจประจำเดือน (Monthly)</span>
+                    </span>
+                    <span class="text-[10px] text-slate-400 font-bold normal-case">รีเซ็ตทุกวันที่ 1</span>
                 </h4>
-                <div class="p-4 rounded-2xl bg-white/70 dark:bg-gray-800/80 border border-emerald-200/80 dark:border-emerald-800/60 shadow-sm relative overflow-hidden transition hover:shadow-md">
+                <div class="p-4 rounded-2xl bg-slate-900/[0.03] dark:bg-white/[0.04] relative overflow-hidden">
                     <div class="flex items-start gap-3">
-                        <span class="text-3xl shrink-0 p-2 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/50">${quest.icon || '🏆'}</span>
+                        <span class="w-10 h-10 shrink-0 rounded-xl bg-emerald-500/15 border border-emerald-500/20 text-lg flex items-center justify-center" aria-hidden="true">🏆</span>
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center justify-between gap-2 mb-0.5">
-                                <h5 class="font-extrabold text-xs sm:text-sm text-gray-900 dark:text-white font-kanit truncate">${escapeHtml(quest.title)}</h5>
-                                <span class="text-xs font-black font-mono text-purple-600 dark:text-purple-300 shrink-0">+${quest.rewardSP} SP 🎁 +${quest.rewardXP} XP</span>
+                                <h5 class="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white font-kanit truncate">${escapeHtml(quest.title)}</h5>
+                                <span class="text-xs font-black font-mono tabular-nums text-purple-600 dark:text-purple-300 shrink-0">+${quest.rewardSP} SP · +${quest.rewardXP} XP</span>
                             </div>
-                            <p class="text-[11px] text-gray-500 dark:text-gray-400 font-medium mb-2.5">${escapeHtml(quest.desc)}</p>
-                            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 overflow-hidden mb-1.5">
-                                <div class="bg-gradient-to-r from-emerald-500 to-teal-600 h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mb-2.5">${escapeHtml(quest.desc)}</p>
+                            <div class="w-full bg-slate-900/10 dark:bg-white/10 rounded-full h-1.5 overflow-hidden mb-1.5">
+                                <div class="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
                             </div>
-                            <div class="flex items-center justify-between text-[11px] font-mono font-bold text-gray-500 dark:text-gray-400">
+                            <div class="flex items-center justify-between text-[11px] font-mono tabular-nums font-bold text-slate-500 dark:text-slate-400">
                                 <span>${currentCount} / ${targetCount}</span>
-                                <button id="claim-monthly-btn" ${!isCompleted || isClaimed ? 'disabled' : ''} class="px-3 py-1 rounded-lg text-xs font-bold font-kanit transition-all ${isClaimed ? 'bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-default' : isCompleted ? 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white cursor-pointer shadow-md animate-bounce' : 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-300/40 cursor-not-allowed'}">
-                                    ${isClaimed ? 'รับแล้ว ✓' : isCompleted ? '🎁 รับรางวัล!' : `${currentCount}/${targetCount}`}
+                                <button id="claim-monthly-btn" ${!isCompleted || isClaimed ? 'disabled' : ''} class="px-3 py-1 rounded-full text-xs font-bold font-kanit ${isClaimed ? 'bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-default' : isCompleted ? 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white cursor-pointer shadow-md' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 cursor-not-allowed'}">
+                                    ${isClaimed ? 'รับแล้ว ✓' : isCompleted ? 'รับรางวัล!' : `${currentCount}/${targetCount}`}
                                 </button>
                             </div>
                         </div>
@@ -2256,7 +2267,7 @@ function renderShop(game) {
     const container = document.getElementById('shop-items-grid');
     if (!container) return;
 
-    container.className = 'flex flex-col gap-6';
+    container.className = 'flex flex-col gap-6 px-5 sm:px-8 pb-8 pt-2';
     const inventory = game.getInventory();
 
     const categories = [
@@ -2385,35 +2396,42 @@ function renderTrackProgress(game) {
     const container = document.getElementById('track-progress-container');
     if (!container) return;
 
-    const createTrackHTML = (name, data, colorClass, icon) => `
-        <div class="bg-gray-50 dark:bg-gray-700/30 p-4 rounded-xl border border-gray-200 dark:border-gray-700/50">
-            <div class="flex justify-between items-center mb-2">
-                <span class="font-bold text-sm text-gray-700 dark:text-gray-300 flex items-center gap-2">
-                    ${icon} ${name}
+    const createTrackHTML = (name, data, meta) => `
+        <div class="bg-slate-900/[0.03] dark:bg-white/[0.04] p-3.5 rounded-2xl">
+            <div class="flex justify-between items-center gap-2 mb-2">
+                <span class="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2.5 min-w-0">
+                    <span class="w-8 h-8 rounded-xl ${meta.tint} border ${meta.border} flex items-center justify-center shrink-0 p-1">
+                        <img src="${meta.iconSrc}" alt="" class="w-5 h-5 object-contain" loading="lazy">
+                    </span>
+                    <span class="truncate">${name}</span>
                 </span>
-                <span class="text-xs font-bold text-gray-500 bg-gray-200 dark:bg-gray-700 px-2 py-0.5 rounded-full">Lv.${data.level}</span>
+                <span class="text-[11px] font-bold font-mono tabular-nums text-slate-600 dark:text-slate-300 bg-slate-900/[0.06] dark:bg-white/[0.08] px-2 py-0.5 rounded-full shrink-0">Lv.${data.level}</span>
             </div>
-            <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2.5 overflow-hidden shadow-inner">
-                <div class="${colorClass} h-2.5 rounded-full transition-all duration-1000 relative" style="width: ${data.progressPercent}%">
+            <div class="w-full bg-slate-900/10 dark:bg-white/10 rounded-full h-1.5 overflow-hidden">
+                <div class="${meta.color} h-1.5 rounded-full transition-all duration-1000 relative" style="width: ${data.progressPercent}%">
                 </div>
             </div>
-            <div class="flex justify-between text-xs mt-1.5 text-gray-500 dark:text-gray-400">
-                <span class="font-medium">${data.title}</span>
-                <span>${data.currentXP.toLocaleString()} / ${data.nextLevelXP ? data.nextLevelXP.toLocaleString() : 'MAX'} XP</span>
+            <div class="flex justify-between text-xs mt-1.5 text-slate-500 dark:text-slate-400">
+                <span class="font-medium truncate">${data.title}</span>
+                <span class="font-mono tabular-nums shrink-0">${data.currentXP.toLocaleString()} / ${data.nextLevelXP ? data.nextLevelXP.toLocaleString() : 'MAX'} XP</span>
             </div>
         </div>
     `;
 
-    // Dynamic rendering based on SiteConfig
-    const colors = ['bg-purple-500', 'bg-teal-500', 'bg-blue-500', 'bg-orange-500', 'bg-pink-500'];
-    const icons = ['🔭', '🌍', '⚛️', '🧪', '🧬'];
+    // Distinct subject artwork icons from public/assets/icons/
+    const trackMeta = [
+        { iconSrc: './assets/icons/geology.png', color: 'bg-purple-500', tint: 'bg-purple-500/15', border: 'border-purple-500/20' },
+        { iconSrc: './assets/icons/astronomy.png', color: 'bg-teal-500', tint: 'bg-teal-500/15', border: 'border-teal-500/20' },
+        { iconSrc: './assets/icons/atom.png', color: 'bg-blue-500', tint: 'bg-blue-500/15', border: 'border-blue-500/20' },
+        { iconSrc: './assets/icons/earth.png', color: 'bg-orange-500', tint: 'bg-orange-500/15', border: 'border-orange-500/20' },
+        { iconSrc: './assets/icons/science.png', color: 'bg-pink-500', tint: 'bg-pink-500/15', border: 'border-pink-500/20' },
+    ];
 
     container.innerHTML = SiteConfig.categories.map((cat, index) => {
         const xp = game.state[cat.id] || 0;
         const data = game.getLevelInfo(xp, cat.track);
-        const color = colors[index % colors.length];
-        const icon = icons[index % icons.length];
-        return createTrackHTML(cat.label, data, color, icon);
+        const meta = trackMeta[index % trackMeta.length];
+        return createTrackHTML(cat.label, data, meta);
     }).join('');
 }
 
@@ -2985,6 +3003,13 @@ async function renderRadarChart(game, allProgress = null, mode = 'overall') {
                     plugins: {
                         legend: { display: false },
                         tooltip: {
+                            backgroundColor: document.documentElement.classList.contains('dark') ? 'rgba(12, 17, 29, 0.84)' : 'rgba(255, 255, 255, 0.88)',
+                            titleColor: document.documentElement.classList.contains('dark') ? '#f1f5f9' : '#0f172a',
+                            bodyColor: document.documentElement.classList.contains('dark') ? '#cbd5e1' : '#334155',
+                            borderColor: document.documentElement.classList.contains('dark') ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.10)',
+                            borderWidth: 1,
+                            padding: 10,
+                            cornerRadius: 12,
                             callbacks: {
                                 title: (items) => {
                                     const idx = items?.[0]?.dataIndex;
@@ -3346,9 +3371,9 @@ function getOrCreateTooltip(chart) {
 
     if (!tooltipEl) {
         tooltipEl = document.createElement('div');
-        tooltipEl.className = 'chartjs-tooltip bg-gray-900/95 dark:bg-gray-700/95 text-white text-xs rounded-lg shadow-xl pointer-events-auto absolute transition-all duration-150 z-50 backdrop-blur-sm border border-gray-700 dark:border-gray-600 max-w-[230px] sm:max-w-xs break-words';
+        tooltipEl.className = 'chartjs-tooltip glass-tooltip text-xs rounded-2xl pointer-events-auto absolute z-50 max-w-[230px] sm:max-w-xs break-words p-2.5';
         tooltipEl.style.opacity = 0;
-        tooltipEl.style.transition = 'opacity .3s';
+        tooltipEl.style.transition = 'opacity 180ms ease';
 
         const table = document.createElement('table');
         table.style.margin = '0px';
@@ -3593,8 +3618,9 @@ function externalTooltipHandler(context) {
         closeCell.className = "text-right pb-1 border-b border-gray-600/50 mb-2";
 
         const closeBtn = document.createElement('button');
-        closeBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-400 hover:text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>`;
-        closeBtn.className = "p-0.5 rounded hover:bg-white/10 transition-colors cursor-pointer";
+        closeBtn.textContent = '✕';
+        closeBtn.setAttribute('aria-label', 'ปิดคำอธิบายกราฟ');
+        closeBtn.className = "w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-900/[0.08] dark:hover:bg-white/[0.12] cursor-pointer";
         closeBtn.type = "button";
         closeBtn.onclick = (e) => {
             e.stopPropagation();

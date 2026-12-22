@@ -100,13 +100,93 @@ body.calc-docked-open #action-buttons.fixed {
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.dark #action-buttons.fixed button {
-  background-color: rgba(
-    31,
-    41,
-    55,
-    0.8
-  ) !important; /* bg-gray-800 with opacity */
+html.dark #action-buttons.fixed button {
+  background-color: rgba(15, 23, 42, 0.72) !important;
+}
+
+/* === DEEP-FROSTED GLASS QUIZ POLISH (html.dark anchored, 0ms color switch) === */
+.quiz-aurora-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    ellipse 70% 45% at 50% -10%,
+    color-mix(in srgb, var(--theme-main, #6366f1) 18%, transparent) 0%,
+    transparent 70%
+  );
+}
+
+html.dark .quiz-aurora-layer {
+  background: radial-gradient(
+    ellipse 70% 45% at 50% -10%,
+    color-mix(in srgb, var(--theme-main, #6366f1) 26%, transparent) 0%,
+    transparent 70%
+  );
+}
+
+#power-up-bar button {
+  border-radius: 9999px;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  background: rgba(255, 255, 255, 0.55);
+  color: #0f172a;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+html.dark #power-up-bar button {
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f5f9;
+}
+
+#power-up-bar button:disabled,
+#power-up-bar button[data-count="0"] {
+  opacity: 0.45;
+}
+
+#options .option-btn:not(.correct):not(.incorrect) {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  color: #0f172a;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+
+#options .option-btn:not(.correct):not(.incorrect):hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(99, 102, 241, 0.42);
+}
+
+html.dark #options .option-btn:not(.correct):not(.incorrect) {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: #f1f5f9;
+}
+
+html.dark #options .option-btn:not(.correct):not(.incorrect):hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(129, 140, 248, 0.50);
+}
+
+#fill-in-answer,
+#fill-in-number-answer {
+  background: rgba(15, 23, 42, 0.04);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  color: #0f172a;
+  border-radius: 0.875rem;
+}
+
+html.dark #fill-in-answer,
+html.dark #fill-in-number-answer {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f1f5f9;
+}
+
+#fill-in-answer:focus,
+#fill-in-number-answer:focus {
+  border-color: rgba(99, 102, 241, 0.60);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
 }
 
 /* Ensure math formulas don't cause overflow on mobile */

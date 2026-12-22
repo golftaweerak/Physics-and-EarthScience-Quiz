@@ -129,24 +129,57 @@ function setupSidebarSwipeGestures() {
     if (window.__sidebarSwipeBound) return;
     window.__sidebarSwipeBound = true;
 
+    const hasHorizontalScrollAncestor = (target) => {
+        let el = target && target.nodeType === 1 ? target : target?.parentElement;
+        while (el && el !== document.body && el !== document.documentElement) {
+            try {
+                const cs = getComputedStyle(el);
+                const ovx = cs.overflowX;
+                if ((ovx === 'auto' || ovx === 'scroll' || ovx === 'overlay') && el.scrollWidth > el.clientWidth + 4) {
+                    return true;
+                }
+            } catch (e) {
+                // Ignore detached nodes
+            }
+            el = el.parentElement;
+        }
+        return false;
+    };
+
+    const hasActiveTextSelection = () => {
+        try {
+            const sel = window.getSelection ? window.getSelection() : null;
+            return Boolean(sel && String(sel.toString() || '').trim().length > 0);
+        } catch (e) {
+            return false;
+        }
+    };
+
     const canStartSwipeGesture = (target) => {
         if (isRemedialLocked || prefersReducedMotion()) return false;
         if (document.querySelector('dialog[open]')) return false;
+        if (hasActiveTextSelection()) return false;
         const otherOpenModal = Array.from(document.querySelectorAll('.modal:not(.hidden)')).some(
             (el) => el.id !== 'main-menu-dropdown'
         );
         if (otherOpenModal) return false;
         if (target && typeof target.closest === 'function') {
-            if (target.closest('.katex-display, #scientific-calculator-modal, input, textarea, select, [role="slider"], [contenteditable="true"]')) {
+            if (target.closest('.katex-display, #scientific-calculator-modal, input, textarea, select, [role="slider"], [contenteditable="true"], table, canvas')) {
                 return false;
             }
         }
         return true;
     };
 
+    let lastPointerType = 'touch';
     let dragState = null;
 
+    window.addEventListener('pointerdown', (e) => {
+        lastPointerType = e.pointerType || 'touch';
+    }, { passive: true });
+
     window.addEventListener('touchstart', (e) => {
+        if (lastPointerType === 'mouse' || lastPointerType === 'pen') return;
         if (!e.touches || e.touches.length !== 1) return;
         const sidebar = document.getElementById('main-menu-dropdown');
         const backdrop = document.getElementById('sidebar-backdrop');
@@ -156,7 +189,9 @@ function setupSidebarSwipeGestures() {
         const touch = e.touches[0];
         const openNow = isSidebarOpen();
 
-        if (!openNow && touch.clientX <= 32) {
+        if (!openNow && touch.clientX <= window.innerWidth * 0.55) {
+            // Block opening swipe if starting inside an element that actually scrolls horizontally
+            if (hasHorizontalScrollAncestor(e.target)) return;
             dragState = {
                 mode: 'open',
                 locked: false,
@@ -194,14 +229,30 @@ function setupSidebarSwipeGestures() {
         const dy = touch.clientY - dragState.startY;
 
         if (!dragState.locked) {
-            if (Math.hypot(dx, dy) < 8) return;
-            // Let vertical scrolling pass through cleanly
-            if (Math.abs(dx) <= Math.abs(dy) * 1.35) {
-                dragState = null;
-                return;
+            if (dragState.mode === 'open') {
+                // Mid-screen open intent guard: must drag right > 24px and clearly horizontal
+                if (dx < 0) {
+                    dragState = null;
+                    return;
+                }
+                if (dx < 24) {
+                    if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) {
+                        dragState = null;
+                    }
+                    return;
+                }
+                if (dx <= Math.abs(dy) * 1.8) {
+                    dragState = null;
+                    return;
+                }
+            } else {
+                if (Math.hypot(dx, dy) < 8) return;
+                if (Math.abs(dx) <= Math.abs(dy) * 1.35 || dx >= 0) {
+                    dragState = null;
+                    return;
+                }
             }
-            const rightDirection = dragState.mode === 'open' ? dx > 0 : dx < 0;
-            if (!rightDirection) {
+            if (hasActiveTextSelection()) {
                 dragState = null;
                 return;
             }

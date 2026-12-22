@@ -45,29 +45,30 @@ export function renderDailyQuests(gameOrId, optionalId) {
         const questHint = is20Required ? '<span class="text-[10px] text-orange-500 dark:text-orange-400 font-normal">(ต้องทำ 20 ข้อขึ้นไป)</span>' : '';
 
         return `
-            <div class="daily-quest-item p-3 rounded-lg flex items-center gap-4 ${isCompleted ? 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700' : 'bg-white dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700'}">
-                <div class="text-3xl flex-shrink-0">${isCompleted ? '✅' : '📜'}</div>
+            <div class="daily-quest-item p-3.5 rounded-2xl flex items-center gap-3.5 ${isCompleted ? 'bg-emerald-500/[0.08]' : 'bg-slate-900/[0.03] dark:bg-white/[0.04]'}">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-base border ${isCompleted ? 'bg-emerald-500/15 border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-bold' : 'bg-amber-500/15 border-amber-500/20 text-amber-600 dark:text-amber-400'}" aria-hidden="true">
+                    ${isCompleted ? '✓' : '📜'}
+                </div>
                 <div class="flex-grow min-w-0">
                     <div class="flex flex-col sm:flex-row sm:items-baseline sm:gap-1">
-                        <p class="font-bold text-sm text-gray-800 dark:text-gray-100 truncate" title="${escapeHtml(quest.desc)}">${escapeHtml(quest.desc)}</p>
+                        <p class="font-bold text-sm text-slate-800 dark:text-slate-100 truncate" title="${escapeHtml(quest.desc)}">${escapeHtml(quest.desc)}</p>
                         ${questHint}
                     </div>
                     <div class="flex items-center gap-2 mt-1.5">
-                        <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2.5">
-                            <div class="${statusClass} h-2.5 rounded-full transition-all duration-500" style="width: ${progressPercent}%"></div>
+                        <div class="w-full bg-slate-900/10 dark:bg-white/10 rounded-full h-1.5">
+                            <div class="${statusClass} h-1.5 rounded-full transition-all duration-500" style="width: ${progressPercent}%"></div>
                         </div>
-                        <span class="text-xs font-mono text-gray-500 dark:text-gray-400 flex-shrink-0">${quest.progress}/${quest.target}</span>
+                        <span class="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 flex-shrink-0">${quest.progress}/${quest.target}</span>
                     </div>
                 </div>
                 <div class="flex-shrink-0 flex flex-col items-center gap-1">
-                    <span class="text-xs font-bold text-yellow-500 dark:text-yellow-400">+${quest.xp} XP</span>
+                    <span class="text-xs font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400">+${quest.xp} XP</span>
                     <button 
                         data-quest-index="${index}" 
-                        class="reroll-quest-btn p-1 rounded-full text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-600 hover:text-blue-500 transition-colors ${isCompleted || rerollsLeft === 0 ? 'hidden' : ''}"
-                        title="เปลี่ยนภารกิจ (เหลือ ${rerollsLeft} ครั้ง)">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 110 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.51A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.51-1.276z" clip-rule="evenodd" />
-                        </svg>
+                        class="reroll-quest-btn sidebar-interactive w-7 h-7 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-300 hover:bg-slate-900/[0.08] dark:hover:bg-white/[0.12] hover:text-indigo-600 dark:hover:text-indigo-300 cursor-pointer ${isCompleted || rerollsLeft === 0 ? 'hidden' : ''}"
+                        title="เปลี่ยนภารกิจ (เหลือ ${rerollsLeft} ครั้ง)"
+                        aria-label="เปลี่ยนภารกิจ">
+                        <span class="text-sm font-bold leading-none inline-block transition-transform duration-200 hover:rotate-180" aria-hidden="true">↻</span>
                     </button>
                 </div>
             </div>
