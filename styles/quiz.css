@@ -94,6 +94,14 @@ body.calc-docked-open #action-buttons.fixed {
   display: none !important;
 }
 
+body:has(#action-buttons.fixed) #quiz-screen {
+  padding-bottom: 5.5rem;
+}
+
+body:has(#action-buttons.fixed) #feedback {
+  margin-bottom: 1.25rem;
+}
+
 #action-buttons.fixed button {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);

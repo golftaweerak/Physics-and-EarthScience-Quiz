@@ -1,17 +1,17 @@
 <!-- This is the shared header component for all pages. -->
 <header id="main-header"
     class="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md shadow-sm border-b border-slate-200/60 dark:border-slate-800/70">
-    <div class="container mx-auto grid grid-cols-[1fr_auto_1fr] items-center h-16 px-4 gap-2">
+    <div class="container mx-auto flex items-center justify-between sm:grid sm:grid-cols-[1fr_auto_1fr] h-16 px-3 sm:px-4 gap-2">
         <!-- Left Side: Single Clean Status Capsule Toggle (useAnimations menu2) -->
-        <div class="w-fit justify-self-start flex items-center">
+        <div class="w-fit shrink-0 justify-self-start flex items-center">
             <nav class="relative" aria-label="Main navigation">
                 <button type="button" id="main-menu-btn" aria-label="เปิดเมนูหลักและโปรไฟล์" aria-haspopup="dialog"
                     aria-expanded="false" aria-controls="main-menu-dropdown"
-                    class="sidebar-interactive relative h-10 px-2.5 rounded-full flex items-center gap-2 bg-white/75 dark:bg-slate-800/75 border border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/60 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 shadow-xs active:scale-95 cursor-pointer">
+                    class="sidebar-interactive relative h-10 px-2 sm:px-2.5 rounded-full flex items-center gap-1.5 sm:gap-2 bg-white/75 dark:bg-slate-800/75 border border-slate-200/80 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800 hover:border-indigo-300 dark:hover:border-indigo-500/60 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 shadow-xs active:scale-95 cursor-pointer">
                     <span class="ua-icon w-5 h-5" data-ua-icon="menu2" data-ua-role="menu-toggle"
                         aria-hidden="true">☰</span>
                     <span id="sidebar-menu-guest-badge"
-                        class="text-xs font-kanit font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">เข้าสู่ระบบ</span>
+                        class="text-[11px] sm:text-xs font-kanit font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">เข้าสู่ระบบ</span>
                     <span id="sidebar-menu-avatar"
                         class="hidden h-6 w-6 rounded-full overflow-hidden flex items-center justify-center text-[11px] font-bold bg-white dark:bg-slate-700 border border-indigo-400/70 shrink-0"
                         aria-hidden="true"></span>
@@ -22,15 +22,15 @@
             </nav>
         </div>
 
-        <!-- Center: Logo & Title (centered via grid-cols-[1fr_auto_1fr]) -->
-        <div class="justify-self-center min-w-0 px-1">
+        <!-- Center: Logo & Title (centered via grid-cols-[1fr_auto_1fr] on sm+) -->
+        <div class="flex-1 sm:flex-none justify-self-center min-w-0 px-1 flex justify-end sm:justify-center">
             <a href="./index.html"
-                class="flex items-center gap-2.5 sm:gap-3 group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+                class="flex items-center gap-2.5 sm:gap-3 group min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
                 aria-label="กลับไปหน้าหลัก">
                 <img src="./assets/images/saba.png" alt="SABA Logo" class="hidden sm:block group-hover:scale-105"
                     style="height: 2.5rem; width: auto; max-width: 100%; transition: transform 0.3s ease;">
                 <span
-                    class="font-kanit text-lg sm:text-2xl md:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-500 dark:from-blue-400 dark:to-cyan-300 text-center whitespace-nowrap transition-all duration-150 group-hover:to-blue-600 dark:group-hover:to-blue-400">
+                    class="font-kanit text-[15px] sm:text-2xl md:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-500 dark:from-blue-400 dark:to-cyan-300 text-right sm:text-center truncate transition-all duration-150 group-hover:to-blue-600 dark:group-hover:to-blue-400">
                     แบบฝึกหัดฟิสิกส์ &amp; วิทย์โลก
                 </span>
             </a>
