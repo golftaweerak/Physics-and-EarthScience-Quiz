@@ -32,14 +32,14 @@ service cloud.firestore {
     }
 
     function isValidUserData(data) {
-      return data.keys().size() <= 60
+      return data.keys().size() <= 160
         && validOptionalString(data, 'displayName', 80)
         && validOptionalString(data, 'selectedTitle', 80)
         && validOptionalString(data, 'selectedTheme', 40)
-        && validOptionalString(data, 'avatar', 300)
+        && validOptionalString(data, 'avatar', 500)
         && (!('xp' in data) || validNonNegNumber(data.xp, 10000000))
         && (!('totalXP' in data) || validNonNegNumber(data.totalXP, 10000000))
-        && (!('level' in data) || (data.level is int && data.level >= 1 && data.level <= 999));
+        && (!('level' in data) || ((data.level is int || data.level is float) && data.level >= 1 && data.level <= 999));
     }
 
     function isValidLeaderboardData(data) {

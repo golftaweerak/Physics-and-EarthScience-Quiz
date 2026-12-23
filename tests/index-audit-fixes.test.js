@@ -89,8 +89,8 @@ describe('Index audit & regression fixes', () => {
 
     authManager.isCloudSyncInProgress = false;
     await authManager.saveUserData({ xp: 999 });
-    // Writes both users/{uid} and leaderboard/{uid} now that saveUserData resolves `xp` directly
-    expect(setDoc).toHaveBeenCalledTimes(2);
+    // Writes only users/{uid} (double-write to leaderboard/{uid} removed to cut Firestore writes by 50%)
+    expect(setDoc).toHaveBeenCalledTimes(1);
   });
 
   it('syncs cloud custom quizzes even when localStorage customQuizzesList is missing', async () => {

@@ -20,9 +20,14 @@ const SET_UNION_ARRAYS = [
     'inventory',
 ];
 
+const SESSION_SYNC_KEY = 'auth_session_sync_v1';
+const CUSTOM_QUIZ_SYNC_KEY = 'auth_custom_quiz_sync_v1';
+const SESSION_SYNC_TTL_MS = 30 * 60 * 1000;
+const HISTORY_DEBOUNCE_MS = 120 * 1000;
+
 /**
- * Returns a shallow copy of a plain user payload object without the `role` field.
- * Clients must never create or modify `role` on their own user document.
+ * Returns a shallow copy of a plain user payload object without privileged fields.
+ * Clients must never create or modify `role`, `isAdmin`, or `email` on their own user document.
  * @param {object} data
  * @returns {object}
  */
@@ -30,6 +35,8 @@ export function sanitizeUserPayload(data) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
     const copy = { ...data };
     delete copy.role;
+    delete copy.isAdmin;
+    delete copy.email;
     return copy;
 }
 
@@ -123,6 +130,10 @@ class AuthManagerInternal {
         this.LOCAL_STORAGE_KEY = 'app_gamification_data'; // คีย์หลักที่คุณใช้เก็บข้อมูลใน LocalStorage
         this.isLoggingIn = false;
         this.isCloudSyncInProgress = false;
+        this._lastWrittenUserHash = null;
+        this._pendingHistoryWrites = new Map();
+        this._historyDebounceTimers = new Map();
+        this._lastWrittenHistoryHashes = new Map();
 
         // Promise เพื่อรอให้ตรวจสอบ Auth เสร็จสิ้นครั้งแรก
         this.authReadyPromise = new Promise((resolve) => {
@@ -132,6 +143,64 @@ class AuthManagerInternal {
         this.init();
         this.handlePostLogout();
         this.setupNetworkListeners();
+        this.setupUnloadFlushListeners();
+    }
+
+    setupUnloadFlushListeners() {
+        if (typeof window === 'undefined' || typeof document === 'undefined') return;
+        window.addEventListener('pagehide', () => {
+            this.flushPendingHistoryWrites();
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                this.flushPendingHistoryWrites();
+            }
+        });
+    }
+
+    isSessionSyncFresh(uid) {
+        if (!uid) return false;
+        try {
+            const raw = sessionStorage.getItem(SESSION_SYNC_KEY);
+            if (!raw) return false;
+            const parsed = JSON.parse(raw);
+            if (!parsed || parsed.uid !== uid) return false;
+            const age = Date.now() - Number(parsed.timestamp || 0);
+            return age >= 0 && age < SESSION_SYNC_TTL_MS && Boolean(localStorage.getItem(this.LOCAL_STORAGE_KEY));
+        } catch (e) {
+            return false;
+        }
+    }
+
+    markSessionSynced(uid) {
+        if (!uid) return;
+        try {
+            sessionStorage.setItem(SESSION_SYNC_KEY, JSON.stringify({ uid, timestamp: Date.now() }));
+        } catch (e) {
+            // Ignore sessionStorage errors
+        }
+    }
+
+    clearSessionSyncCache() {
+        try {
+            sessionStorage.removeItem(SESSION_SYNC_KEY);
+            sessionStorage.removeItem(CUSTOM_QUIZ_SYNC_KEY);
+        } catch (e) {
+            // Ignore sessionStorage errors
+        }
+    }
+
+    clearPendingHistoryState() {
+        if (this._historyDebounceTimers) {
+            this._historyDebounceTimers.forEach((timerId) => clearTimeout(timerId));
+            this._historyDebounceTimers.clear();
+        }
+        if (this._pendingHistoryWrites) {
+            this._pendingHistoryWrites.clear();
+        }
+        if (this._lastWrittenHistoryHashes) {
+            this._lastWrittenHistoryHashes.clear();
+        }
     }
 
     init() {
@@ -171,6 +240,9 @@ class AuthManagerInternal {
                     localStorage.removeItem(this.LOCAL_STORAGE_KEY);
                     localStorage.removeItem('last_cloud_sync');
                     localStorage.removeItem('customQuizzesList');
+                    this.clearSessionSyncCache();
+                    this._lastWrittenUserHash = null;
+                    this.clearPendingHistoryState();
 
                     const keysToRemove = [];
                     for (let i = 0; i < localStorage.length; i++) {
@@ -182,19 +254,24 @@ class AuthManagerInternal {
                     keysToRemove.forEach(k => localStorage.removeItem(k));
                 }
 
-                try {
-                    // Add delay to allow connection to stabilize
-                    await new Promise(resolve => setTimeout(resolve, 1000));
-
-                    // Optimized: Run sync operations in parallel
-                    await Promise.all([
-                        this.syncLocalToCloud(user),
-                        this.syncHistory(user)
-                    ]);
-                } catch (e) {
-                    console.warn("Data sync failed:", e);
-                } finally {
+                if (this.isSessionSyncFresh(user.uid)) {
                     this.isCloudSyncInProgress = false;
+                } else {
+                    try {
+                        // Add delay to allow connection to stabilize
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+
+                        // Optimized: Run sync operations in parallel
+                        await Promise.all([
+                            this.syncLocalToCloud(user),
+                            this.syncHistory(user)
+                        ]);
+                        this.markSessionSynced(user.uid);
+                    } catch (e) {
+                        console.warn("Data sync failed:", e);
+                    } finally {
+                        this.isCloudSyncInProgress = false;
+                    }
                 }
             } else {
                 this.isCloudSyncInProgress = false;
@@ -357,7 +434,10 @@ class AuthManagerInternal {
             }
             keysToRemove.forEach(key => localStorage.removeItem(key));
 
-            // Clear SessionStorage to remove any temporary session data
+            // Clear SessionStorage and pending writes
+            this.clearPendingHistoryState();
+            this._lastWrittenUserHash = null;
+            this.clearSessionSyncCache();
             sessionStorage.clear();
 
             // Set flag to show toast after reload
@@ -449,6 +529,15 @@ class AuthManagerInternal {
     // ฟังก์ชันหลักสำหรับโหลดข้อมูล (ใช้แทนการดึง localStorage โดยตรง)
     async loadUserData() {
         if (this.currentUser) {
+            if (this.isSessionSyncFresh(this.currentUser.uid)) {
+                try {
+                    const cachedLocal = localStorage.getItem(this.LOCAL_STORAGE_KEY);
+                    if (cachedLocal) return JSON.parse(cachedLocal);
+                } catch (e) {
+                    console.warn("AuthManager: Failed to parse cached local data:", e);
+                }
+            }
+
             // ถ้าล็อกอิน ให้ดึงจาก Firestore
             const docRef = doc(db, "users", this.currentUser.uid);
 
@@ -459,6 +548,8 @@ class AuthManagerInternal {
                     const cloudData = docSnap.data();
                     // อัปเดตลง LocalStorage ด้วยเพื่อให้โค้ดเดิมทำงานต่อได้ (Hybrid)
                     localStorage.setItem(this.LOCAL_STORAGE_KEY, JSON.stringify(cloudData));
+                    this._lastWrittenUserHash = `${this.currentUser.uid}:${JSON.stringify(sanitizeUserPayload(cloudData))}`;
+                    this.markSessionSynced(this.currentUser.uid);
                     this.updateLastSyncTime();
                     return cloudData;
                 }
@@ -486,28 +577,20 @@ class AuthManagerInternal {
             console.warn("AuthManager: Failed to save to localStorage:", e);
         }
 
-        // 2. ถ้าล็อกอิน และไม่ได้อยู่ระหว่างการดึงข้อมูลซิงค์เริ่มต้น ให้บันทึกลง Firestore ด้วย
+        // 2. ถ้าล็อกอิน และไม่ได้อยู่ระหว่างการดึงข้อมูลซิงค์เริ่มต้น ให้บันทึกลง Firestore จุดเดียว (users/{uid})
         if (this.currentUser && !this.isCloudSyncInProgress) {
             try {
-                const userRef = doc(db, "users", this.currentUser.uid);
                 const safeData = sanitizeUserPayload(data);
+                const payloadHash = `${this.currentUser.uid}:${JSON.stringify(safeData)}`;
+                if (this._lastWrittenUserHash === payloadHash) {
+                    return;
+                }
+                const userRef = doc(db, "users", this.currentUser.uid);
                 // ใช้ setDoc แบบ merge: true เพื่อไม่ให้ข้อมูลอื่นหาย (รวมถึง role บน Cloud)
                 await this.retryOperation(() => setDoc(userRef, safeData, { merge: true }));
+                this._lastWrittenUserHash = payloadHash;
+                this.markSessionSynced(this.currentUser.uid);
                 this.updateLastSyncTime();
-
-                // อัปเดต Leaderboard (ถ้ามี)
-                const resolvedXP = resolveUserXP(safeData);
-                if (resolvedXP > 0) {
-                    const leaderboardRef = doc(db, "leaderboard", this.currentUser.uid);
-                    await this.retryOperation(() => setDoc(leaderboardRef, {
-                        displayName: this.currentUser.displayName || "Anonymous",
-                        photoURL: this.currentUser.photoURL,
-                        xp: resolvedXP,
-                        totalXP: resolvedXP,
-                        level: safeData.level || 1,
-                        lastUpdated: new Date()
-                    }, { merge: true }));
-                }
             } catch (e) {
                 console.error("Error saving to cloud:", e);
             }
@@ -540,20 +623,9 @@ class AuthManagerInternal {
                 const guestXP = resolveUserXP(localData);
                 const mergedData = mergeGuestWithCloudData(cloudData, localData);
                 const safePayload = sanitizeUserPayload(mergedData);
-                const resolvedXP = resolveUserXP(safePayload);
 
                 await this.retryOperation(() => setDoc(userRef, safePayload, { merge: true }));
-
-                if (resolvedXP > 0) {
-                    await this.retryOperation(() => setDoc(doc(db, "leaderboard", user.uid), {
-                        displayName: user.displayName || "Anonymous",
-                        photoURL: user.photoURL,
-                        xp: resolvedXP,
-                        totalXP: resolvedXP,
-                        level: safePayload.level || 1,
-                        lastUpdated: new Date()
-                    }, { merge: true }));
-                }
+                this._lastWrittenUserHash = `${user.uid}:${JSON.stringify(safePayload)}`;
 
                 try {
                     localStorage.setItem(this.LOCAL_STORAGE_KEY, JSON.stringify(mergedData));
@@ -573,9 +645,41 @@ class AuthManagerInternal {
                 return;
             }
 
-            // กรณี: มีข้อมูลบน Cloud อยู่แล้ว และเคยซิงค์แล้วหรือไม่มีข้อมูล Guest ค้างอยู่
-            // กลยุทธ์: ใช้ข้อมูลบน Cloud เป็นหลัก (Overwrite Local)
+            // กรณี: ผู้ใช้เดิมที่ข้อมูลในเครื่องสูงกว่าบน Cloud (เช่น เคยติดกฎ 60 keys) ให้อัปเดตค่าที่สูงกว่าขึ้น Cloud 1 ครั้ง
+            const localXP = resolveUserXP(localData);
+            const cloudXP = resolveUserXP(cloudData);
+            const localQuizzes = Number(localData?.quizzesCompleted || 0);
+            const cloudQuizzes = Number(cloudData?.quizzesCompleted || 0);
+            const localQuestions = Number(localData?.totalQuestionsAnswered || 0);
+            const cloudQuestions = Number(cloudData?.totalQuestionsAnswered || 0);
+
+            if (localData && (localXP > cloudXP || localQuizzes > cloudQuizzes || localQuestions > cloudQuestions)) {
+                const maxXP = Math.max(localXP, cloudXP);
+                const recovered = {
+                    ...cloudData,
+                    ...sanitizeUserPayload(localData),
+                    xp: maxXP,
+                    quizzesCompleted: Math.max(localQuizzes, cloudQuizzes),
+                    totalQuestionsAnswered: Math.max(localQuestions, cloudQuestions),
+                };
+                if ('totalXP' in cloudData || 'totalXP' in localData) {
+                    recovered.totalXP = maxXP;
+                }
+                const safeRecovered = sanitizeUserPayload(recovered);
+                await this.retryOperation(() => setDoc(userRef, safeRecovered, { merge: true }));
+                this._lastWrittenUserHash = `${user.uid}:${JSON.stringify(safeRecovered)}`;
+                try {
+                    localStorage.setItem(this.LOCAL_STORAGE_KEY, JSON.stringify(safeRecovered));
+                    this.updateLastSyncTime();
+                } catch (e) {
+                    console.warn("AuthManager: Failed to save recovered local data:", e);
+                }
+                return;
+            }
+
+            // กรณี: มีข้อมูลบน Cloud อยู่แล้ว และเท่ากับหรือสูงกว่าข้อมูลในเครื่อง (0 Write)
             console.log("Found cloud data, syncing to local...");
+            this._lastWrittenUserHash = `${user.uid}:${JSON.stringify(sanitizeUserPayload(cloudData))}`;
             try {
                 localStorage.setItem(this.LOCAL_STORAGE_KEY, JSON.stringify(cloudData));
                 this.updateLastSyncTime();
@@ -591,18 +695,7 @@ class AuthManagerInternal {
         const safeLocalData = sanitizeUserPayload(localData);
         console.log("Migrating local data to cloud...");
         await this.retryOperation(() => setDoc(userRef, safeLocalData));
-
-        const resolvedXP = resolveUserXP(safeLocalData);
-        if (resolvedXP > 0) {
-            await this.retryOperation(() => setDoc(doc(db, "leaderboard", user.uid), {
-                displayName: user.displayName,
-                photoURL: user.photoURL,
-                xp: resolvedXP,
-                totalXP: resolvedXP,
-                level: safeLocalData.level || 1,
-                lastUpdated: new Date()
-            }));
-        }
+        this._lastWrittenUserHash = `${user.uid}:${JSON.stringify(safeLocalData)}`;
         this.updateLastSyncTime();
         showToast('ซิงค์ข้อมูลสำเร็จ', 'ซิงค์ข้อมูลเก่าของคุณขึ้นระบบเรียบร้อยแล้ว!', '☁️', 'success');
     }
@@ -631,6 +724,12 @@ class AuthManagerInternal {
      */
     async deleteQuizHistoryItem(key) {
         localStorage.removeItem(key); // Remove from local
+        if (this._historyDebounceTimers?.has(key)) {
+            clearTimeout(this._historyDebounceTimers.get(key));
+            this._historyDebounceTimers.delete(key);
+        }
+        this._pendingHistoryWrites?.delete(key);
+        this._lastWrittenHistoryHashes?.delete(key);
         if (this.currentUser) {
             try {
                 const docRef = doc(db, "users", this.currentUser.uid, "quiz_history", key);
@@ -769,6 +868,7 @@ class AuthManagerInternal {
         try {
             const docRef = doc(db, "users", this.currentUser.uid, "custom_quizzes", quizData.customId);
             await this.retryOperation(() => setDoc(docRef, quizData));
+            try { sessionStorage.removeItem(CUSTOM_QUIZ_SYNC_KEY); } catch (e) { /* ignore */ }
             this.updateLastSyncTime();
             console.log(`Synced custom quiz ${quizData.customId} to cloud.`);
         } catch (e) {
@@ -791,6 +891,7 @@ class AuthManagerInternal {
             }
 
             await this.retryOperation(() => batch.commit());
+            try { sessionStorage.removeItem(CUSTOM_QUIZ_SYNC_KEY); } catch (e) { /* ignore */ }
             console.log(`Deleted custom quiz ${quizData.customId} and its history from cloud.`);
         } catch (e) {
             console.error("Error deleting custom quiz from cloud:", e);
@@ -803,6 +904,7 @@ class AuthManagerInternal {
         try {
             const docRef = doc(db, "users", this.currentUser.uid, "custom_quizzes", customId);
             await this.retryOperation(() => updateDoc(docRef, dataToUpdate));
+            try { sessionStorage.removeItem(CUSTOM_QUIZ_SYNC_KEY); } catch (e) { /* ignore */ }
             this.updateLastSyncTime();
         } catch (e) {
             console.error(`Error updating custom quiz ${customId} in cloud:`, e);
@@ -810,9 +912,25 @@ class AuthManagerInternal {
         }
     }
 
-    // ฟังก์ชันซิงค์รายการ Custom Quiz (เรียกจาก custom-quiz-handler.js)
+    // ฟังก์ชันซิงค์รายการ Custom Quiz (เรียกจาก custom-quiz-handler.js) — แคช 30 นาทีใน sessionStorage
     async syncCustomQuizzes(localQuizzes) {
         if (!this.currentUser) return localQuizzes;
+
+        try {
+            const cachedRaw = sessionStorage.getItem(CUSTOM_QUIZ_SYNC_KEY);
+            if (cachedRaw) {
+                const cached = JSON.parse(cachedRaw);
+                if (
+                    cached &&
+                    cached.uid === this.currentUser.uid &&
+                    (Date.now() - Number(cached.timestamp || 0)) < SESSION_SYNC_TTL_MS
+                ) {
+                    return localQuizzes;
+                }
+            }
+        } catch (e) {
+            // Ignore sessionStorage errors
+        }
 
         try {
             const customQuizzesRef = collection(db, 'users', this.currentUser.uid, 'custom_quizzes');
@@ -843,6 +961,15 @@ class AuthManagerInternal {
                 }
             });
 
+            try {
+                sessionStorage.setItem(CUSTOM_QUIZ_SYNC_KEY, JSON.stringify({
+                    uid: this.currentUser.uid,
+                    timestamp: Date.now(),
+                }));
+            } catch (e) {
+                // Ignore sessionStorage errors
+            }
+
             return mergedQuizzes;
         } catch (e) {
             console.error("Error syncing custom quizzes:", e);
@@ -850,17 +977,72 @@ class AuthManagerInternal {
         }
     }
 
-    // ฟังก์ชันบันทึกประวัติรายข้อ (เรียกใช้ตอนทำข้อสอบ)
-    async saveQuizHistoryItem(key, data) {
+    async _writeQuizHistoryNow(key, data, entryHash) {
         if (!this.currentUser) return;
+        if (this._lastWrittenHistoryHashes.get(key) === entryHash) return;
         try {
-            // บันทึกลง Subcollection 'quiz_history' โดยใช้ key เป็น ID เอกสาร
             const docRef = doc(db, "users", this.currentUser.uid, "quiz_history", key);
             await this.retryOperation(() => setDoc(docRef, data, { merge: true }));
+            this._lastWrittenHistoryHashes.set(key, entryHash);
             this.updateLastSyncTime();
         } catch (e) {
             console.error("Error saving quiz history item:", e);
         }
+    }
+
+    flushPendingHistoryWrites() {
+        if (!this.currentUser || !this._pendingHistoryWrites || this._pendingHistoryWrites.size === 0) return;
+        const entries = Array.from(this._pendingHistoryWrites.entries());
+        this._historyDebounceTimers.forEach((timerId) => clearTimeout(timerId));
+        this._historyDebounceTimers.clear();
+        this._pendingHistoryWrites.clear();
+
+        entries.forEach(([key, entry]) => {
+            this._writeQuizHistoryNow(key, entry.data, entry.entryHash).catch(() => {});
+        });
+    }
+
+    // ฟังก์ชันบันทึกประวัติรายข้อ (เซฟ localStorage ทันทีทุกข้อ; หน่วงส่ง Firestore 120 วินาที ยกเว้นเมื่อจบชุดหรือ immediate: true)
+    async saveQuizHistoryItem(key, data, options = { immediate: false }) {
+        try {
+            localStorage.setItem(key, JSON.stringify(data));
+        } catch (e) {
+            console.warn("AuthManager: Failed to save quiz history to localStorage:", e);
+        }
+
+        if (!this.currentUser || this.isCloudSyncInProgress) return;
+
+        let serialized = '';
+        try {
+            serialized = JSON.stringify(data);
+        } catch (e) {
+            return;
+        }
+        const entryHash = `${this.currentUser.uid}:${serialized}`;
+
+        if (Boolean(data?.isFinished) || Boolean(options?.immediate)) {
+            if (this._historyDebounceTimers.has(key)) {
+                clearTimeout(this._historyDebounceTimers.get(key));
+                this._historyDebounceTimers.delete(key);
+            }
+            this._pendingHistoryWrites.delete(key);
+            await this._writeQuizHistoryNow(key, data, entryHash);
+            return;
+        }
+
+        this._pendingHistoryWrites.set(key, { data, entryHash });
+        if (this._historyDebounceTimers.has(key)) {
+            clearTimeout(this._historyDebounceTimers.get(key));
+        }
+        const timerId = setTimeout(() => {
+            this._historyDebounceTimers.delete(key);
+            const pending = this._pendingHistoryWrites.get(key);
+            this._pendingHistoryWrites.delete(key);
+            if (pending) {
+                this._writeQuizHistoryNow(key, pending.data, pending.entryHash).catch(() => {});
+            }
+        }, HISTORY_DEBOUNCE_MS);
+        this._historyDebounceTimers.set(key, timerId);
     }
 
 }

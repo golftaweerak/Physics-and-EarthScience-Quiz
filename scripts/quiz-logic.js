@@ -908,6 +908,15 @@ function updateHearts() {
  * @param {object|null} previousAnswer - The user's previously recorded answer for this question, if any.
  * @returns {HTMLElement} The created button element.
  */
+function formatHintButtonHTML(label, badgeText = '', badgeTone = 'amber') {
+  const badgeHtml = badgeText
+    ? (badgeTone === 'muted'
+        ? `<span class="px-2 py-0.5 rounded-full bg-slate-900/[0.08] dark:bg-white/[0.10] text-slate-600 dark:text-slate-300 text-[10px] font-bold">${badgeText}</span>`
+        : `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[10px] font-mono font-bold tabular-nums">${badgeText}</span>`)
+    : '';
+  return `<span>${label}</span>${badgeHtml}<kbd class="hidden lg:inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-slate-900/[0.06] dark:bg-white/[0.08] text-slate-600 dark:text-slate-300 border border-slate-900/[0.08] dark:border-white/[0.10]">H</kbd>`;
+}
+
 function createOptionButton(optionText, previousAnswer, optionIndex = null) {
   const button = document.createElement("button");
   const keyBadgeHtml = Number.isInteger(optionIndex) && optionIndex >= 0 && optionIndex < 4
@@ -1374,10 +1383,10 @@ function showQuestion() {
       elements.hintBtn.classList.remove('hidden');
       if (state.isRemedial) {
         elements.hintBtn.innerHTML = hintAlreadyPaid
-          ? '💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-gray-500 text-white px-1 rounded">จ่ายแล้ว</span>'
-          : `💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-red-500 text-white px-1 rounded">-${REMEDIAL_HINT_COST} XP ทันที</span>`;
+          ? formatHintButtonHTML('แสดงคำใบ้', 'จ่ายแล้ว', 'muted')
+          : formatHintButtonHTML('แสดงคำใบ้', `-${REMEDIAL_HINT_COST} XP ทันที`, 'amber');
       } else {
-        elements.hintBtn.innerHTML = '💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-red-500 text-white px-1 rounded">-10 xp</span>';
+        elements.hintBtn.innerHTML = formatHintButtonHTML('แสดงคำใบ้', '-10 XP', 'amber');
       }
       elements.hintBtn.disabled = false;
       elements.hintBtn.classList.remove('cursor-not-allowed', 'opacity-50');
@@ -1397,8 +1406,8 @@ function showQuestion() {
         // Restore "Hint Used" state button
         if (elements.hintBtn) {
           elements.hintBtn.innerHTML = state.isRemedial
-            ? '💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-gray-500 text-white px-1 rounded">จ่ายแล้ว</span>'
-            : '💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-gray-500 text-white px-1 rounded">เปิดแล้ว</span>';
+            ? formatHintButtonHTML('แสดงคำใบ้', 'จ่ายแล้ว', 'muted')
+            : formatHintButtonHTML('แสดงคำใบ้', 'เปิดแล้ว', 'muted');
         }
       }
     }
@@ -1898,7 +1907,7 @@ function resetState() {
   }
   if (elements.hintBtn) {
     elements.hintBtn.classList.remove("hidden");
-    elements.hintBtn.innerHTML = "💡 แสดงคำใบ้";
+    elements.hintBtn.innerHTML = formatHintButtonHTML('แสดงคำใบ้');
   }
 }
 
@@ -3746,9 +3755,11 @@ function saveQuizState() {
     console.error("Error saving quiz state to local storage:", e);
   }
 
-  // NEW: Sync to Cloud if logged in
+  // NEW: Sync to Cloud if logged in (immediate only when quiz is finished; debounced otherwise)
   if (state.game && state.game.authManager) {
-    state.game.authManager.saveQuizHistoryItem(state.storageKey, stateToSave);
+    state.game.authManager.saveQuizHistoryItem(state.storageKey, stateToSave, {
+      immediate: Boolean(stateToSave.isFinished),
+    });
   }
 }
 
@@ -4935,7 +4946,7 @@ function toggleHint() {
 
     // Update Button Style
     if (elements.hintBtn) {
-      elements.hintBtn.textContent = '🙈 ซ่อนคำใบ้';
+      elements.hintBtn.innerHTML = formatHintButtonHTML('ซ่อนคำใบ้');
     }
   } else {
     // Hide Hint
@@ -4943,12 +4954,12 @@ function toggleHint() {
     if (elements.hintBtn) {
       if (state.isRemedial) {
         elements.hintBtn.innerHTML = state.hintUsed
-          ? '💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-gray-500 text-white px-1 rounded">จ่ายแล้ว</span>'
-          : `💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-red-500 text-white px-1 rounded">-${REMEDIAL_HINT_COST} XP ทันที</span>`;
+          ? formatHintButtonHTML('แสดงคำใบ้', 'จ่ายแล้ว', 'muted')
+          : formatHintButtonHTML('แสดงคำใบ้', `-${REMEDIAL_HINT_COST} XP ทันที`, 'amber');
       } else if (state.hintUsed) {
-        elements.hintBtn.innerHTML = '💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-gray-500 text-white px-1 rounded">เปิดแล้ว</span>';
+        elements.hintBtn.innerHTML = formatHintButtonHTML('แสดงคำใบ้', 'เปิดแล้ว', 'muted');
       } else {
-        elements.hintBtn.innerHTML = '💡 แสดงคำใบ้ <span class="text-xs ml-1 bg-red-500 text-white px-1 rounded">-10 xp</span>';
+        elements.hintBtn.innerHTML = formatHintButtonHTML('แสดงคำใบ้', '-10 XP', 'amber');
       }
     }
   }

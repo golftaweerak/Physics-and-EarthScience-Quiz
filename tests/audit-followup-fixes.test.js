@@ -75,8 +75,10 @@ describe('AuthManager: role sanitization, XP resolution, and guest merge', () =>
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    sessionStorage.clear();
     authManager.currentUser = null;
     authManager.isCloudSyncInProgress = false;
+    authManager._lastWrittenUserHash = null;
     getDoc.mockResolvedValue({ exists: () => false });
     setDoc.mockResolvedValue(undefined);
   });
@@ -168,19 +170,19 @@ describe('AuthManager: role sanitization, XP resolution, and guest merge', () =>
 
     await authManager.syncLocalToCloud({ uid: 'u1', displayName: 'Real Student', photoURL: '' });
 
-    // User doc write must contain merged XP and NO role field
+    // User doc write must contain merged XP and NO privileged fields
     const userCall = setDoc.mock.calls.find(([ref]) => ref.coll === 'users');
     expect(userCall).toBeTruthy();
     expect(userCall[1].xp).toBe(1300);
     expect(userCall[1].quizzesCompleted).toBe(10);
     expect('role' in userCall[1]).toBe(false);
+    expect('isAdmin' in userCall[1]).toBe(false);
+    expect('email' in userCall[1]).toBe(false);
     expect(userCall[2]).toEqual({ merge: true });
 
-    // Leaderboard write must include both xp and totalXP
+    // Double-writing to leaderboard collection is removed to halve Firestore writes
     const lbCall = setDoc.mock.calls.find(([ref]) => ref.coll === 'leaderboard');
-    expect(lbCall).toBeTruthy();
-    expect(lbCall[1].xp).toBe(1300);
-    expect(lbCall[1].totalXP).toBe(1300);
+    expect(lbCall).toBeUndefined();
 
     // Local storage reflects merged data and toast notifies user
     expect(JSON.parse(localStorage.getItem('app_gamification_data')).xp).toBe(1300);
@@ -199,20 +201,19 @@ describe('AuthManager: role sanitization, XP resolution, and guest merge', () =>
     expect(JSON.parse(localStorage.getItem('app_gamification_data')).xp).toBe(1000);
   });
 
-  it('saveUserData strips role and updates leaderboard when only xp (not totalXP) is set', async () => {
+  it('saveUserData strips privileged fields and writes only to users collection', async () => {
     authManager.currentUser = { uid: 'u1', displayName: 'Student', photoURL: 'https://example.com/a.png' };
-    await authManager.saveUserData({ xp: 520, level: 3, role: 'teacher' });
+    await authManager.saveUserData({ xp: 520, level: 3, role: 'teacher', isAdmin: true, email: 'a@b.com' });
 
     const userCall = setDoc.mock.calls.find(([ref]) => ref.coll === 'users');
     expect(userCall).toBeTruthy();
     expect('role' in userCall[1]).toBe(false);
+    expect('isAdmin' in userCall[1]).toBe(false);
+    expect('email' in userCall[1]).toBe(false);
     expect(userCall[1].xp).toBe(520);
 
     const lbCall = setDoc.mock.calls.find(([ref]) => ref.coll === 'leaderboard');
-    expect(lbCall).toBeTruthy();
-    expect(lbCall[1].xp).toBe(520);
-    expect(lbCall[1].totalXP).toBe(520);
-    expect(lbCall[1].level).toBe(3);
+    expect(lbCall).toBeUndefined();
   });
 });
 

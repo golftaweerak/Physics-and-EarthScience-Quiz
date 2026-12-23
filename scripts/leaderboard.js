@@ -6,6 +6,46 @@ import { openProfileModal } from './profile-modal.js';
 import { escapeHtml, isSafeAvatarUrl, toSafeInt, formatLeaderboardDisplayName } from './utils.js';
 import { computeLeaderboardScore, rankLeaderboardEntries, getDailyRankDelta } from './leaderboard-utils.js';
 
+const LB_CACHE_PREFIX = 'lb_cache_v1_';
+const LB_CACHE_TTL_MS = 10 * 60 * 1000;
+const LB_COOLDOWN_KEY = 'lb_refresh_cooldown_until';
+const LB_COOLDOWN_MS = 120 * 1000;
+
+function readLeaderboardCache(type) {
+    try {
+        const raw = sessionStorage.getItem(`${LB_CACHE_PREFIX}${type}`);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.entries)) return null;
+        const age = Date.now() - Number(parsed.timestamp || 0);
+        if (age < 0 || age >= LB_CACHE_TTL_MS) return null;
+        return parsed;
+    } catch (e) {
+        return null;
+    }
+}
+
+function writeLeaderboardCache(type, entries) {
+    const payload = { entries, timestamp: Date.now() };
+    try {
+        sessionStorage.setItem(`${LB_CACHE_PREFIX}${type}`, JSON.stringify(payload));
+    } catch (e) {
+        // Ignore sessionStorage errors
+    }
+    return payload;
+}
+
+function formatThaiTime(timestamp) {
+    try {
+        const d = new Date(timestamp);
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return `อัปเดตล่าสุด ${hh}:${mm} น.`;
+    } catch (e) {
+        return '';
+    }
+}
+
 function getLevelInfoForLeaderboard(xp, type) {
     let track = 'overall';
     if (type === 'physicsTrackXP') track = 'physics';
@@ -40,12 +80,66 @@ function getLevelInfoForLeaderboard(xp, type) {
 export async function initializeLeaderboard() {
     const listContainer = document.getElementById('leaderboard-list-full');
     const tabs = document.querySelectorAll('.leaderboard-tab');
+    const refreshBtn = document.getElementById('leaderboard-refresh-btn');
+    const lastUpdatedEl = document.getElementById('leaderboard-last-updated');
 
     if (!listContainer || tabs.length === 0) return;
 
     let activeType = 'xp';
     let activeRequestId = 0;
+    let cooldownTimer = null;
     const userLookup = new Map();
+
+    const updateLastUpdatedLabel = (ts) => {
+        if (lastUpdatedEl) {
+            lastUpdatedEl.textContent = ts ? formatThaiTime(ts) : '';
+        }
+    };
+
+    const syncRefreshCooldownUI = () => {
+        if (!refreshBtn) return;
+        let until = 0;
+        try {
+            until = Number(sessionStorage.getItem(LB_COOLDOWN_KEY) || 0);
+        } catch (e) {
+            until = 0;
+        }
+        const remainingSec = Math.ceil((until - Date.now()) / 1000);
+        if (remainingSec > 0) {
+            refreshBtn.disabled = true;
+            refreshBtn.textContent = `รอ ${remainingSec} วิ...`;
+            if (!cooldownTimer) {
+                cooldownTimer = setInterval(() => {
+                    const left = Math.ceil((until - Date.now()) / 1000);
+                    if (left > 0) {
+                        refreshBtn.disabled = true;
+                        refreshBtn.textContent = `รอ ${left} วิ...`;
+                    } else {
+                        clearInterval(cooldownTimer);
+                        cooldownTimer = null;
+                        refreshBtn.disabled = false;
+                        refreshBtn.textContent = '↻ รีเฟรชอันดับ';
+                    }
+                }, 1000);
+            }
+        } else {
+            if (cooldownTimer) {
+                clearInterval(cooldownTimer);
+                cooldownTimer = null;
+            }
+            refreshBtn.disabled = false;
+            refreshBtn.textContent = '↻ รีเฟรชอันดับ';
+        }
+    };
+
+    const startRefreshCooldown = () => {
+        try {
+            sessionStorage.setItem(LB_COOLDOWN_KEY, String(Date.now() + LB_COOLDOWN_MS));
+        } catch (e) {
+            // Ignore sessionStorage errors
+        }
+        syncRefreshCooldownUI();
+    };
 
     // Single delegated click/keyboard handler using in-memory Map lookup
     if (!listContainer.dataset.lbDelegated) {
@@ -68,27 +162,40 @@ export async function initializeLeaderboard() {
         });
     }
 
-    const renderList = async (type) => {
+    const renderList = async (type, { forceRefresh = false } = {}) => {
         activeType = type;
         const requestId = ++activeRequestId;
 
-        listContainer.innerHTML = `
-            <div class="flex flex-col items-center justify-center h-64 text-gray-500">
-                <svg class="animate-spin h-8 w-8 mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                <span>กำลังโหลดอันดับ...</span>
-            </div>
-        `;
+        const cached = !forceRefresh ? readLeaderboardCache(type) : null;
+        if (!cached) {
+            listContainer.innerHTML = `
+                <div class="flex flex-col items-center justify-center h-64 text-gray-500">
+                    <svg class="animate-spin h-8 w-8 mb-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                    <span>กำลังโหลดอันดับ...</span>
+                </div>
+            `;
+        }
 
         try {
             const usersRef = collection(db, 'users');
-            const q = query(usersRef, orderBy(type, 'desc'), limit(50)); // Fetch top 50
-            const querySnapshot = await authManager.retryOperation(() => getDocs(q));
-            if (requestId !== activeRequestId) return;
+            let leaderboard = [];
+            let dataTimestamp = Date.now();
 
-            const leaderboard = [];
-            querySnapshot.forEach((doc) => {
-                leaderboard.push({ id: doc.id, ...(doc.data() || {}) });
-            });
+            if (cached) {
+                leaderboard = cached.entries;
+                dataTimestamp = cached.timestamp;
+            } else {
+                const q = query(usersRef, orderBy(type, 'desc'), limit(30)); // Fetch top 30
+                const querySnapshot = await authManager.retryOperation(() => getDocs(q));
+                if (requestId !== activeRequestId) return;
+
+                querySnapshot.forEach((doc) => {
+                    leaderboard.push({ id: doc.id, ...(doc.data() || {}) });
+                });
+                const saved = writeLeaderboardCache(type, leaderboard);
+                dataTimestamp = saved.timestamp;
+            }
+            updateLastUpdatedLabel(dataTimestamp);
 
             if (leaderboard.length === 0) {
                 listContainer.innerHTML = `<div class="text-center py-16 text-gray-500">ยังไม่มีข้อมูลการจัดอันดับ</div>`;
@@ -102,10 +209,10 @@ export async function initializeLeaderboard() {
             const localState = (await authManager.loadUserData()) || {};
             if (requestId !== activeRequestId) return;
 
-            const userInTop50 = rankedLeaderboard.some(entry => entry.user.id === currentUserId);
+            const userInTop = rankedLeaderboard.some(entry => entry.user.id === currentUserId);
             let userRankData = null;
 
-            if (!userInTop50 && currentUserId) {
+            if (!userInTop && currentUserId) {
                 try {
                     const userScore = computeLeaderboardScore(localState, type);
                     const rankQuery = query(usersRef, where(type, '>', userScore));
@@ -140,7 +247,7 @@ export async function initializeLeaderboard() {
             let myRankChange = null;
             if (currentUserId) {
                 let currentRank = null;
-                if (userInTop50) {
+                if (userInTop) {
                     const found = rankedLeaderboard.find(entry => entry.user.id === currentUserId);
                     currentRank = found ? found.rank : null;
                 } else if (userRankData) {
@@ -239,7 +346,7 @@ export async function initializeLeaderboard() {
                 `;
 
                 return `
-                    <div role="button" tabindex="0" data-user-key="${escapeHtml(userKey)}" class="leaderboard-row-item cursor-pointer flex items-center gap-2.5 sm:gap-4 p-2.5 sm:p-3 rounded-xl ${isMe ? 'bg-blue-50 border-2 border-blue-200 dark:bg-blue-900/50 dark:border-blue-700 shadow-lg scale-[1.01] z-10 relative' : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'} transition-all duration-200">
+                    <div role="button" tabindex="0" data-user-key="${escapeHtml(userKey)}" class="leaderboard-row-item cursor-pointer flex items-center gap-2.5 sm:gap-4 p-2.5 sm:p-3 rounded-xl ${isMe ? 'bg-blue-500/12 dark:bg-blue-400/15 border border-blue-500/40 dark:border-blue-400/40 ring-1 ring-blue-500/20 dark:ring-blue-400/20 shadow-md backdrop-blur-md z-10 relative' : 'bg-white/60 dark:bg-white/[0.05] border border-slate-900/[0.08] dark:border-white/[0.09] hover:bg-white/85 dark:hover:bg-white/[0.10] backdrop-blur-md'} transition-[background-color,border-color,transform] duration-200">
                         <div class="flex-shrink-0">${rankDisplay}</div>
                         <div class="flex-shrink-0">${avatarHtml}</div>
                         <div class="flex-grow min-w-0 flex flex-col justify-center">
@@ -308,8 +415,8 @@ export async function initializeLeaderboard() {
                 const isActive = btn.dataset.group === groupName;
                 btn.setAttribute('aria-pressed', String(isActive));
                 btn.className = isActive
-                    ? 'leaderboard-group-btn whitespace-nowrap py-1.5 px-3.5 rounded-lg text-xs sm:text-sm font-bold font-kanit transition-all bg-slate-800 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm'
-                    : 'leaderboard-group-btn whitespace-nowrap py-1.5 px-3.5 rounded-lg text-xs sm:text-sm font-semibold font-kanit transition-all bg-gray-100 dark:bg-gray-700/70 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600';
+                    ? 'leaderboard-group-btn whitespace-nowrap py-1.5 px-3.5 rounded-lg text-xs sm:text-sm font-bold font-kanit transition-[background-color,border-color,box-shadow] bg-slate-800 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm'
+                    : 'leaderboard-group-btn whitespace-nowrap py-1.5 px-3.5 rounded-lg text-xs sm:text-sm font-semibold font-kanit transition-[background-color,border-color,box-shadow] bg-gray-100 dark:bg-gray-700/70 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600';
             });
 
             let firstTab = null;
@@ -329,11 +436,27 @@ export async function initializeLeaderboard() {
         setActiveGroup('overview', false);
     }
 
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', () => {
+            if (refreshBtn.disabled) return;
+            startRefreshCooldown();
+            renderList(activeType, { forceRefresh: true });
+        });
+        syncRefreshCooldownUI();
+    }
+
     if (typeof authManager.waitForAuthReady === 'function') {
         await authManager.waitForAuthReady();
     }
+    let lastRenderedUid = authManager?.currentUser?.uid || null;
     if (typeof authManager.onUserChange === 'function') {
-        authManager.onUserChange(() => renderList(activeType));
+        authManager.onUserChange((user) => {
+            const uid = user?.uid || null;
+            if (uid !== lastRenderedUid) {
+                lastRenderedUid = uid;
+                renderList(activeType);
+            }
+        });
     }
 
     renderList('xp');
