@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 280" width="540" height="280" style="background:#ffffff;font-family:'Sarabun',sans-serif;">
+  <defs>
+    <pattern id="hatchL" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#94a3b8" stroke-width="1.2"/>
+    </pattern>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+    </marker>
+    <marker id="arr-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#142d5f"/>
+    </marker>
+    <marker id="arr-dim" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <!-- Ground -->
+  <rect x="20" y="200" width="500" height="14" fill="url(#hatchL)"/>
+  <line x1="20" y1="200" x2="520" y2="200" stroke="#1e293b" stroke-width="2"/>
+  <!-- Fulcrum triangle at x=160 -->
+  <polygon points="160,140 138,200 182,200" fill="#f8fafc" stroke="#1e293b" stroke-width="2.2"/>
+  <text x="192" y="190" text-anchor="start" font-size="13" font-weight="700" fill="#1e293b">จุดหมุน (Fulcrum)</text>
+  <!-- Lever bar -->
+  <rect x="70" y="128" width="400" height="12" rx="3" fill="#e2e8f0" stroke="#142d5f" stroke-width="2"/>
+  <!-- Load W at x=85 -->
+  <rect x="58" y="74" width="54" height="54" rx="4" fill="#f8fafc" stroke="#142d5f" stroke-width="2.2"/>
+  <text x="85" y="106" text-anchor="middle" font-size="14" font-weight="700" fill="#142d5f">W</text>
+  <line x1="85" y1="140" x2="85" y2="188" stroke="#142d5f" stroke-width="2.4" marker-end="url(#arr-navy)"/>
+  <text x="85" y="62" text-anchor="middle" font-size="13" font-weight="700" fill="#142d5f">W = 600 N</text>
+  <!-- Effort E at x=460 -->
+  <line x1="460" y1="58" x2="460" y2="124" stroke="#e11d48" stroke-width="2.6" marker-end="url(#arr-rose)"/>
+  <text x="460" y="46" text-anchor="middle" font-size="14" font-weight="700" fill="#e11d48">E = ?</text>
+  <!-- Vertical dashed extension lines down below ground -->
+  <line x1="85" y1="194" x2="85" y2="244" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3"/>
+  <line x1="160" y1="200" x2="160" y2="244" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3"/>
+  <line x1="460" y1="140" x2="460" y2="244" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3"/>
+  <!-- Dimensions below ground (zero overlap) -->
+  <line x1="89" y1="236" x2="156" y2="236" stroke="#64748b" stroke-width="1.3" marker-start="url(#arr-dim)" marker-end="url(#arr-dim)"/>
+  <text x="122.5" y="256" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">0.5 m</text>
+  <line x1="164" y1="236" x2="456" y2="236" stroke="#64748b" stroke-width="1.3" marker-start="url(#arr-dim)" marker-end="url(#arr-dim)"/>
+  <text x="310" y="256" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">2.0 m</text>
+</svg>

@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="th" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('theme');
+                if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <title>โปรไฟล์ผู้เรียน - Physics & Earth Science Quiz</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"
+        crossorigin="anonymous"></script>
+    <link rel="icon" href="./assets/icons/exam.png" type="image/png">
+    <style>
+        .collapsible-content {
+            transition: max-height 0.3s ease-in-out, opacity 0.3s ease-in-out;
+            overflow: hidden;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 15px rgba(59, 130, 246, 0.3); }
+            50% { box-shadow: 0 0 25px rgba(96, 165, 250, 0.5); }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .animate-pulse-glow {
+            animation: pulseGlow 3s ease-in-out infinite;
+        }
+
+        /* Glassmorphism tokens are centralized in styles/input.css (html.dark anchored) */
+
+        .level-aura-ring {
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.8), 0 0 20px rgba(59, 130, 246, 0.4);
+        }
+
+        html.dark .level-aura-ring {
+            box-shadow: 0 0 0 4px rgba(30, 41, 59, 0.8), 0 0 22px rgba(96, 165, 250, 0.35);
+        }
+
+        .hub-panel {
+            transition: opacity 0.3s ease;
+        }
+
+        .primary-tab-btn.active {
+            color: #4f46e5;
+        }
+
+        html.dark .primary-tab-btn.active {
+            color: #a5b4fc;
+        }
+
+        .tab-indicator {
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), width 0.3s cubic-bezier(0.22, 1, 0.36, 1), left 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+        }
+
+        .primary-tab-btn:hover span:first-child {
+            transform: translateY(-2px) scale(1.1);
+        }
+
+        .primary-tab-btn span:first-child {
+            transition: transform 0.25s ease;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Streak Heatmap Grid */
+        .heatmap-grid {
+            display: grid;
+            grid-template-rows: repeat(7, minmax(0, 1fr));
+            grid-auto-flow: column;
+            gap: 3px;
+        }
+
+        .heatmap-cell {
+            width: 11px;
+            height: 11px;
+            border-radius: 2px;
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+
+        .heatmap-cell:hover {
+            transform: scale(1.35);
+            z-index: 10;
+            filter: brightness(1.2);
+        }
+
+        /* Heatmap Gradient Levels (Monotonic Luminance for Colorblind & Mobile Legibility) */
+        .hm-lvl-0 { background-color: rgba(229, 231, 235, 0.85); border: 1px solid rgba(209, 213, 219, 0.7); }
+        html.dark .hm-lvl-0 { background-color: rgba(30, 41, 59, 0.9); border: 1px solid rgba(51, 65, 85, 0.65); }
+
+        .hm-lvl-1 { background-color: #6ee7b7; }
+        html.dark .hm-lvl-1 { background-color: #064e3b; }
+
+        .hm-lvl-2 { background-color: #10b981; }
+        html.dark .hm-lvl-2 { background-color: #047857; }
+
+        .hm-lvl-3 { background-color: #047857; }
+        html.dark .hm-lvl-3 { background-color: #10b981; }
+
+        .hm-lvl-4 { background-color: #064e3b; }
+        html.dark .hm-lvl-4 { background-color: #6ee7b7; }
+    </style>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/profile-DhdJFWXy.js"></script>
+  <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/preload-helper-DebQIbT2.js">
+  <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/utils-DEfL2XSd.js">
+  <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/auth-manager-C-LA3YBo.js">
+  <link rel="modulepreload" crossorigin href="/Physics-and-EarthScience-Quiz/assets/gamification-CmHVqzZh.js">
+  <link rel="stylesheet" crossorigin href="/Physics-and-EarthScience-Quiz/assets/preload-helper-Ba_LWGn-.css">
+</head>
+
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-sarabun selection:bg-blue-500 selection:text-white">
+
+    <div id="main_header-placeholder" class="fixed top-0 left-0 right-0 z-50"></div>
+
+    <main class="container mx-auto px-4 pb-12" style="padding-top: var(--header-height-offset, 5rem);">
+        
+        <!-- Profile Header (Editorial Compact Card with Seamless Theme-Synced Aurora Glow) -->
+        <div class="max-w-5xl mx-auto glass-card profile-aurora-hero rounded-2xl shadow-xl overflow-hidden mb-6 relative border border-gray-200/80 dark:border-white/10">
+            <!-- Subtle Seamless Theme-Synced Aurora Glow -->
+            <div class="profile-aurora-layer absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+            <div class="h-[2px] w-full theme-accent-bar opacity-75 relative z-10" aria-hidden="true"></div>
+
+            <div class="relative z-10 p-5 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-5">
+                <!-- Left Zone: Compact Avatar + Identity Typography -->
+                <div class="flex flex-col sm:flex-row items-center gap-4 sm:gap-5 min-w-0 w-full md:w-auto">
+                    <!-- Refined Avatar (80-96px, crisp ring, quiet edit button) -->
+                    <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white/90 dark:bg-slate-900/90 level-aura-ring z-10 relative group flex-shrink-0 shadow-lg p-1 ring-1 ring-black/5 dark:ring-white/10">
+                        <div id="level-frame-container" class="w-full h-full aspect-square flex-shrink-0 rounded-full p-0.5 transition-all duration-300">
+                            <div id="profile-avatar-display"
+                                class="w-full h-full rounded-full bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 flex items-center justify-center text-4xl cursor-pointer transition-transform transform group-hover:scale-105 shadow-inner">
+                            </div>
+                        </div>
+                        <button id="edit-avatar-btn" type="button" aria-label="เปลี่ยนรูปโปรไฟล์"
+                            class="sidebar-interactive absolute bottom-0 right-0 w-7 h-7 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-300 rounded-full shadow-md flex items-center justify-center border border-slate-200 dark:border-slate-600 hover:scale-105 focus:outline-none z-20 cursor-pointer"
+                            title="เปลี่ยนรูปโปรไฟล์">
+                            <span class="ua-icon w-3.5 h-3.5" data-useanim="edit" aria-hidden="true"></span>
+                        </button>
+                    </div>
+
+                    <!-- Identity Text Stack (Zero unnecessary pill borders) -->
+                    <div class="flex flex-col items-center sm:items-start text-center sm:text-left min-w-0 flex-1 space-y-1">
+                        <div class="flex items-center justify-center sm:justify-start gap-1.5 group max-w-full">
+                            <h1 id="profile-display-name"
+                                class="text-2xl sm:text-[1.75rem] font-extrabold font-kanit text-gray-900 dark:text-white tracking-tight truncate">
+                                ผู้เรียน (Guest)
+                            </h1>
+                            <button id="edit-name-btn" type="button" aria-label="แก้ไขชื่อ"
+                                class="text-slate-400 hover:text-indigo-600 dark:text-slate-500 dark:hover:text-indigo-300 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 p-1 shrink-0 cursor-pointer"
+                                title="แก้ไขชื่อ">
+                                <span class="ua-icon w-4 h-4" data-useanim="edit" aria-hidden="true"></span>
+                            </button>
+                        </div>
+
+                        <!-- Quiet Metadata Row: Email · Cloud Synced · Refresh -->
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 text-xs text-gray-500 dark:text-gray-400 max-w-full">
+                            <p id="profile-email-display"
+                                class="hidden items-center gap-1.5 font-medium text-gray-600 dark:text-slate-300 max-w-full truncate">
+                            </p>
+                            <div id="sync-status-wrapper"
+                                class="hidden inline-flex items-center gap-1.5 text-xs font-medium transition-all duration-300">
+                                <span class="hidden sm:inline text-gray-300 dark:text-slate-600" aria-hidden="true">·</span>
+                                <div id="connection-status"
+                                    class="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    <span>Cloud Synced</span>
+                                </div>
+                                <div id="last-sync-display" class="text-gray-500 dark:text-slate-400 hidden sm:inline"></div>
+                                <button id="manual-sync-btn" type="button" aria-label="ซิงค์ข้อมูลล่าสุด"
+                                    class="text-gray-400 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 transition-colors p-1 rounded-md hover:bg-gray-200/70 dark:hover:bg-white/10 cursor-pointer"
+                                    title="ซิงค์ข้อมูลล่าสุด">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Zone: Restrained Action Controls (useAnimations monochrome icons) -->
+                <div class="flex flex-wrap items-center justify-center md:justify-end gap-2 shrink-0 w-full md:w-auto pt-3 md:pt-0 border-t border-slate-900/[0.07] dark:border-white/[0.08] md:border-t-0">
+                    <button id="edit-title-btn" type="button"
+                        class="sidebar-interactive inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-slate-900/[0.05] dark:bg-white/[0.08] hover:bg-slate-900/[0.10] dark:hover:bg-white/[0.14] text-slate-800 dark:text-slate-100 active:scale-95 cursor-pointer">
+                        <span class="ua-icon w-3.5 h-3.5" data-useanim="bookmark" aria-hidden="true"></span>
+                        <span>เปลี่ยนฉายา</span>
+                    </button>
+                    <button id="edit-theme-btn" type="button"
+                        class="sidebar-interactive inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-slate-900/[0.05] dark:bg-white/[0.08] hover:bg-slate-900/[0.10] dark:hover:bg-white/[0.14] text-slate-800 dark:text-slate-100 active:scale-95 cursor-pointer">
+                        <span class="ua-icon w-3.5 h-3.5" data-useanim="settings" aria-hidden="true"></span>
+                        <span>ธีม: มาตรฐาน</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sticky Primary Hub Navigation (Segmented Glass Pill Bar) -->
+        <div class="max-w-5xl mx-auto mb-10 sticky top-20 z-40 px-2 sm:px-0">
+            <nav class="relative glass-nav rounded-full p-1.5 shadow-lg shadow-slate-900/5 flex items-center justify-between overflow-hidden group">
+                <!-- Sliding Indicator (Pill) -->
+                <div id="tab-sliding-indicator"
+                    class="tab-indicator absolute top-1.5 bottom-1.5 bg-indigo-500/12 dark:bg-indigo-400/20 rounded-full z-0 pointer-events-none"
+                    style="width: 0; left: 0; opacity: 0; display: none;"></div>
+
+                <div class="flex w-full relative z-10 overflow-x-auto no-scrollbar" role="tablist" aria-label="เมนูหน้าโปรไฟล์">
+                    <button type="button" role="tab" aria-selected="true" data-tab-target="dashboard"
+                        class="primary-tab-btn flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-3 rounded-full text-xs sm:text-sm font-bold active text-indigo-600 dark:text-indigo-300 shrink-0 cursor-pointer">
+                        <span class="ua-icon w-4 h-4" data-useanim="home" aria-hidden="true"></span>
+                        <span class="tracking-tight whitespace-nowrap">หน้าหลัก</span>
+                        <span class="profile-tab-dot hidden sm:inline-block" aria-hidden="true"></span>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" data-tab-target="perks"
+                        class="primary-tab-btn flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-3 rounded-full text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white shrink-0 cursor-pointer">
+                        <span class="ua-icon w-4 h-4" data-useanim="activity" aria-hidden="true"></span>
+                        <span class="tracking-tight whitespace-nowrap">Perks</span>
+                        <span class="profile-tab-dot hidden sm:inline-block" aria-hidden="true"></span>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" data-tab-target="analysis"
+                        class="primary-tab-btn flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-3 rounded-full text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white shrink-0 cursor-pointer">
+                        <span class="ua-icon w-4 h-4" data-useanim="barChart2" aria-hidden="true"></span>
+                        <span class="tracking-tight whitespace-nowrap">รายงาน</span>
+                        <span class="profile-tab-dot hidden sm:inline-block" aria-hidden="true"></span>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" data-tab-target="history"
+                        class="primary-tab-btn flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-3 rounded-full text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white shrink-0 cursor-pointer">
+                        <span class="ua-icon w-4 h-4" data-useanim="calendar" aria-hidden="true"></span>
+                        <span class="tracking-tight whitespace-nowrap">ประวัติ</span>
+                        <span class="profile-tab-dot hidden sm:inline-block" aria-hidden="true"></span>
+                    </button>
+                    <button type="button" role="tab" aria-selected="false" data-tab-target="shop"
+                        class="primary-tab-btn flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-3 rounded-full text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white shrink-0 cursor-pointer">
+                        <span class="ua-icon w-4 h-4" data-useanim="award" aria-hidden="true"></span>
+                        <span class="tracking-tight whitespace-nowrap">ร้านค้า</span>
+                        <span class="profile-tab-dot hidden sm:inline-block" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+
+        <div id="hub-panels-container">
+            <!-- 1. DASHBOARD PANEL -->
+            <div id="panel-dashboard" class="hub-panel animate-fade-in space-y-8">
+                
+                <!-- Gamification Snapshot -->
+                <section id="gamification-dashboard"
+                    class="max-w-5xl mx-auto glass-card theme-card-accent p-4 sm:p-6 rounded-2xl shadow-lg relative overflow-hidden mb-8">
+                    <div class="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                        <div class="md:col-span-2">
+                            <div class="flex items-center gap-4 mb-4">
+                                <div style="width: 80px !important; height: 80px !important; min-width: 80px !important; min-height: 80px !important; aspect-ratio: 1/1 !important; flex-shrink: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; border-radius: 9999px !important;"
+                                    class="w-20 h-20 min-w-[5rem] min-h-[5rem] aspect-square flex-shrink-0 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-extrabold text-3xl shadow-xl relative animate-pulse-glow">
+                                    <span id="user-level">?</span>
+                                </div>
+                                <div class="flex-grow min-w-0">
+                                    <h3 id="user-rank-title" class="text-2xl font-extrabold font-kanit mb-1 text-gray-900 dark:text-white">...</h3>
+                                    <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 overflow-hidden shadow-inner p-0.5">
+                                        <div id="xp-progress-bar"
+                                            class="theme-progress-fill h-full rounded-full transition-all duration-1000" style="width: 0%">
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-wrap justify-between items-center gap-x-2 gap-y-0.5 text-[11px] font-bold text-gray-500 dark:text-gray-400 mt-1.5 font-kanit tabular-nums">
+                                        <span class="whitespace-nowrap">Current XP: <span id="current-xp" class="text-blue-600 dark:text-blue-400 font-extrabold">0</span> XP</span>
+                                        <span class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                            <span class="whitespace-nowrap">ขาดอีก: <span id="xp-needed" class="text-amber-600 dark:text-amber-400 font-black">0</span> XP</span>
+                                            <span class="text-gray-300 dark:text-gray-600" aria-hidden="true">|</span>
+                                            <span class="whitespace-nowrap">Goal: <span id="next-level-xp" class="text-purple-600 dark:text-purple-400 font-extrabold">0</span> XP</span>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Level-up Quest Display -->
+                            <div id="next-level-quest-container"
+                                 class="w-full mt-3 p-3 bg-blue-50/90 dark:bg-blue-900/30 rounded-xl border border-blue-200/80 dark:border-blue-800/60 hidden anim-fade-in shadow-xs">
+                                 <div class="flex items-center justify-between gap-2">
+                                     <div class="flex items-center gap-2">
+                                         <span class="text-blue-500" aria-hidden="true">📜</span>
+                                         <span id="next-level-quest-desc"
+                                             class="text-xs font-bold text-gray-800 dark:text-gray-200">ภารกิจเลเวลอัพ: ...</span>
+                                     </div>
+                                     <span id="next-level-quest-progress"
+                                         class="text-xs font-black text-blue-600 dark:text-blue-400 bg-white dark:bg-gray-800 px-2.5 py-0.5 rounded-full border border-blue-200 dark:border-blue-700">...</span>
+                                 </div>
+                             </div>
+                        </div>
+
+                        <!-- Right Column (1 Col): Recent Badges Widget -->
+                        <div class="col-span-1 flex flex-col items-center md:items-end justify-center">
+                            <div id="recent-badges" class="flex gap-2 flex-wrap justify-center md:justify-end"></div>
+                        </div>
+                    </div>
+
+                    <div class="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-8 pt-6 mt-6 border-t border-gray-200/60 dark:border-gray-700/60">
+                        <!-- Left Column: Track Progress -->
+                        <div class="space-y-4">
+                            <h4 class="text-xs font-black uppercase text-blue-600 dark:text-blue-400 tracking-widest flex items-center gap-1.5">
+                                <span aria-hidden="true">🚀</span>
+                                <span>ความก้าวหน้าแต่ละสายวิชา</span>
+                            </h4>
+                            <div id="track-progress-container" class="space-y-4"></div>
+                        </div>
+
+                        <!-- Right Column: Unified Tabbed Quests Card + Smart Focus -->
+                        <div class="flex flex-col justify-between gap-5">
+                            <div class="space-y-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h4 class="text-xs font-black uppercase text-amber-600 dark:text-amber-400 tracking-widest flex items-center gap-1.5">
+                                        <span aria-hidden="true">🎯</span>
+                                        <span>ภารกิจรับรางวัล</span>
+                                    </h4>
+                                    <div role="tablist" aria-label="ประเภทภารกิจ"
+                                        class="flex sm:inline-flex w-full sm:w-auto items-center gap-1 bg-gray-100/90 dark:bg-gray-700/60 p-1 rounded-xl border border-gray-200/80 dark:border-gray-600">
+                                        <button type="button" role="tab" aria-selected="true" aria-controls="quest-panel-daily" data-quest-tab="daily"
+                                            class="quest-subtab-btn flex-1 sm:flex-none justify-center inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer bg-white dark:bg-gray-600 text-blue-600 dark:text-blue-300 shadow-xs">
+                                            <span>รายวัน</span>
+                                            <span id="quest-dot-daily" class="hidden w-2 h-2 rounded-full bg-rose-500" aria-label="มีรางวัลให้รับ"></span>
+                                        </button>
+                                        <button type="button" role="tab" aria-selected="false" aria-controls="quest-panel-weekly" data-quest-tab="weekly"
+                                            class="quest-subtab-btn flex-1 sm:flex-none justify-center inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200">
+                                            <span>รายสัปดาห์</span>
+                                            <span id="quest-dot-weekly" class="hidden w-2 h-2 rounded-full bg-rose-500" aria-label="มีรางวัลให้รับ"></span>
+                                        </button>
+                                        <button type="button" role="tab" aria-selected="false" aria-controls="quest-panel-monthly" data-quest-tab="monthly"
+                                            class="quest-subtab-btn flex-1 sm:flex-none justify-center inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200">
+                                            <span>รายเดือน</span>
+                                            <span id="quest-dot-monthly" class="hidden w-2 h-2 rounded-full bg-rose-500" aria-label="มีรางวัลให้รับ"></span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div id="quest-panel-daily" role="tabpanel">
+                                    <div id="profile-daily-quests-container" class="space-y-3"></div>
+                                </div>
+                                <div id="quest-panel-weekly" role="tabpanel" class="hidden">
+                                    <div id="profile-weekly-quest-container"></div>
+                                </div>
+                                <div id="quest-panel-monthly" role="tabpanel" class="hidden">
+                                    <div id="profile-monthly-quest-container"></div>
+                                </div>
+                            </div>
+
+                            <!-- Dashboard Quick Smart Focus Card (Flat Anti-Slop Hairline) -->
+                            <div id="dashboard-smart-focus-card"
+                                class="pt-4 border-t border-slate-900/[0.07] dark:border-white/[0.08] space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                                        <span aria-hidden="true">💡</span>
+                                        <span>จุดที่ควรฝึกซ้ำ (Smart Focus)</span>
+                                    </span>
+                                    <span id="dashboard-weakest-acc-badge"
+                                        class="hidden text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 border border-amber-300/60 dark:border-amber-700/50">--%</span>
+                                </div>
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div id="dashboard-weakest-area-name" class="text-sm sm:text-base font-bold text-gray-900 dark:text-white min-w-0 truncate">กำลังวิเคราะห์ข้อมูล...</div>
+                                    <button id="dashboard-smart-focus-btn" type="button"
+                                        class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white theme-accent-bar hover:opacity-95 shadow-sm transition-all active:scale-95 cursor-pointer shrink-0 opacity-50 pointer-events-none">
+                                        ฝึกซ้ำทันที →
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Achievements & Badges Sections -->
+                <div class="max-w-5xl mx-auto space-y-8">
+                    <section class="glass-card rounded-2xl shadow-md p-6">
+                        <h2 class="text-xl font-bold font-kanit mb-4 text-gray-900 dark:text-white flex items-center gap-2">
+                            <span class="ua-icon w-5 h-5 text-amber-500 dark:text-amber-400" data-useanim="award" aria-hidden="true"></span>
+                            <span>ความสำเร็จ (Achievements)</span>
+                        </h2>
+                        <div id="profile-achievements-list" class="grid grid-cols-4 sm:grid-cols-6 gap-4"></div>
+                    </section>
+
+                    <section class="glass-card rounded-2xl shadow-md p-6">
+                        <h2 class="text-xl font-bold font-kanit mb-4 text-gray-900 dark:text-white flex items-center gap-2">
+                            <span class="ua-icon w-5 h-5 text-indigo-600 dark:text-indigo-400" data-useanim="bookmark" aria-hidden="true"></span>
+                            <span>เหรียญรางวัล (Badges)</span>
+                        </h2>
+                        <div id="profile-badges-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-4"></div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- 2. PERKS & RAID PANEL -->
+            <div id="panel-perks" class="hub-panel hidden space-y-8 max-w-5xl mx-auto pb-12 animate-fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <!-- Left Column (8 Cols): Boss Card & Skill Tree Perks -->
+                    <div class="lg:col-span-8 space-y-8">
+                        <div id="boss-card-slot-perks-tab"></div>
+                        <section id="skill-tree-container" class="glass-card rounded-2xl shadow-md p-6">
+                        </section>
+                    </div>
+
+                    <!-- Right Column (4 Cols): Boss Leaderboard -->
+                    <div class="lg:col-span-4 space-y-8">
+                        <section class="glass-card rounded-2xl shadow-md p-6">
+                            <h3 class="text-lg font-extrabold font-kanit mb-4 flex items-center justify-between text-gray-900 dark:text-white">
+                                <span class="flex items-center gap-2">
+                                    <span class="ua-icon w-5 h-5 text-purple-600 dark:text-purple-400" data-useanim="award" aria-hidden="true"></span>
+                                    <span>อันดับพิชิตบอส</span>
+                                </span>
+                                <span class="text-[10px] font-black uppercase text-purple-600 dark:text-purple-300 bg-purple-100 dark:bg-purple-950/80 px-2 py-0.5 rounded-full border border-purple-300/40">Top 3</span>
+                            </h3>
+                            <div id="boss-leaderboard-list" class="space-y-3"></div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. ANALYSIS PANEL -->
+            <div id="panel-analysis" class="hub-panel hidden space-y-8 max-w-5xl mx-auto pb-12 animate-fade-in">
+                <div id="analysis-summary-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+                
+                <!-- RPG Character Stats & Streak Grid Section -->
+                <section class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- RPG Stats Card (5 Cols) -->
+                    <div class="lg:col-span-5 glass-card p-6 rounded-2xl shadow-md flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-lg font-extrabold font-kanit flex items-center gap-2 text-gray-900 dark:text-white">
+                                    <span class="ua-icon w-5 h-5 text-indigo-600 dark:text-indigo-400" data-useanim="activity" aria-hidden="true"></span>
+                                    <span>ค่าพลังผู้เรียน (RPG Stats)</span>
+                                </h3>
+                                <span class="text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/80 px-2.5 py-1 rounded-full border border-indigo-200 dark:border-indigo-700/80">Card Sheet</span>
+                            </div>
+                            <p class="text-xs text-gray-600 dark:text-gray-300 font-medium mb-4">ประเมินความสามารถและวินัยการทำโจทย์ 4 ด้านหลัก</p>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="p-3 rounded-xl bg-slate-900/[0.03] dark:bg-white/[0.04] flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-lg bg-blue-500/12 text-blue-600 dark:text-blue-300 flex items-center justify-center flex-shrink-0">
+                                        <span class="ua-icon w-4 h-4" data-useanim="barChart2" aria-hidden="true"></span>
+                                    </div>
+                                    <div>
+                                        <div class="text-[10px] font-extrabold text-gray-500 dark:text-gray-300 uppercase tracking-tight">ACC (ความแม่นยำ)</div>
+                                        <div id="rpg-stat-acc" class="text-sm font-extrabold text-gray-900 dark:text-white tabular-nums">--%</div>
+                                    </div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-900/[0.03] dark:bg-white/[0.04] flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-lg bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 flex items-center justify-center flex-shrink-0">
+                                        <span class="ua-icon w-4 h-4" data-useanim="activity" aria-hidden="true"></span>
+                                    </div>
+                                    <div>
+                                        <div class="text-[10px] font-extrabold text-gray-500 dark:text-gray-300 uppercase tracking-tight">SPD (ความเร็ว)</div>
+                                        <div id="rpg-stat-spd" class="text-sm font-extrabold text-gray-900 dark:text-white tabular-nums">--</div>
+                                    </div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-900/[0.03] dark:bg-white/[0.04] flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-lg bg-orange-500/12 text-orange-600 dark:text-orange-300 flex items-center justify-center flex-shrink-0">
+                                        <span class="ua-icon w-4 h-4" data-useanim="calendar" aria-hidden="true"></span>
+                                    </div>
+                                    <div>
+                                        <div class="text-[10px] font-extrabold text-gray-500 dark:text-gray-300 uppercase tracking-tight">STR (ความต่อเนื่อง)</div>
+                                        <div id="rpg-stat-str" class="text-sm font-extrabold text-gray-900 dark:text-white tabular-nums">0 วัน</div>
+                                    </div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-900/[0.03] dark:bg-white/[0.04] flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-lg bg-purple-500/12 text-purple-600 dark:text-purple-300 flex items-center justify-center flex-shrink-0">
+                                        <span class="ua-icon w-4 h-4" data-useanim="award" aria-hidden="true"></span>
+                                    </div>
+                                    <div>
+                                        <div class="text-[10px] font-extrabold text-gray-500 dark:text-gray-300 uppercase tracking-tight">INT (ความยากโจทย์)</div>
+                                        <div id="rpg-stat-int" class="text-sm font-extrabold text-gray-900 dark:text-white tabular-nums">--</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 pt-3 border-t border-gray-200/60 dark:border-gray-700/60 text-right">
+                            <span class="text-[11px] font-semibold text-gray-500 dark:text-gray-400 italic">* อัปเดตอัตโนมัติจากสถิติการตอบข้อสอบ</span>
+                        </div>
+                    </div>
+
+                    <!-- Learning Streak Heatmap Widget (7 Cols) -->
+                    <div class="lg:col-span-7 glass-card p-6 rounded-2xl shadow-md flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-lg font-extrabold font-kanit flex items-center gap-2 text-gray-900 dark:text-white">
+                                    <span class="ua-icon w-5 h-5 text-emerald-600 dark:text-emerald-400" data-useanim="calendar" aria-hidden="true"></span>
+                                    <span>ตารางการฝึกฝนต่อเนื่อง (Learning Activity)</span>
+                                </h3>
+                                <span class="text-[10px] font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/80 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-700/80">Streak Grid</span>
+                            </div>
+                            <p class="text-xs text-gray-600 dark:text-gray-300 font-medium mb-4">แสดงสถิติการเข้าทำข้อสอบในแต่ละวันของสัปดาห์</p>
+
+                            <!-- Heatmap Visual Grid with Y-Axis Day Labels -->
+                            <div class="overflow-x-auto pb-2 no-scrollbar">
+                                <div class="min-w-[420px]">
+                                    <!-- X-Axis Months -->
+                                    <div id="learning-heatmap-months" class="flex text-[10px] text-gray-500 dark:text-gray-400 font-bold justify-between mb-1.5 pl-6 pr-1"></div>
+                                    
+                                    <div class="flex gap-2 items-center">
+                                        <!-- Y-Axis Day Labels -->
+                                        <div class="flex flex-col justify-between text-[10px] font-bold text-gray-500 dark:text-gray-400 select-none text-right w-4 h-28 py-0.5 flex-shrink-0">
+                                            <span>อา</span>
+                                            <span>จ</span>
+                                            <span>อ</span>
+                                            <span>พ</span>
+                                            <span>พฤ</span>
+                                            <span>ศ</span>
+                                            <span>ส</span>
+                                        </div>
+                                        
+                                        <!-- Grid Cells -->
+                                        <div id="learning-heatmap-grid" class="heatmap-grid h-28 flex-grow"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-3 border-t border-gray-200/60 dark:border-gray-700/60 text-xs text-gray-600 dark:text-gray-300 font-bold">
+                            <span>น้อย (ทำโจทย์น้อย)</span>
+                            <div class="flex items-center gap-1.5">
+                                <div class="w-3 h-3 rounded-xs hm-lvl-0" title="0 ข้อ"></div>
+                                <div class="w-3 h-3 rounded-xs hm-lvl-1" title="1-3 ข้อ"></div>
+                                <div class="w-3 h-3 rounded-xs hm-lvl-2" title="4-8 ข้อ"></div>
+                                <div class="w-3 h-3 rounded-xs hm-lvl-3" title="9-15 ข้อ"></div>
+                                <div class="w-3 h-3 rounded-xs hm-lvl-4" title="16+ ข้อ"></div>
+                            </div>
+                            <span>มาก (ขยันมาก 🔥)</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Radar Chart & Smart Focus Section -->
+                <section class="glass-card rounded-2xl shadow-md p-6 overflow-hidden relative">
+                    <!-- Background Accent -->
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-500/10 to-purple-500/10 rounded-full -mr-16 -mt-16 blur-2xl pointer-events-none"></div>
+
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 relative z-10">
+                        <div>
+                            <h2 class="text-xl font-extrabold font-kanit flex items-center gap-2 text-gray-900 dark:text-white">
+                                <span class="ua-icon w-5 h-5 text-blue-600 dark:text-blue-400" data-useanim="barChart2" aria-hidden="true"></span>
+                                <span>ความถนัดรายด้าน</span>
+                            </h2>
+                            <p class="text-[10px] text-gray-400 font-bold uppercase tracking-wider mt-0.5">
+                                Proficiency Analysis</p>
+                        </div>
+
+                        <!-- Track Selector Toggle & Expand Button -->
+                        <div class="flex items-center gap-2">
+                            <div class="flex bg-gray-100/90 dark:bg-gray-700/60 p-1 rounded-xl border border-gray-200 dark:border-gray-600">
+                                <button id="track-toggle-highschool"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 bg-white dark:bg-blue-600 text-blue-600 dark:text-white shadow-sm">
+                                    ม.ปลาย
+                                </button>
+                                <button id="track-toggle-posn"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+                                    สอวน.
+                                </button>
+                            </div>
+                            <button type="button" data-chart-zoom-trigger="skills-radar-chart"
+                                aria-label="ขยายกราฟความถนัดรายด้านเต็มจอ" title="ขยายเต็มจอ"
+                                class="chart-zoom-btn sidebar-interactive inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-slate-900/[0.06] hover:bg-slate-900/[0.12] dark:bg-white/[0.08] dark:hover:bg-white/[0.14] text-slate-800 dark:text-slate-100 cursor-pointer">
+                                <span class="ua-icon w-3.5 h-3.5" data-useanim="maximizeMinimize" aria-hidden="true"></span>
+                                <span class="hidden sm:inline">เต็มจอ</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Subject Selector -->
+                    <div class="mb-6 relative z-10 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                        <div class="relative w-full sm:w-64 transition-all duration-300">
+                            <select id="proficiency-mode-select"
+                                class="w-full text-xs font-bold bg-white/90 dark:bg-gray-700/60 text-gray-800 dark:text-gray-200 px-4 py-2.5 rounded-xl outline-none cursor-pointer border border-gray-200 dark:border-gray-600 appearance-none hover:border-blue-500/50 transition-colors shadow-xs">
+                                <option value="overall">📊 ภาพรวมสายวิชา</option>
+                            </select>
+                            <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-gray-400 font-medium italic">* เลือกเพื่อดูรายละเอียดแยกตามบทเรียน</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 relative z-10">
+                        <!-- Radar Chart Area -->
+                        <div class="lg:col-span-7">
+                            <div class="h-80 relative flex items-center justify-center">
+                                <canvas id="skills-radar-chart"></canvas>
+                                <!-- Loader Overlay -->
+                                <div id="radar-chart-loader"
+                                    class="absolute inset-0 flex items-center justify-center bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm rounded-xl hidden">
+                                    <div class="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mastery & Action Area -->
+                        <div class="lg:col-span-5 flex flex-col justify-between space-y-4">
+                            <!-- Mastery Rank Display (Flat Anti-Slop Surface) -->
+                            <div id="mastery-tier-container"
+                                class="bg-slate-900/[0.03] dark:bg-white/[0.04] p-4 rounded-2xl flex items-center gap-4">
+                                <div id="mastery-rank-icon"
+                                    class="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-gray-700/80 shadow-inner flex items-center justify-center text-3xl flex-shrink-0">
+                                    ⏳
+                                </div>
+                                <div>
+                                    <div class="text-[10px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-widest mb-0.5">Mastery Rank</div>
+                                    <div id="mastery-rank-name" class="text-lg font-black text-gray-800 dark:text-gray-100 leading-tight">กำลังคำนวณ...</div>
+                                    <div id="mastery-rank-subtitle" class="text-xs text-blue-600 dark:text-blue-400 font-bold mt-0.5">ทำโจทย์เพื่อเพิ่มระดับ</div>
+                                </div>
+                            </div>
+
+                            <!-- Smart Focus Recommendation (Flat Anti-Slop Surface) -->
+                            <div id="smart-focus-container"
+                                class="bg-indigo-500/[0.06] dark:bg-indigo-400/[0.08] p-4 rounded-2xl">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <span class="ua-icon w-4 h-4 text-blue-600 dark:text-blue-400" data-useanim="info" aria-hidden="true"></span>
+                                    <span class="text-xs font-bold text-blue-700 dark:text-blue-400">จุดที่ควรพัฒนา</span>
+                                </div>
+                                <div id="weakest-area-name" class="text-sm font-bold text-gray-900 dark:text-gray-100 mb-3">...</div>
+                                <button id="smart-focus-btn"
+                                    class="w-full py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold transition-all duration-200 shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 active:scale-95">
+                                    <span>เริ่มฝึกฝนตอนนี้</span>
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 5l7 7-7 7"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Insights -->
+                <section id="insight-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-6"></section>
+                <!-- Charts -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <section class="glass-card rounded-2xl p-6 shadow-md">
+                        <div class="flex justify-between items-center gap-2 mb-6">
+                            <h2 class="font-bold font-kanit text-gray-900 dark:text-white flex items-center gap-2">
+                                <span class="ua-icon w-4 h-4 text-emerald-600 dark:text-emerald-400" data-useanim="activity" aria-hidden="true"></span>
+                                <span>แนวโน้มคะแนน</span>
+                            </h2>
+                            <div class="flex items-center gap-1.5">
+                                <div class="flex gap-1 bg-gray-100 dark:bg-gray-700/60 p-1 rounded-lg border border-gray-200 dark:border-gray-600">
+                                    <button type="button" class="trend-range-btn text-[10px] font-bold px-2 py-1 rounded bg-white dark:bg-gray-600 shadow text-blue-600 dark:text-blue-300 active" data-range="7">7d</button>
+                                    <button type="button" class="trend-range-btn text-[10px] font-bold px-2 py-1 rounded text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" data-range="all">all</button>
+                                </div>
+                                <button type="button" data-chart-zoom-trigger="score-trend-chart"
+                                    aria-label="ขยายกราฟแนวโน้มคะแนนเต็มจอ" title="ขยายเต็มจอ"
+                                    class="chart-zoom-btn sidebar-interactive inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-900/[0.06] hover:bg-slate-900/[0.12] dark:bg-white/[0.08] dark:hover:bg-white/[0.14] text-slate-800 dark:text-slate-100 cursor-pointer">
+                                    <span class="ua-icon w-3.5 h-3.5" data-useanim="maximizeMinimize" aria-hidden="true"></span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="h-64 relative"><canvas id="score-trend-chart"></canvas></div>
+                    </section>
+
+                    <section class="glass-card rounded-2xl p-6 shadow-md">
+                        <div class="flex justify-between items-center gap-2 mb-6">
+                            <h2 class="font-bold font-kanit text-gray-900 dark:text-white flex items-center gap-2">
+                                <span class="ua-icon w-4 h-4 text-indigo-600 dark:text-indigo-400" data-useanim="barChart2" aria-hidden="true"></span>
+                                <span>พัฒนาการสะสม</span>
+                            </h2>
+                            <div class="flex items-center gap-1.5">
+                                <div class="flex gap-1 bg-gray-100 dark:bg-gray-700/60 p-1 rounded-lg border border-gray-200 dark:border-gray-600">
+                                    <button type="button" class="history-range-btn text-[10px] font-bold px-2 py-1 rounded text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" data-range="7">7d</button>
+                                    <button type="button" class="history-range-btn text-[10px] font-bold px-2 py-1 rounded bg-white dark:bg-gray-600 shadow text-blue-600 dark:text-blue-300 active" data-range="all">all</button>
+                                </div>
+                                <button type="button" data-chart-zoom-trigger="proficiency-history-chart"
+                                    aria-label="ขยายกราฟพัฒนาการสะสมเต็มจอ" title="ขยายเต็มจอ"
+                                    class="chart-zoom-btn sidebar-interactive inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-900/[0.06] hover:bg-slate-900/[0.12] dark:bg-white/[0.08] dark:hover:bg-white/[0.14] text-slate-800 dark:text-slate-100 cursor-pointer">
+                                    <span class="ua-icon w-3.5 h-3.5" data-useanim="maximizeMinimize" aria-hidden="true"></span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="h-64 relative"><canvas id="proficiency-history-chart"></canvas></div>
+                    </section>
+                </div>
+
+                <!-- Middle Stats -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                    <section class="glass-card rounded-2xl p-6 shadow-md">
+                        <div class="flex items-center justify-between gap-2 mb-6">
+                            <h2 class="font-bold font-kanit text-gray-900 dark:text-white">คะแนนเฉลี่ยรายวิชา</h2>
+                            <button type="button" data-chart-zoom-trigger="subject-performance-chart"
+                                aria-label="ขยายกราฟคะแนนเฉลี่ยรายวิชาเต็มจอ" title="ขยายเต็มจอ"
+                                class="chart-zoom-btn sidebar-interactive inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-900/[0.06] hover:bg-slate-900/[0.12] dark:bg-white/[0.08] dark:hover:bg-white/[0.14] text-slate-800 dark:text-slate-100 cursor-pointer">
+                                <span class="ua-icon w-3.5 h-3.5" data-useanim="maximizeMinimize" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                        <div class="h-64 relative"><canvas id="subject-performance-chart"></canvas></div>
+                    </section>
+
+                    <section class="glass-card rounded-2xl p-6 h-full">
+                        <h2 class="font-bold font-kanit mb-4 text-gray-900 dark:text-white">จุดแข็งและควรทบทวน</h2>
+                        <div class="space-y-6">
+                            <div>
+                                <h3 class="font-black text-[10px] uppercase text-green-500 mb-2 tracking-widest">จุดแข็ง (Strengths)</h3>
+                                <ul id="strengths-list" class="space-y-1 text-sm italic"></ul>
+                            </div>
+                            <div>
+                                <h3 class="font-black text-[10px] uppercase text-yellow-500 mb-2 tracking-widest">ควรทบทวน (Weaknesses)</h3>
+                                <ul id="weaknesses-list" class="space-y-1 text-sm italic"></ul>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Topics -->
+                <section class="space-y-6">
+                    <div class="flex justify-between items-center glass-card p-4 rounded-xl shadow-sm">
+                        <h2 class="text-xl font-bold font-kanit text-gray-900 dark:text-white">วิเคราะห์รายบทเรียน</h2>
+                        <select id="topic-syllabus-select"
+                            class="text-sm font-bold bg-transparent outline-none cursor-pointer text-gray-800 dark:text-gray-200">
+                            <option value="overall">ภาพรวมทั้งหมด</option>
+                            <option value="physics_m4">ม.4</option>
+                            <option value="physics_m5">ม.5</option>
+                            <option value="physics_m6">ม.6</option>
+                            <option value="earth_basic">วิทย์โลกฯ พื้นฐาน</option>
+                            <option value="earth_adv">วิทย์โลกฯ เพิ่มเติม</option>
+                            <option value="posn_earth">สอวน. วิทย์โลกฯ</option>
+                            <option value="posn_astro">สอวน. ดาราศาสตร์</option>
+                        </select>
+                    </div>
+                    <div id="subject-performance-container" class="space-y-4"></div>
+                </section>
+            </div>
+
+            <!-- 3. HISTORY PANEL -->
+            <div id="panel-history" class="hub-panel hidden space-y-8 max-w-5xl mx-auto pb-12 animate-fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <!-- Left (8 Cols): Detailed Quiz History -->
+                    <div class="lg:col-span-8 space-y-6">
+                        <div class="flex flex-col sm:flex-row justify-between items-center gap-4 glass-card p-4 rounded-xl sticky top-36 z-30 shadow-sm">
+                            <h2 class="text-xl font-bold font-kanit text-gray-900 dark:text-white flex items-center gap-2">
+                                <span class="ua-icon w-5 h-5 text-blue-600 dark:text-blue-400" data-useanim="folder" aria-hidden="true"></span>
+                                <span>ประวัติการเรียนรู้</span>
+                            </h2>
+                            <input type="text" id="history-search-input" placeholder="ค้นหาชุดข้อสอบ..."
+                                class="w-full sm:w-64 px-4 py-2 bg-gray-50 dark:bg-gray-700/60 rounded-xl text-sm outline-none focus:ring-2 ring-blue-500/20 text-gray-900 dark:text-white placeholder-gray-400">
+                        </div>
+                        <div id="detailed-stats-container" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+                    </div>
+
+                    <!-- Right (4 Cols): Overall Leaderboard & Quest History -->
+                    <div class="lg:col-span-4 space-y-8">
+                        <section class="glass-card rounded-2xl shadow-sm p-6">
+                            <h2 class="text-lg font-bold font-kanit mb-4 flex items-center justify-between text-gray-900 dark:text-white">
+                                <span class="flex items-center gap-2">
+                                    <span class="ua-icon w-5 h-5 text-amber-500 dark:text-amber-400" data-useanim="award" aria-hidden="true"></span>
+                                    <span>อันดับคะแนนรวม</span>
+                                </span>
+                                <a href="leaderboard.html" class="text-[10px] text-blue-500 font-bold hover:underline">ดูทั้งหมด →</a>
+                            </h2>
+                            <div id="leaderboard-list" class="space-y-2 snippet"></div>
+                        </section>
+
+                        <section class="glass-card rounded-2xl shadow-sm p-6">
+                            <h2 class="text-lg font-bold font-kanit mb-4 text-gray-900 dark:text-white flex items-center gap-2">
+                                <span class="ua-icon w-5 h-5 text-emerald-600 dark:text-emerald-400" data-useanim="calendar" aria-hidden="true"></span>
+                                <span>ประวัติภารกิจ</span>
+                            </h2>
+                            <div id="profile-quest-history" class="space-y-2 max-h-60 overflow-y-auto pr-2 modern-scrollbar"></div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. SHOP PANEL -->
+            <div id="panel-shop" class="hub-panel hidden animate-fade-in max-w-5xl mx-auto pb-12">
+                <section id="shop-section"
+                    class="glass-card shadow-xl rounded-2xl overflow-hidden">
+                    <div class="p-8 pb-4 flex justify-between items-center">
+                        <h2 class="text-2xl font-bold font-kanit text-gray-900 dark:text-white flex items-center gap-3">
+                            <span class="ua-icon w-6 h-6 text-indigo-600 dark:text-indigo-400" data-useanim="folder" aria-hidden="true"></span>
+                            <span>ร้านค้าแลก XP</span>
+                        </h2>
+                        <div class="bg-blue-50 dark:bg-blue-900/30 px-4 py-2 rounded-xl text-blue-600 dark:text-blue-300 font-black border border-blue-100 dark:border-blue-800">
+                            XP: <span id="shop-user-xp">0</span></div>
+                    </div>
+                    <div id="shop-items-grid" class="p-8 space-y-6"></div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Utility Buttons -->
+        <div class="max-w-5xl mx-auto mb-4 mt-8 flex justify-end gap-3">
+            <button id="refresh-charts-btn"
+                class="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:opacity-80 flex items-center gap-1.5 cursor-pointer">
+                <span class="ua-icon w-4 h-4 text-emerald-600 dark:text-emerald-400" data-useanim="activity" aria-hidden="true"></span>
+                <span>รีเฟรชกราฟ</span>
+            </button>
+        </div>
+    </main>
+
+    <!-- Settings / Danger Zone -->
+    <div class="max-w-5xl mx-auto mb-12 px-4">
+        <div class="glass-card rounded-2xl shadow-sm overflow-hidden">
+            <div class="p-6">
+                <h3 class="text-lg font-bold text-gray-900 dark:text-white font-kanit mb-4 flex items-center gap-2">
+                    <span class="ua-icon w-5 h-5 opacity-80" data-useanim="settings" aria-hidden="true"></span>
+                    <span>การจัดการข้อมูล</span>
+                </h3>
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-4 border-t border-slate-900/[0.07] dark:border-white/[0.08]">
+                    <div class="text-sm">
+                        <h4 class="font-bold text-rose-600 dark:text-rose-400">พื้นที่อันตราย (Danger Zone)</h4>
+                        <p class="text-slate-600 dark:text-slate-400 mt-1">ลบข้อมูลจะทำให้ XP และประวัติทั้งหมดหายไป (สำหรับ Guest ข้อมูลในเครื่องจะถูกล้าง)</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button id="recalculate-xp-btn"
+                            class="sidebar-interactive inline-flex items-center gap-1.5 px-4 py-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 rounded-full text-xs font-bold cursor-pointer">
+                            <span class="ua-icon w-3.5 h-3.5" data-useanim="activity" aria-hidden="true"></span>
+                            <span>คำนวณใหม่</span>
+                        </button>
+                        <button id="reset-gamification-btn"
+                            class="sidebar-interactive inline-flex items-center gap-1.5 px-4 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-300 rounded-full text-xs font-bold cursor-pointer">
+                            <span class="ua-icon w-3.5 h-3.5" data-useanim="trash2" aria-hidden="true"></span>
+                            <span>ล้างข้อมูล</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="footer-placeholder"></div>
+    <div id="modals-placeholder"></div>
+
+    <!-- Modals -->
+    <div id="avatar-modal" role="dialog" aria-modal="true" aria-labelledby="avatar-modal-heading"
+        class="modal hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="modal-container glass-card rounded-2xl w-full max-w-md p-6 relative">
+            <button type="button" data-modal-close aria-label="ปิดหน้าต่าง"
+                class="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white hover:bg-gray-200/70 dark:hover:bg-gray-700/70 transition-colors cursor-pointer">✕</button>
+            <h3 id="avatar-modal-heading" class="text-xl font-bold mb-4 font-kanit text-gray-900 dark:text-white pr-8">เลือกรูปโปรไฟล์</h3>
+            <div id="avatar-grid" class="grid grid-cols-5 gap-3 max-h-80 overflow-y-auto pr-1 modern-scrollbar"></div>
+        </div>
+    </div>
+    <div id="name-edit-modal" role="dialog" aria-modal="true" aria-labelledby="name-edit-modal-heading"
+        class="modal hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="modal-container glass-card rounded-2xl w-full max-w-md p-6 relative">
+            <button type="button" data-modal-close aria-label="ปิดหน้าต่าง"
+                class="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white hover:bg-gray-200/70 dark:hover:bg-gray-700/70 transition-colors cursor-pointer">✕</button>
+            <h3 id="name-edit-modal-heading" class="text-xl font-bold mb-4 font-kanit text-gray-900 dark:text-white pr-8">แก้ไขชื่อที่แสดง</h3>
+            <input type="text" id="new-display-name" aria-label="ชื่อที่แสดงใหม่"
+                class="w-full p-2.5 border rounded-xl bg-gray-50 dark:bg-gray-700 dark:border-gray-600 text-gray-900 dark:text-white mb-4 text-sm font-semibold outline-none focus:ring-2 ring-blue-500/30"
+                maxlength="30">
+            <div class="flex justify-end gap-2">
+                <button type="button" data-modal-close class="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-lg text-xs font-bold">ยกเลิก</button>
+                <button type="button" id="save-name-btn" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-bold shadow-sm">บันทึก</button>
+            </div>
+        </div>
+    </div>
+    <div id="title-modal" role="dialog" aria-modal="true" aria-labelledby="title-modal-heading"
+        class="modal hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="modal-container glass-card rounded-2xl w-full max-w-md p-6 relative">
+            <button type="button" data-modal-close aria-label="ปิดหน้าต่าง"
+                class="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white hover:bg-gray-200/70 dark:hover:bg-gray-700/70 transition-colors cursor-pointer">✕</button>
+            <h3 id="title-modal-heading" class="text-xl font-bold mb-4 font-kanit text-gray-900 dark:text-white pr-8">เลือกฉายา</h3>
+            <div id="title-grid" class="space-y-2 max-h-80 overflow-y-auto modern-scrollbar"></div>
+        </div>
+    </div>
+    <div id="theme-modal" role="dialog" aria-modal="true" aria-labelledby="theme-modal-heading"
+        class="modal hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="modal-container glass-card rounded-2xl w-full max-w-md p-6 relative">
+            <button type="button" data-modal-close aria-label="ปิดหน้าต่าง"
+                class="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white hover:bg-gray-200/70 dark:hover:bg-gray-700/70 transition-colors cursor-pointer">✕</button>
+            <h3 id="theme-modal-heading" class="text-xl font-bold mb-4 font-kanit text-gray-900 dark:text-white pr-8">เลือกธีมสี</h3>
+            <div id="theme-grid" class="space-y-2"></div>
+        </div>
+    </div>
+    <div id="shop-details-modal" role="dialog" aria-modal="true" aria-labelledby="shop-modal-title"
+        class="modal hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="modal-container glass-card rounded-2xl w-full max-w-sm p-6 text-center flex flex-col items-center relative">
+            <button type="button" data-modal-close aria-label="ปิดหน้าต่าง"
+                class="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white hover:bg-gray-200/70 dark:hover:bg-gray-700/70 transition-colors cursor-pointer">✕</button>
+            <div id="shop-modal-icon" class="text-6xl mb-3"></div>
+            <span id="shop-modal-type" class="text-xs font-bold text-blue-500 tracking-wider uppercase mb-1"></span>
+            <h3 id="shop-modal-title" class="text-2xl font-bold mb-2 font-kanit text-gray-900 dark:text-white"></h3>
+            <p id="shop-modal-desc" class="text-sm text-gray-500 dark:text-gray-400 mb-4"></p>
+            <div id="shop-modal-status" class="mb-4 text-sm font-medium hidden"></div>
+            <button type="button" id="shop-modal-buy-btn"
+                class="w-full py-3 bg-blue-600 text-white rounded-xl font-bold shadow-md">ยืนยันการแลก</button>
+        </div>
+    </div>
+    <div id="proficiency-modal" role="dialog" aria-modal="true" aria-labelledby="proficiency-modal-title"
+        class="modal hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div
+            class="modal-container glass-card rounded-2xl w-full max-w-lg p-6 max-h-[80vh] flex flex-col relative">
+            <button type="button" data-modal-close aria-label="ปิดหน้าต่าง"
+                class="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white hover:bg-gray-200/70 dark:hover:bg-gray-700/70 transition-colors cursor-pointer">✕</button>
+            <h3 id="proficiency-modal-title" class="text-xl font-bold mb-4 font-kanit border-b border-gray-200 dark:border-gray-700 pb-2 text-gray-900 dark:text-white pr-8"></h3>
+            <div id="proficiency-modal-content" class="overflow-y-auto modern-scrollbar"></div>
+        </div>
+    </div>
+    <div id="badge-details-modal" role="dialog" aria-modal="true" aria-labelledby="badge-modal-name"
+        class="modal hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="modal-container glass-card rounded-2xl w-full max-w-sm p-6 text-center relative">
+            <button type="button" data-modal-close aria-label="ปิดหน้าต่าง"
+                class="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white hover:bg-gray-200/70 dark:hover:bg-gray-700/70 transition-colors cursor-pointer">✕</button>
+            <div id="badge-modal-icon" class="text-6xl mb-4"></div>
+            <h3 id="badge-modal-name" class="text-2xl font-bold mb-2 text-gray-900 dark:text-white font-kanit"></h3>
+            <p id="badge-modal-desc" class="text-gray-500 dark:text-gray-400 text-sm mb-4"></p>
+            <div id="badge-modal-status"></div>
+        </div>
+    </div>
+
+    <div id="achievement-details-modal" role="dialog" aria-modal="true" aria-labelledby="achievement-modal-name"
+        class="modal hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="modal-container glass-card rounded-2xl w-full max-w-sm p-6 text-center relative">
+            <button type="button" data-modal-close aria-label="ปิดหน้าต่าง"
+                class="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white hover:bg-gray-200/70 dark:hover:bg-gray-700/70 transition-colors cursor-pointer">✕</button>
+            <div id="achievement-modal-icon" class="text-6xl mb-4"></div>
+            <h3 id="achievement-modal-name" class="text-2xl font-bold mb-2 text-gray-900 dark:text-white font-kanit"></h3>
+            <p id="achievement-modal-desc" class="text-gray-500 dark:text-gray-400 text-sm mb-4"></p>
+            <div id="achievement-modal-status"></div>
+        </div>
+    </div>
+
+</body>
+
+</html>

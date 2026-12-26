@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 270" width="520" height="270" style="background:#ffffff;font-family:'Sarabun',sans-serif;">
+  <defs>
+    <pattern id="hatchI" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#94a3b8" stroke-width="1.2"/>
+    </pattern>
+    <marker id="arr-roseI" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+    </marker>
+    <marker id="arr-dimI" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <!-- Ground -->
+  <rect x="20" y="220" width="480" height="16" fill="url(#hatchI)"/>
+  <line x1="20" y1="220" x2="500" y2="220" stroke="#1e293b" stroke-width="2"/>
+  <!-- Inclined plane triangle -->
+  <polygon points="70,220 410,220 410,80" fill="#f8fafc" stroke="#142d5f" stroke-width="2.4"/>
+  <!-- Block on incline (slope angle atan2(140,340) ≈ 22.38 deg) -->
+  <g transform="translate(225, 156) rotate(-22.38)">
+    <rect x="-44" y="-36" width="88" height="36" rx="3" fill="#ffffff" stroke="#142d5f" stroke-width="2.2"/>
+    <text x="0" y="-13" text-anchor="middle" font-size="13" font-weight="700" fill="#142d5f">W = 500 N</text>
+    <line x1="44" y1="-18" x2="112" y2="-18" stroke="#e11d48" stroke-width="2.6" marker-end="url(#arr-roseI)"/>
+    <text x="128" y="-13" text-anchor="middle" font-size="14" font-weight="700" fill="#e11d48">E</text>
+  </g>
+  <!-- Height h dimension -->
+  <line x1="440" y1="85" x2="440" y2="215" stroke="#64748b" stroke-width="1.4" marker-start="url(#arr-dimI)" marker-end="url(#arr-dimI)"/>
+  <text x="452" y="155" font-size="13" font-weight="700" fill="#1e293b">h = 2 m</text>
+  <!-- Length L label (clearly inside right triangle region) -->
+  <text x="295" y="206" text-anchor="middle" font-size="13" font-weight="700" fill="#0d9488">ความยาวพื้นเอียง L = 8 m</text>
+  <text x="255" y="254" text-anchor="middle" font-size="13" fill="#64748b">พื้นเอียงขรุขระ (แรงเสียดทาน f = 25 N)</text>
+</svg>
