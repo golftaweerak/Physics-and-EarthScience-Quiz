@@ -209,4 +209,35 @@ describe('Profile charts & mobile UX contracts', () => {
     expect(profileJs).toContain('radarChart.data.datasets[0].borderColor = themeColors.border;');
     expect(profileJs).toContain('observe(document.body');
   });
+
+  it('uses strictly monotonic luminance across .hm-lvl-1..4 in profile.html for Light and Dark modes', () => {
+    const html = readRepoFile('profile.html');
+    const hexToLStar = (hex) => {
+      const rgb = [1, 3, 5].map((idx) => parseInt(hex.slice(idx, idx + 2), 16) / 255);
+      const lin = rgb.map((c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)));
+      const y = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+      return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
+    };
+
+    const lightHexes = [];
+    const darkHexes = [];
+    for (let lvl = 1; lvl <= 4; lvl++) {
+      const lightMatch = html.match(new RegExp(`^\\s*\\.hm-lvl-${lvl}\\s*\\{[^}]*background-color:\\s*(#[0-9a-fA-F]{6})`, 'm'));
+      const darkMatch = html.match(new RegExp(`html\\.dark\\s+\\.hm-lvl-${lvl}\\s*\\{[^}]*background-color:\\s*(#[0-9a-fA-F]{6})`, 'm'));
+      expect(lightMatch, `missing light .hm-lvl-${lvl}`).toBeTruthy();
+      expect(darkMatch, `missing dark .hm-lvl-${lvl}`).toBeTruthy();
+      lightHexes.push(lightMatch[1].toLowerCase());
+      darkHexes.push(darkMatch[1].toLowerCase());
+    }
+
+    expect(new Set(lightHexes).size).toBe(4);
+    expect(new Set(darkHexes).size).toBe(4);
+
+    const lightL = lightHexes.map(hexToLStar);
+    const darkL = darkHexes.map(hexToLStar);
+    for (let i = 0; i < 3; i++) {
+      expect(lightL[i] - lightL[i + 1]).toBeGreaterThanOrEqual(10);
+      expect(darkL[i + 1] - darkL[i]).toBeGreaterThanOrEqual(10);
+    }
+  });
 });

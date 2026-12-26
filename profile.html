@@ -124,21 +124,21 @@
             filter: brightness(1.2);
         }
 
-        /* Heatmap Gradient Levels */
-        .hm-lvl-0 { background-color: rgba(229, 231, 235, 0.8); border: 1px solid rgba(209, 213, 219, 0.5); }
-        html.dark .hm-lvl-0 { background-color: rgba(30, 41, 59, 0.9); border: 1px solid rgba(51, 65, 85, 0.6); }
+        /* Heatmap Gradient Levels (Monotonic Luminance for Colorblind & Mobile Legibility) */
+        .hm-lvl-0 { background-color: rgba(229, 231, 235, 0.85); border: 1px solid rgba(209, 213, 219, 0.7); }
+        html.dark .hm-lvl-0 { background-color: rgba(30, 41, 59, 0.9); border: 1px solid rgba(51, 65, 85, 0.65); }
 
-        .hm-lvl-1 { background-color: #a7f3d0; }
+        .hm-lvl-1 { background-color: #6ee7b7; }
         html.dark .hm-lvl-1 { background-color: #064e3b; }
 
-        .hm-lvl-2 { background-color: #34d399; }
+        .hm-lvl-2 { background-color: #10b981; }
         html.dark .hm-lvl-2 { background-color: #047857; }
 
-        .hm-lvl-3 { background-color: #10b981; }
+        .hm-lvl-3 { background-color: #047857; }
         html.dark .hm-lvl-3 { background-color: #10b981; }
 
-        .hm-lvl-4 { background-color: #34d399; box-shadow: 0 0 8px rgba(52, 211, 153, 0.8); }
-        html.dark .hm-lvl-4 { background-color: #34d399; box-shadow: 0 0 10px rgba(52, 211, 153, 0.9); }
+        .hm-lvl-4 { background-color: #064e3b; }
+        html.dark .hm-lvl-4 { background-color: #6ee7b7; }
     </style>
 </head>
 
