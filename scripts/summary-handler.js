@@ -1290,11 +1290,11 @@ function renderSummary(summaryData, studentScores, lastUpdatedTimestamp) {
                 <div class="grid ${displayMode === 'overall' ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'} gap-4">
                     ${(displayMode === 'midterm') ? `
                         <div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-center">
-                            <div class="text-2xl font-bold text-gray-800 dark:text-gray-100 font-kanit">${summaryData.averageMidtermScore}</div>
+                            <div class="text-2xl font-bold text-gray-800 dark:text-gray-100 font-kanit">${formatDecimal2(summaryData.averageMidtermScore)}</div>
                             <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-1">คะแนนเฉลี่ย</div>
                         </div>
                         <div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-center">
-                            <div class="text-2xl font-bold text-gray-800 dark:text-gray-100 font-kanit">${summaryData.midtermSD}</div>
+                            <div class="text-2xl font-bold text-gray-800 dark:text-gray-100 font-kanit">${formatDecimal2(summaryData.midtermSD)}</div>
                             <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-1">ส่วนเบี่ยงเบนมาตรฐาน (SD)</div>
                         </div>
                         <div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-center">
@@ -1306,11 +1306,11 @@ function renderSummary(summaryData, studentScores, lastUpdatedTimestamp) {
                             <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-1">คะแนนต่ำสุด</div>
                         </div>
                         <div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-center">
-                            <div class="text-2xl font-bold text-teal-600 dark:text-teal-400 font-kanit">${summaryData.midtermPassCount} คน</div>
+                            <div class="text-2xl font-bold text-teal-600 dark:text-teal-400 font-kanit">${summaryData.midtermPassCount} คน${summaryData.midtermPassPercentage !== undefined && summaryData.midtermPassPercentage !== 'N/A' ? ` (${summaryData.midtermPassPercentage}%)` : ''}</div>
                             <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-1">จำนวนคนผ่าน (>= 12)</div>
                         </div>
                         <div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-center">
-                            <div class="text-2xl font-bold text-rose-600 dark:text-rose-400 font-kanit">${summaryData.midtermFailCount} คน</div>
+                            <div class="text-2xl font-bold text-rose-600 dark:text-rose-400 font-kanit">${summaryData.midtermFailCount} คน${summaryData.midtermPassPercentage !== undefined && summaryData.midtermPassPercentage !== 'N/A' ? ` (${100 - Number(summaryData.midtermPassPercentage)}%)` : ''}</div>
                             <div class="text-xs font-medium text-gray-500 dark:text-gray-400 mt-1">จำนวนคนตก (< 12)</div>
                         </div>
                     ` : (displayMode === 'final') ? `

@@ -42,6 +42,9 @@ describe('Phase B Remediation — Summary', () => {
     expect(src).toContain('min-w-[600px]');
     expect(src).toContain('grade-summary-cards-container');
     expect(src).toContain('escapeCsvCell');
+    expect(src).toContain('formatDecimal2(summaryData.averageMidtermScore)');
+    expect(src).toContain('formatDecimal2(summaryData.midtermSD)');
+    expect(src).toContain('summaryData.midtermPassPercentage');
 
     const summary = calculateOverallSummary([
       { id: '001', name: 'A', room: '1', 'รวม [100]': NaN, 'เกรด': 'N/A', assignments: [] },
@@ -70,6 +73,14 @@ describe('Phase B Remediation — Scores, Student Cards & Data Manager', () => {
     expect(src).toContain('encodeBase64Utf8');
     expect(src).toContain('escapeCsvCell');
     expect(src).toContain('escapeHtml');
+    // Term 2 midterm breakdown keys present and strictly hidden in Peer Assist view
+    expect(src).toContain("key: 'mid [20]'");
+    expect(src).toContain("key: 'mid [10]'");
+    expect(src).toContain("if (isOwnerOrTeacher || key === 'ก่อนกลางภาค [25]' || key === 'หลังกลางภาค [25]')");
+    expect(src).not.toContain("if (isOwnerOrTeacher || key.includes('กลางภาค') || key === 'รวม [100]')");
+    const peerPillBlock = src.split('const quickSummaryPills = isOwnerOrTeacher ?')[1].split('`;\r\n\r\n')[0].split(' : `')[1];
+    expect(peerPillBlock).not.toContain('รวม: ${totalScoreVal}');
+    expect(peerPillBlock).toContain('เพื่อนดู');
   });
 
   it('student-card-renderer escapes XSS, avoids NaN totalScore, and does not style empty grade as red 0', () => {

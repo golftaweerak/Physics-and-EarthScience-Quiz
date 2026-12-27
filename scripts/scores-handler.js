@@ -25,7 +25,9 @@ function isDangerousKey(key) {
 function formatScoreValue(val) {
     if (val === null || val === undefined || String(val).trim() === '') return '-';
     const num = Number(val);
-    if (Number.isFinite(num)) return String(Math.round(num));
+    if (Number.isFinite(num)) {
+        return Number.isInteger(num) ? String(num) : String(parseFloat(num.toFixed(2)));
+    }
     return escapeHtml(val);
 }
 
@@ -555,7 +557,7 @@ export async function initializeScoreSearch() {
      */
     function createBreakdownRow(student, label, scoreKey) {
         const scoreValue = student[scoreKey];
-        if (!Object.hasOwn(student, scoreKey) || scoreValue === null) return '';
+        if (!Object.hasOwn(student, scoreKey) || scoreValue === null || String(scoreValue).trim() === '') return '';
 
         let scoreDisplay;
         if (isEditMode) {
@@ -640,6 +642,11 @@ export async function initializeScoreSearch() {
                 { label: 'บทที่ 7', key: 'บท 7 [10]' },
                 { label: 'นำเสนอ บทที่ 7', key: 'บท 7 นำเสนอ [5]' },
                 { label: 'กิจกรรม ธรณีพิบัติภัย', key: 'กิจกรรม [5]' }
+            ],
+            'กลางภาค [20]': [
+                { label: 'คะแนนข้อกา (เต็ม 30)', key: 'mid [20]' },
+                { label: 'คะแนนข้อเขียน (เต็ม 10)', key: 'mid [10]' },
+                { label: 'คะแนนสอบซ่อมกลางภาค', key: 'ซ่อมแล้วกลางภาค' }
             ],
             'หลังกลางภาค [25]': [
                 { label: 'บทที่ 8', key: 'บท 8 [10]' },
@@ -740,7 +747,7 @@ export async function initializeScoreSearch() {
 
                 // If not owner/teacher, only show breakdown rows for coursework (before/after midterm)
                 if (breakdownMap[key]) {
-                    if (isOwnerOrTeacher || key.includes('กลางภาค') || key === 'รวม [100]') {
+                    if (isOwnerOrTeacher || key === 'ก่อนกลางภาค [25]' || key === 'หลังกลางภาค [25]') {
                         mainRowHtml += breakdownMap[key].map(item => {
                             // In peer view, hide exam sub-keys inside รวม [100]
                             if (!isOwnerOrTeacher && (item.key.includes('กลางภาค [20]') || item.key.includes('ปลายภาค [30]'))) {
@@ -760,9 +767,19 @@ export async function initializeScoreSearch() {
         const totalScoreVal = student['รวม [100]'] !== undefined && student['รวม [100]'] !== null ? Math.round(Number(student['รวม [100]'])) : '-';
         const gradeVal = student['เกรด'] !== undefined && student['เกรด'] !== null ? student['เกรด'] : '-';
         const gradeVisual = getGradeVisual(gradeVal);
+        const hasMidtermPill = Object.hasOwn(student, 'กลางภาค [20]') && student['กลางภาค [20]'] !== null && String(student['กลางภาค [20]']).trim() !== '';
+        const midtermRaw = hasMidtermPill ? student['กลางภาค [20]'] : null;
+        const midtermNum = hasMidtermPill ? parseFloat(midtermRaw) : NaN;
+        const midtermPillClass = !Number.isNaN(midtermNum)
+            ? (midtermNum >= 12 ? 'chip-grade-4' : 'chip-grade-0')
+            : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 border border-gray-200 dark:border-gray-600';
+        const midtermPillHtml = hasMidtermPill
+            ? `<span class="summary-pill ${midtermPillClass} hidden sm:inline-flex">กลางภาค: ${formatScoreValue(midtermRaw)}/20</span>`
+            : '';
 
         const quickSummaryPills = isOwnerOrTeacher ? `
-            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div class="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 shrink-0">
+                ${midtermPillHtml}
                 <span class="summary-pill chip-total">
                     รวม: ${totalScoreVal}
                 </span>
@@ -772,9 +789,6 @@ export async function initializeScoreSearch() {
             </div>
         ` : `
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <span class="summary-pill chip-total">
-                    รวม: ${totalScoreVal}
-                </span>
                 <span class="inline-flex items-center justify-center px-2 py-1 rounded-lg text-xs font-semibold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-600">
                     🔒 เพื่อนดู
                 </span>
