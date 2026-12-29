@@ -453,6 +453,11 @@ export const quizItems = [
     ],
     "answer": "ดาวแคระขาว (White Dwarf) \\(\\rightarrow\\) ดาวนิวตรอน (Neutron Star) \\(\\rightarrow\\) หลุมดำ (Black Hole)",
     "explanation": "ดาวมวลน้อย (\\(\\approx 1 M_{\\odot}\\)) จบด้วยดาวแคระขาว, ดาวมวลมากปานกลาง (\\(\\approx 15 M_{\\odot}\\)) จบด้วยซูเปอร์โนวาและดาวนิวตรอน, ส่วนดาวมวลสูงมาก (\\(\\approx 30 M_{\\odot}\\)) จบด้วยซูเปอร์โนวาและหลุมดำ",
+    "sim": {
+      "lab": "stellar-properties",
+      "query": "mode=evolution&mass=30&stage=5",
+      "caption": "ปรับมวลตั้งต้นจาก 1 M☉ → 15 M☉ → 30 M☉ เพื่อเปรียบเทียบจุดจบเป็นดาวแคระขาว ดาวนิวตรอน และหลุมดำ"
+    },
     "subCategory": {
       "main": "ดาวฤกษ์",
       "specific": "วิวัฒนาการของดาวฤกษ์และแผนภาพ H-R"

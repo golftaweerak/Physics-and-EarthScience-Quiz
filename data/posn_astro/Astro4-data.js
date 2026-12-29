@@ -303,6 +303,11 @@ export const quizItems = [
     ],
     "answer": "1000 nm, ปรากฏเป็นสีแดง",
     "explanation": "จากกฎของวีน: \\(\\lambda_{\\text{max}} = (2.9 \\times 10^6 \\text{ nm K}) / T = (2.9 \\times 10^6) / 2900 \\approx 1000\\) nm. ซึ่งอยู่ในช่วงอินฟราเรด แต่ดาวจะปรากฏเป็นสีแดงเนื่องจากการแผ่รังสีของวัตถุดำ",
+    "sim": {
+      "lab": "stellar-properties",
+      "query": "tab=blackbody&stars=3&T=2900",
+      "caption": "ดูกราฟวัตถุดำของดาว 2,900 K เทียบกับดาวร้อนกว่า ยอดคลื่น λ_max อยู่ในช่วงอินฟราเรด (~1,000 nm) แต่แสงที่ตามองเห็นออกสีแดง"
+    },
     "subCategory": {
       "main": "POSN_Astronomy",
       "specific": "สมบัติและวิวัฒนาการของดาวฤกษ์"

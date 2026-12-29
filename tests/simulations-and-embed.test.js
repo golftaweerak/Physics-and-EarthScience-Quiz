@@ -397,6 +397,16 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
     expect(filterSimCatalog('ลามี', 'all').map((s) => s.slug)).toContain('mechanical-equilibrium');
     expect(filterSimCatalog('แรงตึงเชือก', 'all').map((s) => s.slug)).toContain('mechanical-equilibrium');
     expect(filterSimCatalog('ล้มคว่ำ', 'all').map((s) => s.slug)).toContain('mechanical-equilibrium');
+    expect(filterSimCatalog('ล่าดาวเหนือ', 'all').map((s) => s.slug)).toContain('spherical-astronomy');
+    expect(filterSimCatalog('หมีใหญ่', 'all').map((s) => s.slug)).toContain('spherical-astronomy');
+    expect(filterSimCatalog('ค้างคาว', 'all').map((s) => s.slug)).toContain('spherical-astronomy');
+    expect(filterSimCatalog('วัดละติจูด', 'all').map((s) => s.slug)).toContain('spherical-astronomy');
+    expect(filterSimCatalog('ดาวแคระน้ำตาล', 'all').map((s) => s.slug)).toContain('stellar-properties');
+    expect(filterSimCatalog('เนบิวลาดาวเคราะห์', 'all').map((s) => s.slug)).toContain('stellar-properties');
+    expect(filterSimCatalog('ดาวนิวตรอน', 'all').map((s) => s.slug)).toContain('stellar-properties');
+    expect(filterSimCatalog('หลุมดำ', 'all').map((s) => s.slug)).toContain('stellar-properties');
+    expect(filterSimCatalog('ซูเปอร์โนวา', 'all').map((s) => s.slug)).toContain('stellar-properties');
+    expect(filterSimCatalog('ฟลักซ์', 'all').map((s) => s.slug)).toContain('stellar-properties');
     expect(filterSimCatalog('Polaris', 'astronomy')).toHaveLength(0);
   });
 
