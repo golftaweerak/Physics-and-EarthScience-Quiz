@@ -87,7 +87,7 @@
 }
 
 body.calc-docked-open #action-buttons.fixed {
-  bottom: calc(46dvh + 0.75rem) !important;
+  bottom: calc(min(68dvh, 470px) + 0.75rem) !important;
 }
 
 #action-buttons.fixed:not(:has(button:not(.hidden))) {

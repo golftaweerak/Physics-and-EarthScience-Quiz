@@ -71,7 +71,7 @@ export class ScientificCalculator {
     const modal = document.createElement('div');
     modal.id = 'scientific-calculator-modal';
     // Style: Premium Modern Dark
-    modal.className = 'fixed hidden z-[1000] bg-[#1a202c] rounded-2xl shadow-2xl border border-gray-700 w-80 sm:w-96 max-w-[calc(100vw-16px)] overflow-hidden font-sans transition-all duration-300 transform scale-95 opacity-0 select-none';
+    modal.className = 'fixed hidden z-[1000] bg-[#1a202c] rounded-2xl shadow-2xl border border-gray-700 w-80 sm:w-96 max-w-[calc(100vw-16px)] overflow-hidden font-sans transition-opacity duration-200 opacity-0 select-none';
     modal.style.bottom = '20px';
     modal.style.right = '20px';
 
@@ -194,18 +194,23 @@ export class ScientificCalculator {
     // Inject CSS
     const style = document.createElement('style');
     style.textContent = `
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
-        
         #scientific-calculator-modal {
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        #scientific-calculator-modal:not(.calc-docked) #calc-header {
             touch-action: none;
         }
 
         #calc-header {
-            touch-action: none;
             -webkit-user-select: none;
             user-select: none;
+        }
+
+        #calc-math-field::part(virtual-keyboard-toggle),
+        #calc-math-field::part(menu-toggle) {
+            display: none;
         }
 
         .c-btn, .nav {
@@ -345,38 +350,61 @@ export class ScientificCalculator {
             top: auto !important;
             width: 100% !important;
             max-width: 100% !important;
-            height: 46dvh;
-            max-height: 48dvh;
+            height: auto;
+            max-height: min(68dvh, 470px);
             border-radius: 1rem 1rem 0 0;
             border-bottom: none;
             border-left: none;
             border-right: none;
+            transform: none;
         }
         #scientific-calculator-modal.calc-docked #calc-header {
             cursor: default;
-            padding: 0.5rem 0.75rem;
+            padding: 0.35rem 0.75rem;
+            flex-shrink: 0;
         }
         #scientific-calculator-modal.calc-docked #calc-display-wrap {
-            padding: 0.5rem 0.75rem 0.35rem;
+            padding: 0.35rem 0.65rem 0.25rem;
+            flex-shrink: 0;
         }
         #scientific-calculator-modal.calc-docked .calc-lcd-box {
-            min-height: 68px;
-            padding: 0.35rem 0.5rem;
+            min-height: 58px;
+            padding: 0.25rem 0.5rem;
+        }
+        #scientific-calculator-modal.calc-docked #calc-math-field {
+            font-size: 1.25rem !important;
+            padding-top: 0.2rem !important;
         }
         #scientific-calculator-modal.calc-docked #calc-result-area {
-            font-size: 22px;
-            height: 2rem;
+            font-size: 20px;
+            height: 1.75rem;
+            line-height: 1.75rem;
         }
         #scientific-calculator-modal.calc-docked #calc-keypad {
-            flex: 1;
+            flex: 1 1 auto;
+            min-height: 0;
             overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
             overscroll-behavior: contain;
             touch-action: pan-y;
-            padding: 0.4rem 0.6rem 1rem;
-            gap: 0.35rem;
+            padding: 0.3rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+            gap: 4px;
+        }
+        #scientific-calculator-modal.calc-docked #calc-d-pad {
+            height: 42px;
+        }
+        #scientific-calculator-modal.calc-docked .c-btn {
+            height: 30px;
+            font-size: 11.5px;
+            padding-top: 0;
+        }
+        #scientific-calculator-modal.calc-docked .c-btn.num,
+        #scientific-calculator-modal.calc-docked .c-btn.op,
+        #scientific-calculator-modal.calc-docked .c-btn.eq {
+            font-size: 15px;
         }
         body.calc-docked-open {
-            padding-bottom: calc(46dvh + 5.5rem) !important;
+            padding-bottom: calc(min(68dvh, 470px) + 5.5rem) !important;
         }
         
         .c-btn.active-shift { color: #f6e05e !important; text-shadow: 0 0 2px rgba(246, 224, 94, 0.4); }
@@ -394,9 +422,12 @@ export class ScientificCalculator {
         this.mf.mathVirtualKeyboardPolicy = 'manual';
         this.mf.smartFence = false;
         this.mf.smartSuperscript = false;
-        // Also disable native virtual keyboard on mobile by making it readonly when tapped?
-        // mathVirtualKeyboardPolicy = 'manual' should prevent the math virtual keyboard, 
-        // to prevent native keyboard we could listen to focus.
+        if (typeof this.mf.setAttribute === 'function') {
+          this.mf.setAttribute('inputmode', 'none');
+        }
+        if (typeof window !== 'undefined' && typeof window.mathVirtualKeyboard?.hide === 'function') {
+          window.mathVirtualKeyboard.hide();
+        }
       };
 
       if (window.customElements) {
@@ -404,6 +435,13 @@ export class ScientificCalculator {
       } else {
         configureMathField();
       }
+
+      this.mf.addEventListener('focus', () => {
+        const isNarrow = typeof window !== 'undefined' && shouldAutoDockCalculator(window.innerWidth);
+        if ((this.isDocked || isNarrow) && typeof window !== 'undefined' && typeof window.mathVirtualKeyboard?.hide === 'function') {
+          window.mathVirtualKeyboard.hide();
+        }
+      });
 
       // Let MathLive handle its own rendering, but we can hook into changes
       this.mf.addEventListener('input', () => {
@@ -659,22 +697,36 @@ export class ScientificCalculator {
     // and MathLive can parse it when it eventually initializes.
     // We try to map complex LaTeX to simple text for readability in fallback mode.
     let fallbackText = text;
-    if (text.includes('\\frac')) fallbackText = '/'; // Keep / for fractions to indicate division clearly or use '÷'? / is better for fractions
+    if (text === '^2') fallbackText = '^2';
+    else if (text.includes('\\times 10^{#0}')) fallbackText = '*10^';
+    else if (text === '^{#0}') fallbackText = '^';
+    else if (text.includes('\\frac{#0}{#0}')) fallbackText = '/';
+    else if (text.includes('\\frac')) fallbackText = '/';
+    else if (text.includes('\\sqrt[#0]{#0}')) fallbackText = 'nthRoot(';
     else if (text.includes('\\sqrt')) fallbackText = '√(';
-    else if (text.includes('\\times')) fallbackText = '×';
-    else if (text.includes('\\div')) fallbackText = '÷';
+    else if (text.includes('\\log_{10}')) fallbackText = 'log10(';
+    else if (text.includes('\\log_{#0}')) fallbackText = 'log(';
+    else if (text.includes('\\ln')) fallbackText = 'ln(';
+    else if (text.includes('\\arcsin')) fallbackText = 'asin(';
+    else if (text.includes('\\arccos')) fallbackText = 'acos(';
+    else if (text.includes('\\arctan')) fallbackText = 'atan(';
+    else if (text.includes('\\sinh')) fallbackText = 'sinh(';
+    else if (text.includes('\\cosh')) fallbackText = 'cosh(';
+    else if (text.includes('\\tanh')) fallbackText = 'tanh(';
     else if (text.includes('\\sin')) fallbackText = 'sin(';
     else if (text.includes('\\cos')) fallbackText = 'cos(';
     else if (text.includes('\\tan')) fallbackText = 'tan(';
-    else if (text.includes('\\log')) fallbackText = 'log(';
-    else if (text.includes('\\ln')) fallbackText = 'ln(';
+    else if (text.includes('\\times')) fallbackText = '×';
+    else if (text.includes('\\div')) fallbackText = '÷';
     else if (text.includes('\\pi')) fallbackText = 'pi';
+    else if (text.includes('\\text{Ans}')) fallbackText = 'Ans';
+    else if (text.includes('^{\\circ}')) fallbackText = 'deg';
     else if (text.includes('^')) fallbackText = '^';
 
     // Remove other latex command chars if any
     if (fallbackText.startsWith('\\')) fallbackText = fallbackText.replace(/\\/g, '');
 
-    this.mf.innerText += fallbackText;
+    this.mf.innerText = (this.mf.innerText || '') + fallbackText;
 
     // Fallback: Wait for upgrade
     if (window.customElements) {
@@ -734,7 +786,10 @@ export class ScientificCalculator {
 
       // Otherwise move cursor up/down in expression
       if (this.mf && typeof this.mf.executeCommand === 'function') {
-        this.mf.focus();
+        const isCoarsePointer = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+        if (!this.isDocked && !isCoarsePointer && typeof this.mf.focus === 'function') {
+          this.mf.focus();
+        }
         this.mf.executeCommand(val === 'UP' ? 'moveUp' : 'moveDown');
       }
       return;
@@ -742,7 +797,10 @@ export class ScientificCalculator {
 
     if (val === 'LEFT') {
       if (this.mf && typeof this.mf.executeCommand === 'function') {
-        this.mf.focus();
+        const isCoarsePointer = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+        if (!this.isDocked && !isCoarsePointer && typeof this.mf.focus === 'function') {
+          this.mf.focus();
+        }
         this.mf.executeCommand('moveToPreviousChar');
       }
       return;
@@ -750,7 +808,10 @@ export class ScientificCalculator {
 
     if (val === 'RIGHT') {
       if (this.mf && typeof this.mf.executeCommand === 'function') {
-        this.mf.focus();
+        const isCoarsePointer = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+        if (!this.isDocked && !isCoarsePointer && typeof this.mf.focus === 'function') {
+          this.mf.focus();
+        }
         this.mf.executeCommand('moveToNextChar');
       }
       return;
@@ -828,8 +889,11 @@ export class ScientificCalculator {
         break;
       case 'DEL':
         if (this.mf) {
-          this.mf.focus();
           if (typeof this.mf.executeCommand === 'function') {
+            const isCoarsePointer = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+            if (!this.isDocked && !isCoarsePointer && typeof this.mf.focus === 'function') {
+              this.mf.focus();
+            }
             this.mf.executeCommand('deleteBackward');
           } else {
             // Fallback for not upgraded element
@@ -987,7 +1051,9 @@ export class ScientificCalculator {
 
   mPlus() {
     try {
-      const latexExpr = this.mf ? (this.mf.value || this.mf.innerText || '') : this.rawExpression;
+      const latexExpr = this.mf
+        ? (typeof this.mf.executeCommand === 'function' ? (this.mf.value || '') : (this.mf.innerText || this.mf.value || ''))
+        : this.rawExpression;
       if (latexExpr && latexExpr.trim() !== '') {
         this.calculate();
       }
@@ -1107,7 +1173,10 @@ export class ScientificCalculator {
     this.resultArea.innerHTML = '<span class="text-sm text-gray-500">Solving...</span>';
     setTimeout(() => {
       try {
-        let expr = this.prepareExpression(this.mf ? (this.mf.value || '') : this.rawExpression);
+        const rawSolveExpr = this.mf
+          ? (typeof this.mf.executeCommand === 'function' ? (this.mf.value || '') : (this.mf.innerText || this.mf.value || ''))
+          : this.rawExpression;
+        let expr = this.prepareExpression(rawSolveExpr);
 
         if (!expr.includes('x')) throw new Error("No x");
         let fnStr = expr;
@@ -1142,7 +1211,9 @@ export class ScientificCalculator {
   calculate() {
     let expr = '';
     try {
-      const latexExpr = this.mf ? (this.mf.value || this.mf.innerText || '') : this.rawExpression;
+      const latexExpr = this.mf
+        ? (typeof this.mf.executeCommand === 'function' ? (this.mf.value || '') : (this.mf.innerText || this.mf.value || ''))
+        : this.rawExpression;
 
       // If empty, do nothing or clear
       if (!latexExpr || latexExpr.trim() === '') {
@@ -1257,13 +1328,18 @@ export class ScientificCalculator {
       try {
         // Check if it converts to a nice fraction
         const f = math.fraction(this.currentResult);
-        // Limit denominator to reasonable size to avoid ugly huge fractions for irrational approx
-        if (f.d !== 1 && f.d < 10000) {
-          displayVal = `\\frac{${f.n}}{${f.d}}`;
-          isSimple = true;
-        } else if (f.d === 1) {
-          displayVal = f.n; // Integer
-          isSimple = true;
+        const sign = Number(f.s) < 0 ? '-' : '';
+        const num = Number(f.n);
+        const den = Number(f.d);
+        if (Number.isFinite(num) && Number.isFinite(den)) {
+          // Limit denominator to reasonable size to avoid ugly huge fractions for irrational approx
+          if (den !== 1 && den < 10000) {
+            displayVal = `${sign}\\frac{${num}}{${den}}`;
+            isSimple = true;
+          } else if (den === 1) {
+            displayVal = `${sign}${num}`; // Integer
+            isSimple = true;
+          }
         }
       } catch (e) { }
 
@@ -1272,8 +1348,12 @@ export class ScientificCalculator {
       }
     }
 
-    try { katex.render(displayVal.toString(), this.resultArea, { throwingOnError: false }); }
-    catch (e) { this.resultArea.textContent = displayVal; }
+    if (typeof katex !== 'undefined' && typeof katex.render === 'function') {
+      try { katex.render(displayVal.toString(), this.resultArea, { throwOnError: false }); }
+      catch (e) { this.resultArea.textContent = displayVal; }
+    } else {
+      this.resultArea.textContent = displayVal;
+    }
   }
 
   setDocked(docked) {

@@ -94,7 +94,10 @@ async function main() {
                     window.scientificCalculator = new ScientificCalculator();
                     console.log("⚡ Scientific Calculator loaded on demand.");
                     return window.scientificCalculator;
-                })();
+                })().catch((err) => {
+                    calculatorLoadPromise = null;
+                    throw err;
+                });
             }
             return calculatorLoadPromise;
         };
@@ -103,7 +106,6 @@ async function main() {
         if (calcToggleBtn) {
             const preloadCalc = () => { ensureCalculatorLoaded().catch(() => {}); };
             calcToggleBtn.addEventListener('mouseenter', preloadCalc, { once: true, passive: true });
-            calcToggleBtn.addEventListener('focus', preloadCalc, { once: true, passive: true });
             calcToggleBtn.addEventListener('click', async () => {
                 if (window.scientificCalculator) return;
                 calcToggleBtn.disabled = true;
@@ -114,6 +116,9 @@ async function main() {
                     }
                 } catch (calcError) {
                     console.error("Failed to initialize calculator:", calcError);
+                    import('./toast.js')
+                        .then(({ showToast }) => showToast('เปิดเครื่องคิดเลขไม่สำเร็จ', 'กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองแตะใหม่อีกครั้ง', '⚠️', 'error'))
+                        .catch(() => {});
                 } finally {
                     calcToggleBtn.disabled = false;
                 }

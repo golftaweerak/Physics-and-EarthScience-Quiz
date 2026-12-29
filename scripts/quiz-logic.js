@@ -8,7 +8,7 @@ import { authManager } from './auth-manager.js';
 import { enhanceZoomableImages, enhanceScrollableMath, closeImageLightbox } from './image-lightbox.js';
 import { createSimEmbedCard, teardownSimEmbeds } from './sim-embed.js';
 import { initSimGamificationSync } from './sim-gamification-sync.js';
-import { evaluateRemedialStatus } from './data-manager.js';
+import { evaluateRemedialStatus, getRemedialEffectiveDeadline } from './data-manager.js';
 
 /**
  * Resolves a desktop keyboard shortcut action on the quiz page.
@@ -2787,6 +2787,20 @@ export function getResultInfo(percentage, options = {}) {
     const total = Number(options.totalQuestions ?? 5);
     const timeSuffix = options.formattedTime ? ` · ใช้เวลา ${options.formattedTime}` : '';
 
+    if (options.remedialFailedReason === 'abandoned') {
+      return {
+        title: "ไม่ผ่านการสอบซ่อม (ยุติการสอบก่อนกำหนด)",
+        message: "คุณได้ยุติรอบการสอบซ่อมนี้ก่อนกำหนดเพื่อเริ่มต้นรอบใหม่ (ไม่เปิดเฉลยข้อที่ยังไม่ได้ทำ)",
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>`,
+        colorClass: "text-rose-600",
+        circlePercent: 0,
+        circleMainText: "ไม่ผ่าน",
+        circleSubText: "ยุติก่อนกำหนด",
+        circleColorClass: "text-rose-600",
+        isPassed: false,
+      };
+    }
+
     if (options.remedialFailedReason === 'away_time_limit') {
       const awaySec = Math.round(Number(options.awaySeconds) || 0);
       return {
@@ -3213,11 +3227,13 @@ function buildResultsLayout(resultInfo, stats) {
     const splitCount = Number(stats.splitScreenCount ?? state.splitScreenCount) || 0;
     const xpSpent = Number(stats.remedialXpSpent ?? state.remedialXpSpent) || 0;
     const itemsUsedArr = Array.isArray(stats.remedialItemsUsed) ? stats.remedialItemsUsed : (state.remedialItemsUsed || []);
-    const statusLabel = stats.remedialFailedReason === 'away_time_limit'
-      ? 'ไม่ผ่านเกณฑ์ (ออกนอกจอนานเกินกำหนด)'
-      : (stats.remedialFailedReason === 'tab_switch_limit'
-        ? 'ไม่ผ่านเกณฑ์ (สลับหน้าจอเกินกำหนด)'
-        : (isPassed ? 'ผ่านเกณฑ์' : 'ยังไม่ผ่านเกณฑ์'));
+    const statusLabel = stats.remedialFailedReason === 'abandoned'
+      ? 'ไม่ผ่านเกณฑ์ (ยุติการสอบก่อนกำหนด)'
+      : (stats.remedialFailedReason === 'away_time_limit'
+        ? 'ไม่ผ่านเกณฑ์ (ออกนอกจอนานเกินกำหนด)'
+        : (stats.remedialFailedReason === 'tab_switch_limit'
+          ? 'ไม่ผ่านเกณฑ์ (สลับหน้าจอเกินกำหนด)'
+          : (isPassed ? 'ผ่านเกณฑ์' : 'ยังไม่ผ่านเกณฑ์')));
 
     const proofCard = document.createElement('div');
     proofCard.id = 'remedial-proof-card';
@@ -4595,10 +4611,13 @@ function checkForSavedQuiz(action) {
           remedialRule: savedState.remedialRule || state.remedialRule || null,
           remedialFailedReason: savedState.remedialFailedReason || null,
         }).isPassed;
+        const savedEffectiveDeadline = isRemedialSaved
+          ? getRemedialEffectiveDeadline(savedState, state.storageKey)
+          : null;
         const savedRemedialExpired = Boolean(
           isRemedialSaved &&
-          savedState.deadlineTimestamp &&
-          Date.now() >= Number(savedState.deadlineTimestamp)
+          savedEffectiveDeadline &&
+          Date.now() >= savedEffectiveDeadline
         );
         const alreadyFinished = Boolean(savedState.isFinished)
           || Boolean(savedState.remedialFailedReason)

@@ -26,8 +26,8 @@ import {
   detectSplitScreenViewport,
   getResultInfo,
 } from '../scripts/quiz-logic.js';
-import { getQuizProgress } from '../scripts/data-manager.js';
-import { buildGroupedQuizData, findActiveRemedialQuiz } from '../scripts/custom-quiz-handler.js';
+import { getQuizProgress, getRemedialEffectiveDeadline } from '../scripts/data-manager.js';
+import { buildGroupedQuizData, findActiveRemedialQuiz, safeSaveCustomQuizzesList } from '../scripts/custom-quiz-handler.js';
 
 const repoRoot = path.resolve(process.cwd());
 
@@ -288,5 +288,68 @@ describe('Remedial anti-cheat source contracts', () => {
 
     localStorage.removeItem('quizState-remedial_active');
     localStorage.removeItem('quizState-remedial_expired');
+  });
+
+  it('handles legacy pre-update remedial saves without deadlineTimestamp and abandoned attempts', () => {
+    const now = 2_000_000_000_000;
+    const oldSave = {
+      currentQuestionIndex: 1,
+      score: 1,
+      isRemedial: true,
+      initialTime: 600,
+      lastAttemptTimestamp: now - 3_600_000, // 1 hour ago, no deadlineTimestamp
+      shuffledQuestions: [{ type: 'fill-in-number' }, {}, {}, {}, {}],
+      userAnswers: [{ isCorrect: true }, null, null, null, null],
+    };
+    expect(getRemedialEffectiveDeadline(oldSave, 'quizState-remedial_old')).toBe(oldSave.lastAttemptTimestamp + 600_000);
+    expect(getRemedialEffectiveDeadline({ currentQuestionIndex: 0, isRemedial: true }, 'quizState-legacy_nodate')).toBe(1);
+
+    const legacyKey = 'quizState-remedial_legacy_test';
+    const legacyQuiz = { customId: 'remedial_legacy_test', isRemedial: true, questions: [{}, {}, {}, {}, {}], storageKey: legacyKey };
+    localStorage.setItem(legacyKey, JSON.stringify(oldSave));
+    expect(findActiveRemedialQuiz([legacyQuiz], undefined, now)).toBeNull();
+    localStorage.removeItem(legacyKey);
+
+    const abandonedKey = 'quizState-remedial_abandoned_test';
+    localStorage.setItem(abandonedKey, JSON.stringify({
+      currentQuestionIndex: 1,
+      score: 1,
+      shuffledQuestions: [{ type: 'fill-in-number' }, {}, {}, {}, {}],
+      userAnswers: [{ isCorrect: true }, null, null, null, null],
+      isFinished: true,
+      isRemedial: true,
+      passingScore: 3,
+      remedialFailedReason: 'abandoned',
+    }));
+    const abandonedProgress = getQuizProgress(abandonedKey, 5);
+    expect(abandonedProgress.isFinished).toBe(true);
+    expect(abandonedProgress.remedialPassed).toBe(false);
+    expect(abandonedProgress.remedialFailedReason).toBe('abandoned');
+    const abandonedInfo = getResultInfo(20, {
+      isRemedial: true,
+      correctAnswers: 1,
+      answeredCount: 1,
+      totalQuestions: 5,
+      passingScore: 3,
+      remedialFailedReason: 'abandoned',
+    });
+    expect(abandonedInfo.isPassed).toBe(false);
+    expect(abandonedInfo.title).toContain('ยุติการสอบก่อนกำหนด');
+    localStorage.removeItem(abandonedKey);
+  });
+
+  it('safeSaveCustomQuizzesList preserves newest remedial quiz even when older cloud entries appear later in the array', () => {
+    const newest = { customId: 'remedial_1735500000000', isRemedial: true, questions: [] };
+    const olderCloud = [1, 2, 3, 4, 5, 6].map((n) => ({
+      customId: `remedial_173500000000${n}`,
+      isRemedial: true,
+      questions: [],
+    }));
+    // Simulate cloud-merge appending older entries AFTER the brand-new local entry
+    const saved = safeSaveCustomQuizzesList([newest, ...olderCloud], newest.customId);
+    expect(saved.length).toBe(5);
+    expect(saved.some((q) => q.customId === newest.customId)).toBe(true);
+    expect(saved.some((q) => q.customId === 'remedial_1735000000001')).toBe(false);
+    localStorage.removeItem('customQuizzesList');
   });
 });

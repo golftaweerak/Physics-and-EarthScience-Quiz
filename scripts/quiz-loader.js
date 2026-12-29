@@ -151,6 +151,41 @@ export async function initializeQuiz() {
         const allCustomQuizzes = await getSavedCustomQuizzes();
         customQuizData = allCustomQuizzes.find(q => q.customId === quizId);
 
+        // Fallback: if missing from localStorage (pruned/cleared/new device), fetch directly from Firestore
+        if (!customQuizData) {
+            try {
+                const { authManager } = await import('./auth-manager.js');
+                await authManager.waitForAuthReady();
+                if (authManager.currentUser) {
+                    const directRef = doc(db, 'users', authManager.currentUser.uid, 'custom_quizzes', quizId);
+                    const directSnap = await getDoc(directRef);
+                    if (directSnap.exists()) {
+                        const cloudQuiz = directSnap.data();
+                        if (cloudQuiz && typeof cloudQuiz === 'object') {
+                            customQuizData = {
+                                ...cloudQuiz,
+                                customId: cloudQuiz.customId || quizId,
+                                storageKey: cloudQuiz.storageKey || `quizState-${quizId}`,
+                            };
+                            try {
+                                const raw = localStorage.getItem('customQuizzesList');
+                                const list = raw ? JSON.parse(raw) : [];
+                                const safeList = Array.isArray(list) ? list : [];
+                                if (!safeList.some(q => q && q.customId === customQuizData.customId)) {
+                                    safeList.push(customQuizData);
+                                    localStorage.setItem('customQuizzesList', JSON.stringify(safeList));
+                                }
+                            } catch (cacheErr) {
+                                console.warn("Could not cache recovered custom quiz locally:", cacheErr);
+                            }
+                        }
+                    }
+                }
+            } catch (recoverErr) {
+                console.warn("Could not recover custom quiz from Firestore:", recoverErr);
+            }
+        }
+
         // Ensure storageKey exists (crucial for init logic)
         if (customQuizData && !customQuizData.storageKey) {
             customQuizData.storageKey = `quizState-${customQuizData.customId}`;

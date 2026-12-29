@@ -256,5 +256,40 @@ describe('ScientificCalculator Integration Tests', () => {
       expect(calculator.mf.value).toBe('');
     });
   });
+
+  describe('Mobile layout & BigInt fraction formatting', () => {
+    it('does not apply Tailwind scale-95 or root touch-action: none and hides MathLive toggles', () => {
+      expect(calculator.container.classList.contains('scale-95')).toBe(false);
+      const injectedCss = globalThis.document.head.appendChild.mock.calls
+        .map(call => call[0]?.textContent || '')
+        .join('\n');
+      expect(injectedCss).toContain('#calc-math-field::part(virtual-keyboard-toggle)');
+      expect(injectedCss).toContain('#scientific-calculator-modal:not(.calc-docked) #calc-header');
+      expect(injectedCss).not.toMatch(/#scientific-calculator-modal\s*\{[^}]*touch-action:\s*none;/);
+    });
+
+    it('renders BigInt math.fraction integers and negative values cleanly without /1', () => {
+      const katexRenderMock = vi.fn();
+      globalThis.katex = { render: katexRenderMock };
+
+      try {
+        calculator.currentResult = 10;
+        calculator.resultFormat = 'auto';
+        calculator.engMode = 0;
+        calculator.renderResult();
+        expect(katexRenderMock).toHaveBeenLastCalledWith('10', calculator.resultArea, { throwOnError: false });
+
+        calculator.currentResult = -5;
+        calculator.renderResult();
+        expect(katexRenderMock).toHaveBeenLastCalledWith('-5', calculator.resultArea, { throwOnError: false });
+
+        calculator.currentResult = -0.5;
+        calculator.renderResult();
+        expect(katexRenderMock).toHaveBeenLastCalledWith('-\\frac{1}{2}', calculator.resultArea, { throwOnError: false });
+      } finally {
+        delete globalThis.katex;
+      }
+    });
+  });
 });
 

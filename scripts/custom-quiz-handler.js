@@ -1,6 +1,6 @@
 
 import { ModalHandler } from "./modal-handler.js";
-import { fetchAllQuizData, getQuizProgress, categoryDetails as allCategoryDetails } from "./data-manager.js";
+import { fetchAllQuizData, getQuizProgress, getRemedialEffectiveDeadline, categoryDetails as allCategoryDetails } from "./data-manager.js";
 import { getSyllabusForCategory } from "./syllabus-manager.js";
 import { authManager } from './auth-manager.js'; // authManager now handles db operations
 import { showToast } from './toast.js';
@@ -85,7 +85,7 @@ export async function getSavedCustomQuizzes() {
     if (authManager.currentUser) {
         try {
             localQuizzes = await authManager.syncCustomQuizzes(localQuizzes);
-            safeSaveCustomQuizzesList(localQuizzes);
+            localQuizzes = safeSaveCustomQuizzesList(localQuizzes);
         } catch (syncError) {
             console.warn("Could not sync custom quizzes from cloud:", syncError);
         }
@@ -395,7 +395,8 @@ export function findActiveRemedialQuiz(savedQuizzes, progressFn = getQuizProgres
             const raw = localStorage.getItem(storageKey);
             if (raw) {
                 const parsed = JSON.parse(raw);
-                if (parsed?.deadlineTimestamp && now >= Number(parsed.deadlineTimestamp)) {
+                const effectiveDeadline = getRemedialEffectiveDeadline(parsed, storageKey);
+                if (effectiveDeadline && now >= effectiveDeadline) {
                     isExpired = true;
                 }
             }
@@ -408,40 +409,59 @@ export function findActiveRemedialQuiz(savedQuizzes, progressFn = getQuizProgres
 }
 
 /**
- * Safely saves the custom quizzes list to localStorage while managing quota and pruning old remedial quizzes.
- * Active in-progress (unexpired) remedial quizzes are never evicted.
- * @param {Array} savedQuizzes 
+ * Parses the numeric epoch timestamp from a customId like `remedial_1735450000000`.
+ * @param {string} customId
+ * @returns {number}
  */
-function safeSaveCustomQuizzesList(savedQuizzes) {
-    // Keep max 3 remedial quizzes, but NEVER evict an active in-progress remedial quiz
-    const remedialQuizzes = savedQuizzes.filter(q => q.isRemedial || String(q.customId || '').startsWith('remedial_'));
-    if (remedialQuizzes.length > 3) {
-        const activeIds = new Set();
+function parseCustomIdTimestamp(customId) {
+    const match = /_(\d{10,})/.exec(String(customId || ''));
+    if (match) return Number(match[1]) || 0;
+    return parseInt(String(customId || '0').split('_')[1], 10) || 0;
+}
+
+/**
+ * Safely saves the custom quizzes list to localStorage while managing quota and pruning old remedial quizzes.
+ * Active in-progress (unexpired) remedial quizzes and `pinnedCustomId` are never evicted.
+ * Sorts inactive remedial quizzes by creation timestamp ascending so cloud-merged old quizzes
+ * never evict newly created local remedial quizzes.
+ * @param {Array} savedQuizzes
+ * @param {string|null} [pinnedCustomId=null]
+ */
+export function safeSaveCustomQuizzesList(savedQuizzes, pinnedCustomId = null) {
+    const MAX_REMEDIAL_KEEP = 5;
+    let list = Array.isArray(savedQuizzes) ? [...savedQuizzes] : [];
+    const remedialQuizzes = list.filter(q => q && (q.isRemedial || String(q.customId || '').startsWith('remedial_')));
+    if (remedialQuizzes.length > MAX_REMEDIAL_KEEP) {
+        const protectedIds = new Set();
         for (const q of remedialQuizzes) {
-            if (findActiveRemedialQuiz([q])) activeIds.add(q.customId);
+            if ((pinnedCustomId && q.customId === pinnedCustomId) || findActiveRemedialQuiz([q])) {
+                protectedIds.add(q.customId);
+            }
         }
-        const inactiveRemedials = remedialQuizzes.filter(q => !activeIds.has(q.customId));
-        const inactiveSlots = Math.max(0, 3 - activeIds.size);
+        const inactiveRemedials = remedialQuizzes
+            .filter(q => !protectedIds.has(q.customId))
+            .sort((a, b) => parseCustomIdTimestamp(a.customId) - parseCustomIdTimestamp(b.customId));
+        const inactiveSlots = Math.max(0, MAX_REMEDIAL_KEEP - protectedIds.size);
         const remedialToKeep = new Set([
-            ...activeIds,
+            ...protectedIds,
             ...(inactiveSlots > 0 ? inactiveRemedials.slice(-inactiveSlots).map(q => q.customId) : []),
         ]);
-        savedQuizzes = savedQuizzes.filter(q => !(q.isRemedial || String(q.customId || '').startsWith('remedial_')) || remedialToKeep.has(q.customId));
+        list = list.filter(q => !q || !(q.isRemedial || String(q.customId || '').startsWith('remedial_')) || remedialToKeep.has(q.customId));
     }
 
     try {
-        localStorage.setItem("customQuizzesList", JSON.stringify(savedQuizzes));
+        localStorage.setItem("customQuizzesList", JSON.stringify(list));
     } catch (e) {
         console.warn("localStorage quota hit when saving custom quizzes list, pruning old entries...", e);
         try {
-            const pruned = savedQuizzes.slice(-5);
+            const pruned = list.slice(-5);
             localStorage.setItem("customQuizzesList", JSON.stringify(pruned));
             return pruned;
         } catch (err2) {
             console.error("Failed to save custom quizzes to localStorage even after pruning:", err2);
         }
     }
-    return savedQuizzes;
+    return list;
 }
 
 /**
@@ -482,13 +502,20 @@ async function createAndSaveCustomQuiz(quizData) {
     }
 
     savedQuizzes.push(newCustomQuiz);
-    safeSaveCustomQuizzesList(savedQuizzes);
+    safeSaveCustomQuizzesList(savedQuizzes, newCustomQuiz.customId);
 
-    // Sync to cloud in the background if logged in (non-blocking)
+    // Sync to cloud if logged in (capped at 1500ms so navigation doesn't abort the upload mid-flight)
     if (authManager.currentUser) {
-        authManager.saveCustomQuiz(newCustomQuiz).catch(error => {
-            console.warn("Could not sync new custom quiz to Firestore in background. It will be synced later.", error);
-        });
+        try {
+            await Promise.race([
+                authManager.saveCustomQuiz(newCustomQuiz).catch(error => {
+                    console.warn("Could not sync new custom quiz to Firestore. It will be synced later.", error);
+                }),
+                new Promise(resolve => setTimeout(resolve, 1500)),
+            ]);
+        } catch (error) {
+            console.warn("Background custom quiz sync race error:", error);
+        }
     }
 
     return newCustomQuiz;
@@ -837,7 +864,11 @@ export function initializeCustomQuizHandler() {
         let displayPercent = progress.percentage;
 
         if (isRemedial && progress.isFinished) {
-            if (remedialFailedReason === 'away_time_limit') {
+            if (remedialFailedReason === 'abandoned') {
+                progressText = `ไม่ผ่านสอบซ่อม (ยุติก่อนกำหนด)`;
+                progressBarColor = 'bg-red-500';
+                displayPercent = 100;
+            } else if (remedialFailedReason === 'away_time_limit') {
                 progressText = `ไม่ผ่านสอบซ่อม (ออกนอกจอนานเกินกำหนด)`;
                 progressBarColor = 'bg-red-600';
                 displayPercent = 100;
@@ -882,8 +913,190 @@ export function initializeCustomQuizHandler() {
         `;
     }
 
+    function formatRemainingShort(deadlineTimestamp) {
+        if (!deadlineTimestamp || !Number.isFinite(Number(deadlineTimestamp))) return '';
+        const remSec = Math.max(0, Math.ceil((Number(deadlineTimestamp) - Date.now()) / 1000));
+        const mins = Math.floor(remSec / 60);
+        const secs = remSec % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    async function abandonActiveRemedialQuiz(activeQuiz) {
+        if (!activeQuiz || !activeQuiz.customId) return;
+        const storageKey = activeQuiz.storageKey || `quizState-${activeQuiz.customId}`;
+        let savedState = null;
+        try {
+            const raw = localStorage.getItem(storageKey);
+            if (raw) savedState = JSON.parse(raw);
+        } catch {
+            savedState = null;
+        }
+        const now = Date.now();
+        const nextState = {
+            currentQuestionIndex: Number(savedState?.currentQuestionIndex) || 0,
+            score: Number(savedState?.score) || 0,
+            shuffledQuestions: Array.isArray(savedState?.shuffledQuestions) && savedState.shuffledQuestions.length > 0
+                ? savedState.shuffledQuestions
+                : (Array.isArray(activeQuiz.questions) ? activeQuiz.questions : []),
+            userAnswers: Array.isArray(savedState?.userAnswers)
+                ? savedState.userAnswers
+                : new Array(Array.isArray(activeQuiz.questions) ? activeQuiz.questions.length : 0).fill(null),
+            timerMode: savedState?.timerMode || activeQuiz.timerMode || 'overall',
+            timeLeft: 0,
+            initialTime: Number(savedState?.initialTime) || Number(activeQuiz.customTime) || 600,
+            totalTimeSpent: Number(savedState?.totalTimeSpent) || 0,
+            startedAtTimestamp: savedState?.startedAtTimestamp || null,
+            deadlineTimestamp: savedState?.deadlineTimestamp || now,
+            freezeEndsAt: null,
+            finishedAtTimestamp: now,
+            tabSwitchCount: Number(savedState?.tabSwitchCount) || 0,
+            awaySeconds: Number(savedState?.awaySeconds) || 0,
+            splitScreenCount: Number(savedState?.splitScreenCount) || 0,
+            lastUnloadTimestamp: null,
+            remedialFailedReason: 'abandoned',
+            unlockedHints: savedState?.unlockedHints || {},
+            remedialXpSpent: Number(savedState?.remedialXpSpent) || 0,
+            remedialItemsUsed: Array.isArray(savedState?.remedialItemsUsed) ? savedState.remedialItemsUsed : [],
+            isFinished: true,
+            isRemedial: true,
+            passingScore: Number(savedState?.passingScore) || Number(activeQuiz.passingScore) || 3,
+            remedialRule: savedState?.remedialRule || activeQuiz.remedialRule || null,
+            lastAttemptTimestamp: now,
+        };
+        try {
+            localStorage.setItem(storageKey, JSON.stringify(nextState));
+        } catch (e) {
+            console.warn("Could not save abandoned remedial state locally:", e);
+        }
+        if (authManager.currentUser && typeof authManager.saveQuizHistoryItem === 'function') {
+            try {
+                await Promise.race([
+                    authManager.saveQuizHistoryItem(storageKey, nextState, { immediate: true }),
+                    new Promise(resolve => setTimeout(resolve, 1500)),
+                ]);
+            } catch (e) {
+                console.warn("Could not sync abandoned remedial state to cloud:", e);
+            }
+        }
+        showToast(
+            "ยุติรอบสอบซ่อมเรียบร้อย",
+            "บันทึกผลรอบเดิมเป็น 'ไม่ผ่าน (ยุติก่อนกำหนด)' แล้ว สามารถเริ่มสร้างชุดสอบซ่อมรอบใหม่ได้ทันที",
+            "✅",
+            "success"
+        );
+        await renderCustomQuizList();
+    }
+
+    function renderActiveRemedialBanner(containerParent, activeQuiz, { bannerId = 'active-remedial-banner', onAbandoned = null } = {}) {
+        if (!containerParent) return null;
+        const existing = containerParent.querySelector(`#${bannerId}`);
+        if (existing) existing.remove();
+        if (!activeQuiz) return null;
+
+        const storageKey = activeQuiz.storageKey || `quizState-${activeQuiz.customId}`;
+        const progress = getQuizProgress(storageKey, activeQuiz.questions?.length || 0);
+        const remaining = formatRemainingShort(progress.deadlineTimestamp);
+        let resumeUrl = buildCustomQuizUrl(activeQuiz.customId, { hasProgress: true, isFinished: false }, getQuizBasePath());
+        if (isDevRemedialBypass()) {
+            resumeUrl += `${resumeUrl.includes('?') ? '&' : '?'}dev=true`;
+        }
+
+        const banner = document.createElement('div');
+        banner.id = bannerId;
+        banner.className = 'mb-4 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border-2 border-amber-400/70 dark:border-amber-600/60 text-left';
+        banner.setAttribute('role', 'status');
+        banner.innerHTML = `
+            <div class="flex flex-col gap-3">
+                <div class="min-w-0">
+                    <p class="text-sm font-bold text-amber-900 dark:text-amber-200 font-kanit">
+                        ⏳ มีชุดสอบซ่อมที่กำลังทำค้างอยู่${remaining ? ` (เหลือเวลา ${remaining})` : ''}
+                    </p>
+                    <p class="text-xs text-amber-800/90 dark:text-amber-100/80 mt-0.5 truncate">
+                        ${escapeHtml(activeQuiz.title || 'แบบทดสอบสอบซ่อม')} — กดกลับไปทำต่อ หรือยุติรอบนี้เพื่อเริ่มรอบใหม่
+                    </p>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <a href="${resumeUrl}" class="flex-1 text-center px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+                        กลับไปทำต่อ
+                    </a>
+                    <button type="button" data-action="abandon-active-remedial" class="flex-1 px-3.5 py-2 rounded-lg bg-white dark:bg-gray-800 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-700 text-xs sm:text-sm font-bold transition cursor-pointer">
+                        ยุติรอบนี้เพื่อเริ่มใหม่
+                    </button>
+                </div>
+            </div>
+        `;
+
+        const abandonBtn = banner.querySelector('[data-action="abandon-active-remedial"]');
+        if (abandonBtn) {
+            abandonBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (confirmModalTitle) confirmModalTitle.textContent = 'ยืนยันการยุติรอบสอบซ่อม?';
+                if (confirmModalDescription) {
+                    confirmModalDescription.textContent = 'หากยุติรอบที่ค้างอยู่ ระบบจะบันทึกผลรอบนี้เป็น "ไม่ผ่าน (ยุติก่อนกำหนด)" (ไม่เปิดเฉลยข้อที่ยังไม่ได้ทำ) และปลดล็อกให้คุณสร้างชุดสอบซ่อมรอบใหม่ได้ทันที';
+                }
+                bindConfirmModalAction(async () => {
+                    await abandonActiveRemedialQuiz(activeQuiz);
+                    banner.remove();
+                    if (typeof onAbandoned === 'function') onAbandoned();
+                }, () => confirmModal.close());
+                if (confirmModalEl) confirmModalEl.style.zIndex = '99';
+                confirmModal.open(abandonBtn);
+            });
+        }
+
+        containerParent.prepend(banner);
+        return banner;
+    }
+
+    function renderRemedialNotices(triggerElement) {
+        if (!categorySelectionContainer) return;
+        categorySelectionContainer.querySelector('#remedial-practice-notice')?.remove();
+        categorySelectionContainer.querySelector('#remedial-modal-active-banner')?.remove();
+        if (!isRemedialMode) return;
+
+        const notice = document.createElement('div');
+        notice.id = 'remedial-practice-notice';
+        notice.className = 'mb-3 p-3.5 rounded-xl bg-sky-50/90 dark:bg-sky-950/40 border border-sky-300 dark:border-sky-700/60 text-left';
+        notice.innerHTML = `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <p class="text-xs sm:text-sm text-sky-900 dark:text-sky-100 leading-relaxed">
+                    <strong>แจ้งเตือน:</strong> โหมดนี้สำหรับ<strong>สอบซ่อมจริงเท่านั้น</strong> (จับเวลาจริง + ตรวจจับการสลับหน้าจอ) — หากต้องการซ้อมทำโจทย์ก่อนสอบจริง แนะนำให้ใช้โหมด "สร้างแบบทดสอบเอง" หรือทำแบบฝึกหัดในหน้าแรก
+                </p>
+                <button type="button" id="switch-to-practice-mode-btn" class="shrink-0 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition shadow-sm cursor-pointer whitespace-nowrap">
+                    สลับไปซ้อมทำแบบทดสอบปกติ
+                </button>
+            </div>
+        `;
+        const switchBtn = notice.querySelector('#switch-to-practice-mode-btn');
+        if (switchBtn) {
+            switchBtn.addEventListener('click', () => {
+                buildAndShowCreationModal(triggerElement || switchBtn, false);
+            });
+        }
+        categorySelectionContainer.prepend(notice);
+
+        try {
+            const rawLocal = localStorage.getItem('customQuizzesList');
+            const localQuizzes = rawLocal ? JSON.parse(rawLocal) : [];
+            const activeRemedial = findActiveRemedialQuiz(localQuizzes);
+            if (activeRemedial) {
+                renderActiveRemedialBanner(categorySelectionContainer, activeRemedial, {
+                    bannerId: 'remedial-modal-active-banner',
+                });
+            }
+        } catch {
+            // ignore
+        }
+    }
+
     async function renderCustomQuizList() {
         const savedQuizzes = await getSavedCustomQuizzes();
+        const activeRemedial = findActiveRemedialQuiz(savedQuizzes);
+        if (customQuizListContainer?.parentElement) {
+            renderActiveRemedialBanner(customQuizListContainer.parentElement, activeRemedial, {
+                bannerId: 'active-remedial-banner',
+            });
+        }
 
         // Sort quizzes by creation date (newest first)
         savedQuizzes.sort((a, b) => {
@@ -1640,7 +1853,7 @@ export function initializeCustomQuizHandler() {
 
         if (isRemedial) {
             if (modalTitleEl) modalTitleEl.textContent = "สอบซ่อม (Remedial Mode)";
-            if (modalDescEl) modalDescEl.textContent = "เลือกบทเรียนที่ต้องการสอบซ่อม ระบบจะสุ่มคำถามข้อเขียน 5 ข้อ (เกณฑ์ผ่าน 3/5 ข้อ ในเวลา 10 นาที)";
+            if (modalDescEl) modalDescEl.textContent = "เลือกบทเรียนที่ต้องการสอบซ่อม (5 ข้อเขียน · 10 นาที หรือ ข้อกา 5 + ข้อเขียน 5 · 15 นาที สำหรับชุดที่มีข้อกา)";
             if (startBtn) startBtn.classList.add("hidden");
             if (remedialStartBtn) remedialStartBtn.classList.remove("hidden");
             if (timerFieldset) timerFieldset.classList.add("hidden");
@@ -1684,6 +1897,7 @@ export function initializeCustomQuizHandler() {
                         else if (input.type === 'number') input.value = 0;
                     });
                 }
+                renderRemedialNotices(triggerElement);
                 updateTotalCount();
                 triggerElement.innerHTML = originalText;
                 triggerElement.disabled = false;
@@ -2132,6 +2346,7 @@ export function initializeCustomQuizHandler() {
             if (categorySelectionContainer) {
                 categorySelectionContainer.innerHTML = completeHTML;
             }
+            renderRemedialNotices(triggerElement);
 
         } catch (error) {
             console.error("Failed to fetch data for custom quiz creation:", error);
@@ -2332,9 +2547,13 @@ export function initializeCustomQuizHandler() {
                 const localQuizzes = rawLocal ? JSON.parse(rawLocal) : [];
                 const activeRemedial = findActiveRemedialQuiz(localQuizzes);
                 if (activeRemedial) {
+                    const banner = renderActiveRemedialBanner(categorySelectionContainer, activeRemedial, {
+                        bannerId: 'remedial-modal-active-banner',
+                    });
+                    banner?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
                     showToast(
                         "มีชุดสอบซ่อมที่กำลังทำค้างอยู่",
-                        "กรุณาทำชุดสอบซ่อมเดิมให้เสร็จสิ้นก่อน (หรือรอจนหมดเวลา) จึงจะสร้างชุดใหม่ได้",
+                        "กดปุ่ม 'กลับไปทำต่อ' หรือ 'ยุติรอบนี้เพื่อเริ่มใหม่' ด้านบนของรายการบทเรียน",
                         "🔒",
                         "warning"
                     );

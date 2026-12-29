@@ -1,5 +1,5 @@
 import { getSavedCustomQuizzes } from "./custom-quiz-handler.js";
-import { getCategoryDisplayName, categoryDetails, getQuizzesList } from "./data-manager.js";
+import { getCategoryDisplayName, categoryDetails, getQuizzesList, evaluateRemedialStatus } from "./data-manager.js";
 import { ModalHandler } from "./modal-handler.js";
 import { subCategoryData } from "../data/sub-category-data.js";
 import { escapeHtml, isSafeNavigationUrl } from "./utils.js";
@@ -162,7 +162,14 @@ export async function getAllStats(customQuizzes = []) {
                 const isRemedial = Boolean(quiz.isRemedial || progress.isRemedial || String(storageKey || '').includes('remedial_'));
                 const passingScore = Number(quiz.passingScore || progress.passingScore) || 3;
                 const remedialFailedReason = progress.remedialFailedReason || null;
-                const remedialPassed = isRemedial && !remedialFailedReason && robustScore >= passingScore;
+                const remedialPassed = isRemedial && evaluateRemedialStatus({
+                    shuffledQuestions: progress.shuffledQuestions || [],
+                    userAnswers,
+                    score: robustScore,
+                    passingScore,
+                    remedialRule: quiz.remedialRule || progress.remedialRule || null,
+                    remedialFailedReason,
+                }).isPassed;
                 const isFinished = Boolean(progress.isFinished) || Boolean(remedialFailedReason) || remedialPassed || (totalQuestions > 0 && answeredCount >= totalQuestions);
 
                 let finalUrl = quiz.url;

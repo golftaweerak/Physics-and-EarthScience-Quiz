@@ -391,6 +391,44 @@ export function evaluateRemedialStatus({
   };
 }
 
+/**
+ * Computes the effective wall-clock deadline timestamp for a remedial quiz save.
+ * Handles legacy pre-update saves that lack `deadlineTimestamp`.
+ * @param {object|null} savedState
+ * @param {string} [storageKey='']
+ * @returns {number|null}
+ */
+export function getRemedialEffectiveDeadline(savedState, storageKey = '') {
+  if (!savedState || typeof savedState !== 'object') return null;
+  const explicit = Number(savedState.deadlineTimestamp);
+  if (Number.isFinite(explicit) && explicit > 0) {
+    return explicit;
+  }
+
+  const rawDuration = Number(savedState.initialTime) || Number(savedState.customTime) || 900;
+  const durationSec = Math.max(60, Math.min(3600, rawDuration));
+
+  const startedAt = Number(savedState.startedAtTimestamp);
+  if (Number.isFinite(startedAt) && startedAt > 0) {
+    return startedAt + durationSec * 1000;
+  }
+
+  const lastAttempt = Number(savedState.lastAttemptTimestamp);
+  if (Number.isFinite(lastAttempt) && lastAttempt > 0) {
+    return lastAttempt + durationSec * 1000;
+  }
+
+  const keyMatch = /(?:remedial|custom)_(\d{10,})/.exec(String(storageKey || ''));
+  if (keyMatch) {
+    const keyEpoch = Number(keyMatch[1]);
+    if (Number.isFinite(keyEpoch) && keyEpoch > 0) {
+      return keyEpoch + durationSec * 1000;
+    }
+  }
+
+  return 1;
+}
+
 export function getQuizProgress(storageKey, totalQuestions) {
   const defaultState = {
     score: 0,
@@ -439,7 +477,8 @@ export function getQuizProgress(storageKey, totalQuestions) {
         })
       : { isSplit: false, isPassed: false, passingScore };
     const remedialPassed = isRemedial && remedialStatus.isPassed;
-    const isExpired = Boolean(isRemedial && savedState.deadlineTimestamp && Date.now() >= Number(savedState.deadlineTimestamp));
+    const effectiveDeadline = isRemedial ? getRemedialEffectiveDeadline(savedState, storageKey) : null;
+    const isExpired = Boolean(isRemedial && effectiveDeadline && Date.now() >= effectiveDeadline);
     const isFinished = Boolean(savedState.isFinished) || Boolean(remedialFailedReason) || remedialPassed || isExpired || (answeredCount >= actualTotalQuestions);
     const percentage = (isFinished && remedialPassed)
       ? 100
@@ -451,6 +490,7 @@ export function getQuizProgress(storageKey, totalQuestions) {
       percentage,
       isFinished,
       isExpired,
+      deadlineTimestamp: effectiveDeadline,
       hasProgress: true,
       answeredCount,
       totalQuestions: actualTotalQuestions,
