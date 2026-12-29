@@ -66,9 +66,11 @@ function applyCardTargetForViewport(card, mobile = isMobileViewport()) {
   if (mobile) {
     card.removeAttribute('target');
     card.removeAttribute('rel');
+    card.removeAttribute('title');
   } else {
     card.setAttribute('target', '_blank');
     card.setAttribute('rel', 'noopener noreferrer');
+    card.setAttribute('title', 'เปิดแล็บในแท็บใหม่');
   }
 }
 
@@ -78,9 +80,10 @@ function applyCardTargetForViewport(card, mobile = isMobileViewport()) {
  * @param {object} theme
  * @param {number} index
  * @param {{ completed?: number, total?: number, isMastered?: boolean } | null} [labProgress]
+ * @param {boolean} [isSearching]
  * @returns {HTMLAnchorElement}
  */
-function createSimCard(sim, theme, index, labProgress = null) {
+function createSimCard(sim, theme, index, labProgress = null, isSearching = false) {
   const card = document.createElement('a');
   card.href = sim.standaloneUrl;
   applyCardTargetForViewport(card);
@@ -99,7 +102,7 @@ function createSimCard(sim, theme, index, labProgress = null) {
     ? 'border-amber-300 dark:border-amber-500/60 hover:border-amber-400 dark:hover:border-amber-400'
     : `border-slate-200/90 dark:border-slate-700/70 ${theme.cardBorder}`;
 
-  card.className = `sim-card group relative flex flex-col h-full bg-white dark:bg-slate-800/65 p-4 rounded-xl border ${borderStateClass} shadow-sm hover:shadow-lg transition-[transform,border-color,box-shadow] duration-200 transform hover:-translate-y-1 anim-card-pop-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900`;
+  card.className = `sim-card group relative flex flex-col h-full bg-white dark:bg-slate-800/65 p-3.5 sm:p-4 rounded-xl border ${borderStateClass} shadow-sm hover:shadow-lg transition-[transform,border-color,box-shadow] duration-200 transform hover:-translate-y-1 anim-card-pop-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900`;
   card.style.animationDelay = `${Math.min(index, 12) * 35}ms`;
 
   const safeTitle = escapeHtml(sim.titleTh);
@@ -138,14 +141,18 @@ function createSimCard(sim, theme, index, labProgress = null) {
       </div>`
     : '';
 
+  const topicsWrapClass = isSearching
+    ? 'flex flex-wrap gap-1 mt-2.5 sm:mt-3'
+    : 'hidden sm:flex flex-wrap gap-1 mt-3';
+
   card.innerHTML = `
     <div class="flex items-start gap-3">
-      <div class="shrink-0 h-12 w-12 rounded-xl flex items-center justify-center ${theme.cardIconBg} p-2 border border-slate-200/60 dark:border-white/10 overflow-hidden">
+      <div class="shrink-0 h-11 w-11 sm:h-12 sm:w-12 rounded-xl flex items-center justify-center ${theme.cardIconBg} p-2 border border-slate-200/60 dark:border-white/10 overflow-hidden">
         <img src="${safeIcon}" alt="${safeTitle}" class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110">
       </div>
       <div class="min-w-0 flex-1">
         <div class="flex items-start justify-between gap-1.5">
-          <h3 class="font-kanit font-bold text-sm sm:text-[15px] text-slate-800 dark:text-slate-100 leading-snug ${theme.cardTitleHover} line-clamp-2">
+          <h3 class="font-kanit font-bold text-sm sm:text-[15px] text-slate-800 dark:text-slate-100 leading-snug ${theme.cardTitleHover}">
             ${safeTitle}
           </h3>
           ${masteryBadgeHtml}
@@ -156,13 +163,13 @@ function createSimCard(sim, theme, index, labProgress = null) {
         </div>
       </div>
     </div>
-    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-3 line-clamp-4 flex-grow">
+    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-2 sm:mt-3 line-clamp-2 sm:line-clamp-4 flex-grow">
       ${safeDesc}
     </p>
-    ${topicsHtml ? `<div class="flex flex-wrap gap-1 mt-3">${topicsHtml}</div>` : ''}
+    ${topicsHtml ? `<div class="${topicsWrapClass}">${topicsHtml}</div>` : ''}
     ${progressHtml}
     <div class="mt-3 pt-2.5 border-t border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between text-xs font-kanit font-bold ${theme.ctaText}">
-      <span>${isMastered ? 'ทบทวนแล็บ' : 'เข้าทดลองแล็บ'}<span class="hidden md:inline text-[11px] font-normal opacity-75"> (แท็บใหม่)</span></span>
+      <span>${isMastered ? 'ทบทวนแล็บ' : 'เข้าทดลองแล็บ'}</span>
       <svg xmlns="http://www.w3.org/2000/svg" class="hidden md:inline-block w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
       </svg>
@@ -221,11 +228,11 @@ function renderOverallProgressBar(target, summary) {
               พิชิตครบ <span class="font-bold text-amber-700 dark:text-amber-300">${masteredLabs}/${totalLabs}</span> แล็บ • ภารกิจ <span class="font-bold text-indigo-700 dark:text-cyan-300">${doneMissions}/${totalMissions}</span> (${pct}%)
             </p>
             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
-              ผ่านภารกิจด้วยตนเองรับ +25 XP • +10 เหรียญ (พิชิตครบรับโบนัส +100 XP) — เชื่อมโปรไฟล์คลังข้อสอบอัตโนมัติ
+              ผ่านภารกิจรับ +25 XP • +10 เหรียญ (พิชิตครบ +100 XP) — บันทึกอัตโนมัติในเครื่อง ล็อกอินเพื่อซิงค์ข้ามอุปกรณ์
             </p>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5">
+        <div class="flex flex-wrap lg:flex-nowrap items-center gap-1.5 shrink-0">
           ${catPills}
         </div>
       </div>
@@ -237,23 +244,78 @@ function renderOverallProgressBar(target, summary) {
 }
 
 /**
- * Builds a glowing category frame with expanded grid of simulation cards (no folding accordions).
+ * Updates accordion open/closed classes and ARIA/inert attributes cleanly.
+ * @param {HTMLElement | null} section
+ * @param {boolean} shouldOpen
+ */
+function setCategoryAccordionState(section, shouldOpen) {
+  if (!section) return;
+  const toggleBtn = section.querySelector('button.section-toggle');
+  const contentDiv = section.querySelector('.section-content');
+  const inner = section.querySelector('.inner-content-wrapper');
+  const chevron = section.querySelector('.chevron-icon');
+  const iconContainer = section.querySelector('.section-icon-container');
+  if (!toggleBtn || !contentDiv) return;
+
+  toggleBtn.setAttribute('aria-expanded', String(Boolean(shouldOpen)));
+  contentDiv.classList.toggle('grid-rows-[1fr]', Boolean(shouldOpen));
+  contentDiv.classList.toggle('grid-rows-[0fr]', !shouldOpen);
+  contentDiv.inert = !shouldOpen;
+  if (chevron) chevron.classList.toggle('rotate-180', Boolean(shouldOpen));
+  if (iconContainer) {
+    iconContainer.classList.toggle('scale-105', Boolean(shouldOpen));
+    iconContainer.classList.toggle('shadow-lg', Boolean(shouldOpen));
+  }
+  if (inner) {
+    inner.classList.toggle('opacity-100', Boolean(shouldOpen));
+    inner.classList.toggle('translate-y-0', Boolean(shouldOpen));
+    inner.classList.toggle('opacity-0', !shouldOpen);
+    inner.classList.toggle('-translate-y-2', !shouldOpen);
+  }
+}
+
+/**
+ * Builds a collapsible category accordion matching index.html style (collapsed by default).
+ * Uses typographic chevron (zero raw custom SVGs).
  * @param {object} category
  * @param {Array<object>} sims
  * @param {Record<string, object>} [labsProgressMap]
+ * @param {{ isSearching?: boolean, isExpanded?: boolean, onToggle?: (catId: string, nextOpen: boolean) => void }} [options]
  */
-function createSimCategorySection(category, sims, labsProgressMap = {}) {
+function createSimCategorySection(
+  category,
+  sims,
+  labsProgressMap = {},
+  { isSearching = false, isExpanded = false, onToggle = null } = {}
+) {
   const theme = getTheme(category.color);
   const section = document.createElement('section');
   section.id = `sim-category-${category.id}`;
-  section.className = `bg-white/80 dark:bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-slate-200/80 dark:border-slate-700/60 shadow-md overflow-hidden border-t-4 ${theme.sectionBorder} scroll-mt-20`;
+  section.dataset.simCategorySection = category.id;
+  section.className = `section-accordion bg-white/80 dark:bg-slate-800/50 backdrop-blur-sm rounded-2xl border border-slate-200/80 dark:border-slate-700/60 shadow-md overflow-hidden border-t-4 ${theme.sectionBorder} scroll-mt-20`;
 
-  const header = document.createElement('div');
-  header.className = `px-4 sm:px-5 py-4 flex items-center justify-between gap-3 ${theme.sectionHeader}`;
-  header.innerHTML = `
-    <div class="flex items-center gap-3.5 min-w-0">
-      <div class="shrink-0 h-12 w-12 rounded-full flex items-center justify-center border-2 ${theme.iconBorder} ${theme.iconBg} shadow-md ${theme.iconShadow} overflow-hidden">
-        <img src="${escapeHtml(resolveSimAsset(category.icon))}" alt="${escapeHtml(category.nameTh)}" class="h-8 w-8 object-contain">
+  let catDone = 0;
+  let catTotal = 0;
+  sims.forEach((sim) => {
+    const p = labsProgressMap[sim.slug];
+    catDone += Number(p?.completed || 0);
+    catTotal += Number(p?.total || sim.totalMissions || 0);
+  });
+  const catAllMastered = catTotal > 0 && catDone >= catTotal;
+  const missionBadgeClass = catAllMastered
+    ? 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-500/20 dark:text-amber-200 dark:border-amber-400/50'
+    : 'bg-white/80 text-slate-700 border-slate-200/90 dark:bg-slate-900/60 dark:text-slate-200 dark:border-slate-700/70';
+
+  const toggleBtn = document.createElement('button');
+  toggleBtn.type = 'button';
+  toggleBtn.id = `sim-toggle-${category.id}`;
+  toggleBtn.setAttribute('aria-expanded', String(Boolean(isExpanded)));
+  toggleBtn.setAttribute('aria-controls', `sim-content-${category.id}`);
+  toggleBtn.className = `section-toggle w-full text-left px-3.5 sm:px-5 py-3 sm:py-4 flex items-center justify-between gap-3 cursor-pointer ${theme.sectionHeader} hover:brightness-[0.99] dark:hover:brightness-110 transition-[background-color,border-color] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-500`;
+  toggleBtn.innerHTML = `
+    <div class="flex items-center gap-3 sm:gap-3.5 min-w-0">
+      <div class="section-icon-container shrink-0 h-11 w-11 sm:h-12 sm:w-12 rounded-full flex items-center justify-center border-2 ${theme.iconBorder} ${theme.iconBg} shadow-md ${theme.iconShadow} transition-transform duration-300 ${isExpanded ? 'scale-105 shadow-lg' : ''} overflow-hidden">
+        <img src="${escapeHtml(resolveSimAsset(category.icon))}" alt="${escapeHtml(category.nameTh)}" class="h-7 w-7 sm:h-8 sm:w-8 object-contain">
       </div>
       <div class="min-w-0">
         <h2 class="font-kanit text-lg sm:text-xl font-bold text-slate-800 dark:text-slate-100 leading-tight flex flex-wrap items-baseline gap-x-2">
@@ -263,18 +325,48 @@ function createSimCategorySection(category, sims, labsProgressMap = {}) {
         <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5 line-clamp-2">${escapeHtml(category.scopeTh)}</p>
       </div>
     </div>
-    <span class="shrink-0 px-2.5 py-1 rounded-full text-xs font-bold font-kanit border tabular-nums ${theme.countBadge}">
-      ${sims.length} แล็บ
-    </span>
+    <div class="shrink-0 flex items-center gap-1.5 sm:gap-2">
+      <div class="flex flex-col sm:flex-row items-end sm:items-center gap-1 sm:gap-1.5">
+        <span class="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold font-kanit border tabular-nums ${theme.countBadge}">
+          ${sims.length} แล็บ
+        </span>
+        ${catTotal > 0 ? `<span class="px-2 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold font-kanit border tabular-nums ${missionBadgeClass}">${catAllMastered ? '★ ' : ''}ภารกิจ ${catDone}/${catTotal}</span>` : ''}
+      </div>
+      <span class="chevron-icon inline-flex items-center justify-center w-6 h-6 text-lg leading-none text-slate-500 dark:text-slate-400 transition-transform duration-300 shrink-0 ${isExpanded ? 'rotate-180' : ''}" aria-hidden="true">▾</span>
+    </div>
   `;
 
+  const contentDiv = document.createElement('div');
+  contentDiv.id = `sim-content-${category.id}`;
+  contentDiv.setAttribute('role', 'region');
+  contentDiv.setAttribute('aria-labelledby', `sim-toggle-${category.id}`);
+  contentDiv.className = `section-content grid ${isExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'} transition-[grid-template-rows] duration-300 ease-in-out`;
+  contentDiv.inert = !isExpanded;
+
+  const innerWrapper = document.createElement('div');
+  innerWrapper.className = `inner-content-wrapper overflow-hidden transition-[opacity,transform] duration-300 ease-out ${isExpanded ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'}`;
+
+  // Use 3-column layout for 3 or 5+ items, and balanced 2x2 grid for 4-card categories (1 or 2 also stay balanced)
+  const gridCols = sims.length === 3 || sims.length >= 5
+    ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+    : 'grid-cols-1 md:grid-cols-2';
   const grid = document.createElement('div');
-  grid.className = 'p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3';
+  grid.className = `sim-category-grid p-3.5 sm:p-5 grid ${gridCols} gap-3`;
   sims.forEach((sim, idx) => {
-    grid.appendChild(createSimCard(sim, theme, idx, labsProgressMap[sim.slug] || null));
+    grid.appendChild(createSimCard(sim, theme, idx, labsProgressMap[sim.slug] || null, isSearching));
   });
 
-  section.append(header, grid);
+  innerWrapper.appendChild(grid);
+  contentDiv.appendChild(innerWrapper);
+  section.append(toggleBtn, contentDiv);
+
+  toggleBtn.addEventListener('click', () => {
+    const currentlyOpen = toggleBtn.getAttribute('aria-expanded') === 'true';
+    const nextOpen = !currentlyOpen;
+    setCategoryAccordionState(section, nextOpen);
+    if (typeof onToggle === 'function') onToggle(category.id, nextOpen);
+  });
+
   return section;
 }
 
@@ -287,19 +379,41 @@ export function initializeSimulationsPage() {
 
   let searchQuery = '';
   let categoryFilter = 'all';
+  // Starts empty so every category is collapsed by default on BOTH Desktop & Mobile
+  const expandedCategories = new Set();
 
   const countDisplay = document.getElementById('sim-count-display');
   const searchInput = document.getElementById('sim-search-input');
   const clearBtn = document.getElementById('sim-search-clear-btn');
   const kbdHint = document.getElementById('sim-search-kbd');
+  const toolbarEl = document.getElementById('sim-accordion-toolbar');
+  const toggleAllBtn = document.getElementById('sim-toggle-all-btn');
+  const toggleAllLabel = document.getElementById('sim-toggle-all-label');
+  const accordionHint = document.getElementById('sim-accordion-hint');
+
+  function syncToggleAllButton() {
+    const toggles = Array.from(container.querySelectorAll('.section-accordion button.section-toggle'));
+    if (toolbarEl) toolbarEl.classList.toggle('hidden', toggles.length === 0);
+    if (toggles.length === 0) return;
+
+    const openCount = toggles.filter((btn) => btn.getAttribute('aria-expanded') === 'true').length;
+    const allOpen = openCount === toggles.length;
+    if (toggleAllBtn) toggleAllBtn.setAttribute('aria-pressed', String(allOpen));
+    if (toggleAllLabel) toggleAllLabel.textContent = allOpen ? 'พับทั้งหมด' : 'กางทั้งหมด';
+    if (accordionHint) {
+      accordionHint.textContent = openCount > 0
+        ? `กางอยู่ ${openCount}/${toggles.length} หมวด`
+        : 'แตะหมวดวิชาเพื่อเปิดดูแล็บ';
+    }
+  }
 
   function updateChipStyles() {
     document.querySelectorAll('.sim-filter-chip').forEach((chip) => {
       const isActive = chip.dataset.simCategoryFilter === categoryFilter;
       chip.setAttribute('aria-pressed', String(isActive));
       chip.className = isActive
-        ? 'sim-filter-chip shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold font-kanit bg-slate-800 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums cursor-pointer'
-        : 'sim-filter-chip shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums cursor-pointer';
+        ? 'sim-filter-chip shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold font-kanit bg-slate-800 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums cursor-pointer'
+        : 'sim-filter-chip shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums cursor-pointer';
     });
   }
 
@@ -363,14 +477,27 @@ export function initializeSimulationsPage() {
         container.innerHTML =
           '<p class="text-center py-12 text-slate-500 dark:text-slate-400">ไม่พบห้องปฏิบัติการที่ตรงกับคำค้นหา</p>';
       }
+      syncToggleAllButton();
       return;
     }
 
     const fragment = document.createDocumentFragment();
+    const isSearching = Boolean(searchQuery.trim());
     SIM_CATEGORIES.forEach((cat) => {
       const catSims = matches.filter((sim) => sim.category === cat.id);
       if (catSims.length > 0) {
-        fragment.appendChild(createSimCategorySection(cat, catSims, summary.labs));
+        const isExpanded = isSearching || categoryFilter === cat.id || expandedCategories.has(cat.id);
+        fragment.appendChild(
+          createSimCategorySection(cat, catSims, summary.labs, {
+            isSearching,
+            isExpanded,
+            onToggle: (catId, nextOpen) => {
+              if (nextOpen) expandedCategories.add(catId);
+              else expandedCategories.delete(catId);
+              syncToggleAllButton();
+            },
+          })
+        );
       }
     });
     if (categoryFilter === 'all' && !searchQuery.trim()) {
@@ -390,10 +517,12 @@ export function initializeSimulationsPage() {
     }
     container.innerHTML = '';
     container.appendChild(fragment);
+    syncToggleAllButton();
   }
 
   function jumpToCategory(categoryId) {
     if (!categoryId) return;
+    expandedCategories.add(categoryId);
     if (categoryFilter !== 'all' && categoryFilter !== categoryId) {
       categoryFilter = 'all';
       updateChipStyles();
@@ -408,9 +537,13 @@ export function initializeSimulationsPage() {
 
     const target = document.getElementById(`sim-category-${categoryId}`);
     if (!target) return;
+    setCategoryAccordionState(target, true);
+    syncToggleAllButton();
     const cat = SIM_CATEGORIES.find((c) => c.id === categoryId);
     const ringClass = getTheme(cat?.color).ringClass;
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     target.classList.add('ring-2', 'ring-offset-2', ringClass, 'dark:ring-offset-slate-900');
     setTimeout(() => {
       target.classList.remove('ring-2', 'ring-offset-2', ringClass, 'dark:ring-offset-slate-900');
@@ -422,8 +555,9 @@ export function initializeSimulationsPage() {
     const bar = document.createElement('nav');
     bar.id = 'sim-quick-jump-bar';
     bar.setAttribute('aria-label', 'วาร์ปด่วนไปยังหมวดห้องปฏิบัติการ');
+    bar.setAttribute('inert', '');
     bar.className =
-      'fixed bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-[95vw] overflow-x-auto no-scrollbar p-1.5 rounded-2xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border border-slate-200/90 dark:border-slate-700/80 shadow-xl';
+      'fixed bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-[95vw] overflow-x-auto no-scrollbar p-1.5 rounded-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/90 dark:border-slate-700/80 shadow-xl transition-[opacity,transform] duration-200 opacity-0 translate-y-6 pointer-events-none';
 
     const inner = document.createElement('div');
     inner.className = 'flex flex-nowrap items-center gap-1 sm:gap-1.5';
@@ -454,6 +588,30 @@ export function initializeSimulationsPage() {
 
     bar.appendChild(inner);
     document.body.appendChild(bar);
+
+    const syncQuickJumpVisibility = () => {
+      const discoveryBar = document.getElementById('sim-discovery-bar');
+      const rect = discoveryBar ? discoveryBar.getBoundingClientRect() : null;
+      const shouldShow = rect && rect.height > 0
+        ? rect.bottom < 72
+        : window.scrollY > 280;
+      if (shouldShow) {
+        bar.classList.remove('opacity-0', 'translate-y-6', 'pointer-events-none');
+        bar.removeAttribute('inert');
+      } else {
+        bar.classList.add('opacity-0', 'translate-y-6', 'pointer-events-none');
+        bar.setAttribute('inert', '');
+      }
+    };
+
+    if (window.__simQuickJumpScrollHandler) {
+      window.removeEventListener('scroll', window.__simQuickJumpScrollHandler);
+      window.removeEventListener('resize', window.__simQuickJumpScrollHandler);
+    }
+    window.__simQuickJumpScrollHandler = syncQuickJumpVisibility;
+    window.addEventListener('scroll', syncQuickJumpVisibility, { passive: true });
+    window.addEventListener('resize', syncQuickJumpVisibility, { passive: true });
+    syncQuickJumpVisibility();
 
     // Coordinate with #scroll-to-top-btn in scripts/ui-utils.js so floating buttons never collide.
     document.body.dataset.floatingNavActive = 'true';
@@ -501,10 +659,41 @@ export function initializeSimulationsPage() {
     chip.dataset.boundSimFilter = 'true';
     chip.addEventListener('click', () => {
       categoryFilter = chip.dataset.simCategoryFilter || 'all';
+      if (categoryFilter === 'all') {
+        expandedCategories.clear();
+      } else {
+        expandedCategories.add(categoryFilter);
+      }
       updateChipStyles();
       renderCategories();
+      if (categoryFilter !== 'all') {
+        const target = document.getElementById(`sim-category-${categoryFilter}`);
+        if (target && typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
     });
   });
+
+  if (toggleAllBtn && !toggleAllBtn.dataset.boundToggleAll) {
+    toggleAllBtn.dataset.boundToggleAll = 'true';
+    toggleAllBtn.addEventListener('click', () => {
+      const sections = Array.from(container.querySelectorAll('.section-accordion'));
+      if (sections.length === 0) return;
+      const allOpen = sections.every((sec) => sec.querySelector('button.section-toggle')?.getAttribute('aria-expanded') === 'true');
+      sections.forEach((sec) => {
+        const catId = sec.dataset.simCategorySection;
+        if (allOpen) {
+          if (catId) expandedCategories.delete(catId);
+          setCategoryAccordionState(sec, false);
+        } else {
+          if (catId) expandedCategories.add(catId);
+          setCategoryAccordionState(sec, true);
+        }
+      });
+      syncToggleAllButton();
+    });
+  }
 
   // Keyboard `/` focuses search input
   if (!window.__simSearchKeyBound) {

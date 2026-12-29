@@ -1,6 +1,6 @@
 /**
  * Shared Simulations & Categories Catalog for Physics & Earth Science Quiz
- * Mirrors the 3 active subject categories and 11 live labs from GGieSimulations.
+ * Mirrors the 3 active subject categories and 12 live labs from GGieSimulations.
  * Uses verified PNG artwork under public/assets/icons/ (zero raw custom SVGs).
  */
 
@@ -9,7 +9,7 @@ export const SIM_CATEGORIES = [
     id: 'physics',
     nameTh: 'ฟิสิกส์',
     nameEn: 'Physics',
-    scopeTh: 'กลศาสตร์ งานและพลังงาน โมเมนตัม และเครื่องกลอย่างง่าย',
+    scopeTh: 'กลศาสตร์ สมดุลกล งานและพลังงาน โมเมนตัม และเครื่องกลอย่างง่าย',
     color: 'indigo',
     borderClass: 'border-indigo-500',
     icon: './assets/icons/physics.png',
@@ -36,21 +36,38 @@ export const SIM_CATEGORIES = [
 
 export const SIM_CATALOG = [
   {
+    id: 'mechanical-equilibrium',
+    slug: 'mechanical-equilibrium',
+    labKey: 'mechanical-equilibrium',
+    category: 'physics',
+    gradeLevel: 'ม.4',
+    titleTh: 'สมดุลกล',
+    shortTitleTh: 'สมดุลกล',
+    titleEn: 'Mechanical Equilibrium Lab',
+    descriptionTh: 'จำลองสมดุลแรงพบกันและทฤษฎีบทลามี คานยึดลวดและคานยื่นบนจุดรองรับ บันไดพิงกำแพง และวัตถุไถลกับล้มคว่ำ พร้อมแผนภาพ 2 มิติ (Diagram) และ FBD',
+    topics: ['สมดุลแรง & ลามี', 'โมเมนต์ & คานยื่น', 'บันไดพิงกำแพง', 'ไถล vs ล้มคว่ำ'],
+    keywords: ['ม.4', 'ฟิสิกส์ ม.4', 'บทที่ 4', 'สมดุล', 'สมดุลกล', 'โมเมนต์', 'คาน', 'บันได', 'ลามี', 'แรงตึงเชือก', 'ศูนย์ถ่วง', 'ล้มคว่ำ'],
+    standaloneUrl: 'https://golftaweerak.github.io/mechanical-equilibrium/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/equilibrium.png',
+  },
+  {
     id: 'simple-machines',
     slug: 'simple-machines',
     labKey: 'simple-machines',
     category: 'physics',
     gradeLevel: 'ม.4',
-    titleTh: 'เครื่องกลอย่างง่าย 3 มิติ',
+    titleTh: 'เครื่องกลอย่างง่าย',
     shortTitleTh: 'เครื่องกลอย่างง่าย',
-    titleEn: 'Simple Machines 3D Lab',
+    titleEn: 'Simple Machines Lab',
     descriptionTh: 'จำลองคาน 3 อันดับ ระบบรอกเดี่ยวและรอกพวง พื้นเอียง ลิ่ม ล้อและเพลา และสกรูแม่แรงพร้อมแผนภาพ 2 มิติ (Diagram), FBD และโหมดเทียบคู่',
     topics: ['คาน & โมเมนต์', 'รอกพวง 2–4 เส้น', 'พื้นเอียง & ลิ่ม', 'ล้อเพลา & สกรูแม่แรง'],
     keywords: ['ม.4', 'ฟิสิกส์ ม.4', 'บทที่ 4', 'บทที่ 5', 'สมดุลกล', 'รอก', 'คาน', 'คานงัด', 'ลิ่ม', 'สกรู', 'พื้นเอียง', 'ล้อและเพลา', 'โมเมนต์', 'ได้เปรียบเชิงกล'],
     standaloneUrl: 'https://golftaweerak.github.io/simple-machines/',
     totalMissions: 8,
     status: 'live',
-    icon: './assets/icons/equilibrium.png',
+    icon: './assets/icons/weight.png',
   },
   {
     id: 'momentum-collisions',
@@ -58,9 +75,9 @@ export const SIM_CATALOG = [
     labKey: 'momentum-collisions',
     category: 'physics',
     gradeLevel: 'ม.4',
-    titleTh: 'โมเมนตัมและการชน 3 มิติ',
+    titleTh: 'โมเมนตัมและการชน',
     shortTitleTh: 'โมเมนตัม & การชน',
-    titleEn: 'Momentum & Collisions 3D Lab',
+    titleEn: 'Momentum & Collisions Lab',
     descriptionTh: 'จำลองแรงดล โซนยุบตัว รางลมแอร์แทร็ก การดีดตัวแยกส่วน ชน 2 มิติมุมฉาก เปลลูกตุ้มนิวตันโครเมียม และลูกตุ้มขีปนศาสตร์',
     topics: ['แรงดล & โซนยุบตัว', 'การชน 1D & ระเบิด', 'ชน 2D & เปลนิวตัน', 'ลูกตุ้มขีปนศาสตร์'],
     keywords: ['ม.4', 'ฟิสิกส์ ม.4', 'บทที่ 6', 'โมเมนตัม', 'การชน', 'แรงดล', 'การดล', 'ชนยืดหยุ่น', 'ระเบิด', 'ลูกตุ้ม'],
@@ -75,9 +92,9 @@ export const SIM_CATALOG = [
     labKey: 'work-and-energy',
     category: 'physics',
     gradeLevel: 'ม.4',
-    titleTh: 'งานและพลังงาน 3 มิติ',
+    titleTh: 'งานและพลังงาน',
     shortTitleTh: 'งาน & พลังงาน',
-    titleEn: 'Work & Energy 3D Lab',
+    titleEn: 'Work & Energy Lab',
     descriptionTh: 'จำลองงานจากแรงทำมุม พื้นที่ใต้กราฟ F(x) สปริงและพื้นเอียงฝืด รางโค้งห่วงตีลังกา 2.5R และมอเตอร์กว้านพร้อมแผนภาพ 2 มิติ (Diagram) และ FBD',
     topics: ['งาน & กราฟ F-x', 'สปริง & พื้นเอียง', 'ห่วงตีลังกา 2.5R', 'กำลัง & มอเตอร์กว้าน'],
     keywords: ['ม.4', 'ฟิสิกส์ ม.4', 'บทที่ 5', 'งาน', 'พลังงาน', 'พลังงานจลน์', 'พลังงานศักย์', 'สปริง', 'อนุรักษ์พลังงาน', 'กำลัง', 'มอเตอร์'],
@@ -109,9 +126,9 @@ export const SIM_CATALOG = [
     labKey: 'SphericalAstronomy',
     category: 'astronomy',
     gradeLevel: 'ม.6 / สอวน.',
-    titleTh: 'ทรงกลมท้องฟ้า 3 มิติ',
-    shortTitleTh: 'ทรงกลมท้องฟ้า 3 มิติ',
-    titleEn: 'Spherical Astronomy 3D',
+    titleTh: 'ทรงกลมท้องฟ้า',
+    shortTitleTh: 'ทรงกลมท้องฟ้า',
+    titleEn: 'Spherical Astronomy',
     descriptionTh: 'จำลองทรงกลมท้องฟ้าเต็มลูกและโดมขอบฟ้า เปรียบเทียบระบบพิกัดศูนย์สูตร-ขอบฟ้า แผนที่ดาว 2 มิติ และสามเหลี่ยมทรงกลม P–Z–X',
     topics: ['พิกัดศูนย์สูตร–ขอบฟ้า', 'โดมขอบฟ้า', 'แผนที่ดาว 2 มิติ', 'P–Z–X'],
     keywords: ['ม.6', 'สอวน', 'ทรงกลมฟ้า', 'ทรงกลมท้องฟ้า', 'พิกัดฟ้า', 'ไรต์แอสเซนชัน', 'เดคลิเนชัน', 'สุริยวิถี'],
@@ -234,7 +251,7 @@ export const DIAGRAM_EMBED_CATEGORIES = new Set(['physics']);
  * Canonical lab slugs grouped by subject category (used for mastery badges & progress summaries).
  */
 export const SIM_CATEGORY_LAB_SLUGS = Object.freeze({
-  physics: Object.freeze(['simple-machines', 'momentum-collisions', 'work-and-energy']),
+  physics: Object.freeze(['mechanical-equilibrium', 'simple-machines', 'momentum-collisions', 'work-and-energy']),
   astronomy: Object.freeze(['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases']),
   meteorology: Object.freeze([
     'atmospheric-circulation',

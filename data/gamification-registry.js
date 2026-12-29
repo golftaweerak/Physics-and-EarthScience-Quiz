@@ -79,7 +79,7 @@ export const BADGES = [
 
   // Simulation Lab Badges
   { id: 'sim_first_mission', icon: '🧪', iconImg: './assets/icons/science.png', name: 'ก้าวแรกนักทดลอง', desc: 'ผ่านภารกิจห้องปฏิบัติการจำลองด้วยตัวเองครบ 1 ภารกิจ', tier: 'bronze' },
-  { id: 'sim_mechanics_master', icon: '⚙️', iconImg: './assets/icons/physics.png', name: 'เจ้าแห่งกลศาสตร์', desc: 'พิชิตภารกิจครบทุกข้อทั้ง 3 ห้องปฏิบัติการฟิสิกส์', tier: 'gold' },
+  { id: 'sim_mechanics_master', icon: '⚙️', iconImg: './assets/icons/physics.png', name: 'เจ้าแห่งกลศาสตร์', desc: 'พิชิตภารกิจครบทุกข้อทั้ง 4 ห้องปฏิบัติการฟิสิกส์', tier: 'gold' },
   { id: 'sim_cosmos_explorer', icon: '🔭', iconImg: './assets/icons/astronomy.png', name: 'นักสำรวจเอกภพ', desc: 'พิชิตภารกิจครบทุกข้อทั้ง 4 ห้องปฏิบัติการดาราศาสตร์', tier: 'gold' },
   { id: 'sim_weather_seer', icon: '⛈️', iconImg: './assets/icons/meteorology.png', name: 'ผู้หยั่งรู้ฟ้าฝน', desc: 'พิชิตภารกิจครบทุกข้อทั้ง 4 ห้องปฏิบัติการอุตุนิยมวิทยา', tier: 'gold' }
 ];
@@ -147,7 +147,7 @@ export const ACHIEVEMENTS = [
 
   // Simulation Lab Achievements
   { id: 'sim_first_mission_ach', title: 'ก้าวแรกนักทดลอง', desc: 'ผ่านภารกิจห้องปฏิบัติการจำลองด้วยตัวเองครบ 1 ภารกิจ', icon: '🧪', iconImg: './assets/icons/science.png', target: 1, type: 'has_badge', badgeId: 'sim_first_mission', rewardTitle: 'นักทดลองฝึกหัด' },
-  { id: 'sim_mechanics_master_ach', title: 'เจ้าแห่งกลศาสตร์', desc: 'พิชิตภารกิจครบทุกข้อทั้ง 3 ห้องปฏิบัติการฟิสิกส์', icon: '⚙️', iconImg: './assets/icons/physics.png', target: 1, type: 'has_badge', badgeId: 'sim_mechanics_master', rewardTitle: 'เจ้าแห่งกลศาสตร์' },
+  { id: 'sim_mechanics_master_ach', title: 'เจ้าแห่งกลศาสตร์', desc: 'พิชิตภารกิจครบทุกข้อทั้ง 4 ห้องปฏิบัติการฟิสิกส์', icon: '⚙️', iconImg: './assets/icons/physics.png', target: 1, type: 'has_badge', badgeId: 'sim_mechanics_master', rewardTitle: 'เจ้าแห่งกลศาสตร์' },
   { id: 'sim_cosmos_explorer_ach', title: 'นักสำรวจเอกภพ', desc: 'พิชิตภารกิจครบทุกข้อทั้ง 4 ห้องปฏิบัติการดาราศาสตร์', icon: '🔭', iconImg: './assets/icons/astronomy.png', target: 1, type: 'has_badge', badgeId: 'sim_cosmos_explorer', rewardTitle: 'นักสำรวจเอกภพ' },
   { id: 'sim_weather_seer_ach', title: 'ผู้หยั่งรู้ฟ้าฝน', desc: 'พิชิตภารกิจครบทุกข้อทั้ง 4 ห้องปฏิบัติการอุตุนิยมวิทยา', icon: '⛈️', iconImg: './assets/icons/meteorology.png', target: 1, type: 'has_badge', badgeId: 'sim_weather_seer', rewardTitle: 'ผู้หยั่งรู้ฟ้าฝน' }
 ];

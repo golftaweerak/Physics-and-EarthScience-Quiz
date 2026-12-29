@@ -23,7 +23,7 @@ import { db } from './firebase-config.js';
 import { escapeHtml, isSafeAvatarUrl, toSafeInt, formatLeaderboardDisplayName } from './utils.js';
 import { computeLeaderboardScore, rankLeaderboardEntries, getDailyRankDelta } from './leaderboard-utils.js';
 import { SiteConfig } from './site-config.js';
-import { resolveSimAsset } from './sims-catalog.js';
+import { resolveSimAsset, SIM_CATEGORY_LAB_SLUGS } from './sims-catalog.js';
 import { subCategoryData } from '../data/sub-category-data.js';
 import {
     getAllStats, calculateSummary, renderSummaryCards,
@@ -2594,18 +2594,18 @@ function getBadgeProgress(game, badgeId) {
         }
         case 'sim_mechanics_master': {
             const mastered = new Set(Array.isArray(state.claimedSimMastery) ? state.claimedSimMastery : []);
-            const done = ['simple-machines', 'momentum-collisions', 'work-and-energy'].filter(s => mastered.has(s)).length;
-            return { current: done, target: 3, label: 'แล็บ' };
+            const required = SIM_CATEGORY_LAB_SLUGS.physics;
+            return { current: required.filter(s => mastered.has(s)).length, target: required.length, label: 'แล็บ' };
         }
         case 'sim_cosmos_explorer': {
             const mastered = new Set(Array.isArray(state.claimedSimMastery) ? state.claimedSimMastery : []);
-            const done = ['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases'].filter(s => mastered.has(s)).length;
-            return { current: done, target: 4, label: 'แล็บ' };
+            const required = SIM_CATEGORY_LAB_SLUGS.astronomy;
+            return { current: required.filter(s => mastered.has(s)).length, target: required.length, label: 'แล็บ' };
         }
         case 'sim_weather_seer': {
             const mastered = new Set(Array.isArray(state.claimedSimMastery) ? state.claimedSimMastery : []);
-            const done = ['atmospheric-circulation', 'climate-change-energy', 'meteorological-info', 'atmospheric-stability-clouds'].filter(s => mastered.has(s)).length;
-            return { current: done, target: 4, label: 'แล็บ' };
+            const required = SIM_CATEGORY_LAB_SLUGS.meteorology;
+            return { current: required.filter(s => mastered.has(s)).length, target: required.length, label: 'แล็บ' };
         }
         default: return null;
     }

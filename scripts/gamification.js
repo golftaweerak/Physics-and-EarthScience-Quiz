@@ -20,6 +20,7 @@ import {
     MONTHLY_QUEST_POOL
 } from '../data/gamification-registry.js';
 import { quizList } from '../data/quizzes-list.js'; // Import quizList for metadata lookup
+import { SIM_CATEGORY_LAB_SLUGS } from './sims-catalog.js';
 export { BADGES, DAILY_QUESTS, ACHIEVEMENTS, SHOP_ITEMS, XP_THRESHOLDS, THEME_DEFINITIONS, WEEKLY_BOSSES, MYSTERY_CHEST_REWARDS, SKILL_TREE_PERKS, BI_WEEKLY_QUEST, BI_WEEKLY_QUEST_POOL, WEEKLY_QUEST_POOL, MONTHLY_QUEST_POOL };
 
 function getPerkLevelFromMap(perkLevels, perkId) {
@@ -2379,9 +2380,9 @@ export class Gamification {
         if (claimedMissions.length >= 1) {
             unlock('sim_first_mission');
         }
-        const physicsLabSlugs = ['simple-machines', 'momentum-collisions', 'work-and-energy'];
-        const astronomyLabSlugs = ['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases'];
-        const meteorologyLabSlugs = ['atmospheric-circulation', 'climate-change-energy', 'meteorological-info', 'atmospheric-stability-clouds'];
+        const physicsLabSlugs = SIM_CATEGORY_LAB_SLUGS.physics;
+        const astronomyLabSlugs = SIM_CATEGORY_LAB_SLUGS.astronomy;
+        const meteorologyLabSlugs = SIM_CATEGORY_LAB_SLUGS.meteorology;
         if (physicsLabSlugs.every((slug) => claimedMastery.has(slug))) {
             unlock('sim_mechanics_master');
         }

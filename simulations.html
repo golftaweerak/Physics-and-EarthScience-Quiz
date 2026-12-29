@@ -5,7 +5,7 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ห้องปฏิบัติการฟิสิกส์ &amp; วิทย์โลก</title>
+    <title>แล็บจำลองฟิสิกส์ &amp; วิทย์โลก</title>
     <meta name="description" content="ห้องปฏิบัติการจำลองเสมือนจริงฟิสิกส์ ดาราศาสตร์ และอุตุนิยมวิทยา">
     <meta name="keywords"
         content="Physics, Earth Science, Astronomy, Meteorology, Simulations, ห้องปฏิบัติการจำลอง, แบบฝึกหัดฟิสิกส์, วิทย์โลก">
@@ -40,18 +40,13 @@
     <div class="container mx-auto px-4 pb-8 md:pb-12 flex-grow">
 
         <main id="main-content" class="pt-20">
-            <!-- Hero Summary Strip -->
+            <h1 class="sr-only">แล็บจำลองฟิสิกส์ &amp; วิทย์โลก</h1>
+            <!-- Compact Hero Summary Strip (title lives in sticky navbar to avoid duplication) -->
             <div
-                class="max-w-4xl mx-auto mt-2 mb-5 text-center sm:text-left flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-1">
-                <div>
-                    <h1
-                        class="font-kanit text-lg sm:text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 dark:from-indigo-300 dark:via-cyan-300 dark:to-teal-300 leading-snug">
-                        แล็บจำลองฟิสิกส์ &amp; วิทย์โลก
-                    </h1>
-                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-                        ฟิสิกส์ • ดาราศาสตร์ • อุตุนิยมวิทยา (ธรณีวิทยาเร็ว ๆ นี้) — ทดลองอิสระไม่หักคะแนน
-                    </p>
-                </div>
+                class="max-w-4xl mx-auto mt-1 mb-3.5 text-center sm:text-left flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-1">
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 text-balance">
+                    ฟิสิกส์ • ดาราศาสตร์ • อุตุนิยมวิทยา (ธรณีวิทยาเร็ว ๆ นี้) — ทดลองอิสระไม่หักคะแนน
+                </p>
                 <a id="quick-quizbank-link" href="./index.html" aria-label="กลับสู่คลังข้อสอบ"
                     class="self-center sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold font-kanit text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:bg-white dark:hover:bg-slate-800 hover:border-indigo-400 dark:hover:border-cyan-400/60 shadow-xs transition-[background-color,border-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 whitespace-nowrap">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24"
@@ -111,29 +106,29 @@
                             </div>
                         </div>
                         <div role="group" aria-label="กรองตามหมวดวิชา"
-                            class="flex flex-wrap sm:flex-nowrap items-center gap-1 sm:gap-1.5 shrink-0">
+                            class="flex flex-nowrap items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0 shrink-0">
                             <button type="button" data-sim-category-filter="all" aria-pressed="true"
-                                class="sim-filter-chip shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold font-kanit bg-slate-800 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums cursor-pointer">
+                                class="sim-filter-chip shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold font-kanit bg-slate-800 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums cursor-pointer">
                                 <span>ทั้งหมด</span>
                                 <span data-sim-count="all" aria-label="กำลังโหลดจำนวน"
                                     class="sim-count-loading animate-pulse px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 dark:bg-slate-950/20">–</span>
                             </button>
                             <button type="button" data-sim-category-filter="physics" aria-pressed="false"
-                                class="sim-filter-chip shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 tabular-nums cursor-pointer">
+                                class="sim-filter-chip shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 tabular-nums cursor-pointer">
                                 <span class="w-2 h-2 rounded-full bg-indigo-500" aria-hidden="true"></span>
                                 <span>ฟิสิกส์</span>
                                 <span data-sim-count="physics" aria-label="กำลังโหลดจำนวน"
                                     class="sim-count-loading animate-pulse text-[11px] text-slate-500 dark:text-slate-400">–</span>
                             </button>
                             <button type="button" data-sim-category-filter="astronomy" aria-pressed="false"
-                                class="sim-filter-chip shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 tabular-nums cursor-pointer">
+                                class="sim-filter-chip shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 tabular-nums cursor-pointer">
                                 <span class="w-2 h-2 rounded-full bg-purple-500" aria-hidden="true"></span>
                                 <span>ดาราศาสตร์</span>
                                 <span data-sim-count="astronomy" aria-label="กำลังโหลดจำนวน"
                                     class="sim-count-loading animate-pulse text-[11px] text-slate-500 dark:text-slate-400">–</span>
                             </button>
                             <button type="button" data-sim-category-filter="meteorology" aria-pressed="false"
-                                class="sim-filter-chip shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 tabular-nums cursor-pointer">
+                                class="sim-filter-chip shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 tabular-nums cursor-pointer">
                                 <span class="w-2 h-2 rounded-full bg-teal-500" aria-hidden="true"></span>
                                 <span>อุตุนิยมวิทยา</span>
                                 <span data-sim-count="meteorology" aria-label="กำลังโหลดจำนวน"
@@ -174,7 +169,18 @@
                 </template>
             </search>
 
-            <!-- Expanded Simulation Categories Grid (No collapsed accordions) -->
+            <!-- Accordion Toolbar -->
+            <div id="sim-accordion-toolbar" class="max-w-4xl mx-auto mb-3 flex items-center justify-between gap-2 px-1">
+                <p id="sim-accordion-hint" class="text-xs font-kanit text-slate-600 dark:text-slate-400">
+                    แตะหมวดวิชาเพื่อเปิดดูแล็บ
+                </p>
+                <button type="button" id="sim-toggle-all-btn" aria-pressed="false"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-kanit font-bold text-slate-700 dark:text-slate-200 bg-white/85 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700/80 hover:bg-white dark:hover:bg-slate-800 hover:border-indigo-400 dark:hover:border-cyan-400/60 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 cursor-pointer">
+                    <span id="sim-toggle-all-label">กางทั้งหมด</span>
+                </button>
+            </div>
+
+            <!-- Collapsible Simulation Categories Grid (Starts collapsed by default) -->
             <div id="sim-categories-container" class="max-w-4xl mx-auto space-y-6 mb-24">
                 <div id="sim-categories-placeholder" class="space-y-4 py-4" aria-busy="true"
                     aria-label="กำลังเตรียมรายการแล็บ">
@@ -232,8 +238,8 @@
             </svg>
         </div>
         <div>
-            <p id="sync-toast-title" class="text-sm font-bold font-kanit">บันทึกข้อมูลแล้ว</p>
-            <p id="sync-toast-subtitle" class="text-xs text-gray-300">ซิงค์กับ Cloud เรียบร้อย</p>
+            <p id="sync-toast-title" class="text-sm font-bold font-kanit"></p>
+            <p id="sync-toast-subtitle" class="text-xs text-gray-300"></p>
         </div>
     </div>
 

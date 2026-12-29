@@ -55,12 +55,17 @@ function flattenItems(items) {
 }
 
 describe('Simulations catalog & asset discipline', () => {
-  it('defines 3 categories (3 physics, 4 astronomy, 4 meteorology) totaling 11 live labs', () => {
+  it('defines 3 categories (4 physics, 4 astronomy, 4 meteorology) totaling 12 live labs with clean titles (no 3 มิติ / 3D)', () => {
     expect(SIM_CATEGORIES.map((c) => c.id)).toEqual(['physics', 'astronomy', 'meteorology']);
-    expect(SIM_CATALOG).toHaveLength(11);
-    expect(SIM_CATALOG.filter((s) => s.category === 'physics')).toHaveLength(3);
+    expect(SIM_CATALOG).toHaveLength(12);
+    expect(SIM_CATALOG.filter((s) => s.category === 'physics')).toHaveLength(4);
     expect(SIM_CATALOG.filter((s) => s.category === 'astronomy')).toHaveLength(4);
     expect(SIM_CATALOG.filter((s) => s.category === 'meteorology')).toHaveLength(4);
+    for (const sim of SIM_CATALOG) {
+      expect(sim.titleTh).not.toContain('3 มิติ');
+      expect(sim.shortTitleTh).not.toContain('3 มิติ');
+      expect(sim.titleEn).not.toMatch(/\b3D\b/);
+    }
   });
 
   it('maps every category and lab icon to an existing PNG under public/assets/icons/', () => {
@@ -183,7 +188,7 @@ describe('Click-to-launch sim embed card & isRemedial zero-DOM guard', () => {
   });
 
   it('forces view=diagram inside ?embed=1 for all 3 physics labs (overrides query) but not for non-physics labs', () => {
-    for (const lab of ['simple-machines', 'momentum-collisions', 'work-and-energy']) {
+    for (const lab of ['mechanical-equilibrium', 'simple-machines', 'momentum-collisions', 'work-and-energy']) {
       const urls = buildSimUrls({ lab, query: 'sub=1A&view=3d&g=10' }, { colorMode: 'dark', shopTheme: null });
       const params = new URL(urls.embedUrl).searchParams;
       expect(params.get('embed')).toBe('1');
@@ -265,10 +270,10 @@ describe('Click-to-launch sim embed card & isRemedial zero-DOM guard', () => {
 });
 
 describe('Pilot sim schema coverage across data/**/*-data.js', () => {
-  it('validates every sim entry and confirms all 11 labs are wired to real quiz questions', async () => {
+  it('validates every sim entry and confirms all 12 labs are wired to real quiz questions', async () => {
     const files = collectDataFiles(path.join(ROOT_DIR, 'data'));
     const foundSims = [];
-    const physicsLabs = new Set(['simple-machines', 'momentum-collisions', 'work-and-energy']);
+    const physicsLabs = new Set(['mechanical-equilibrium', 'simple-machines', 'momentum-collisions', 'work-and-energy']);
 
     for (const file of files) {
       const text = fs.readFileSync(file, 'utf8');
@@ -307,6 +312,7 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
     expect(header).not.toContain('11 แล็บ');
 
     const menu = readRepoFile('scripts/menu-handler.js');
+    expect(menu).toContain('แล็บจำลองฟิสิกส์ & วิทย์โลก');
     expect(menu).toContain('ห้องปฏิบัติการจำลองเสมือนจริง');
     expect(menu).toContain('กลับสู่คลังข้อสอบ (หน้าแรก)');
     expect(menu).not.toContain('(11 Labs)');
@@ -326,6 +332,9 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
 
   it('ships student-friendly initial HTML on simulations.html and index.html (loading dashes, hidden sync toast, md kbd hint)', () => {
     const simsHtml = readRepoFile('simulations.html');
+    expect(simsHtml).toContain('<title>แล็บจำลองฟิสิกส์ &amp; วิทย์โลก</title>');
+    expect(simsHtml).toContain('<h1 class="sr-only">แล็บจำลองฟิสิกส์ &amp; วิทย์โลก</h1>');
+    expect(simsHtml).toContain('overflow-x-auto no-scrollbar');
     expect(simsHtml).toContain('แล็บจำลองฟิสิกส์ &amp; วิทย์โลก');
     expect(simsHtml).toContain('ธรณีวิทยาเร็ว ๆ นี้');
     expect(simsHtml).toContain('ไม่หักคะแนน');
@@ -337,15 +346,20 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
     expect(simsHtml).toMatch(/id="sync-toast"[^>]*aria-hidden="true"[^>]*inert/);
     expect(simsHtml).toContain('id="sync-toast-title"');
     expect(simsHtml).toContain('id="sync-toast-subtitle"');
+    expect(simsHtml).not.toContain('บันทึกข้อมูลแล้ว');
+    expect(simsHtml).not.toContain('ซิงค์กับ Cloud เรียบร้อย');
 
     const indexHtml = readRepoFile('index.html');
     expect(indexHtml).toMatch(/id="sync-toast"[^>]*aria-hidden="true"[^>]*inert/);
     expect(indexHtml).toContain('id="sync-toast-title"');
     expect(indexHtml).toContain('id="sync-toast-subtitle"');
+    expect(indexHtml).not.toContain('บันทึกข้อมูลแล้ว');
+    expect(indexHtml).not.toContain('ซิงค์กับ Cloud เรียบร้อย');
     expect(indexHtml).toContain('id="quick-simulations-link"');
     expect(indexHtml).toContain('href="./simulations.html"');
     expect(indexHtml).toContain('แล็บจำลอง');
     expect(indexHtml).toContain('grid grid-cols-2 sm:grid-cols-4 gap-2');
+    expect(indexHtml).toContain('overflow-x-auto no-scrollbar');
     expect(indexHtml).toMatch(/id="quiz-search-kbd"[^>]*hidden md:inline-flex/);
     expect(indexHtml).toMatch(/data-status-count="all"[^>]*>–<\/span>/);
     expect(indexHtml).toMatch(/data-status-count="in_progress"[^>]*>–<\/span>/);
@@ -378,6 +392,11 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
     expect(filterSimCatalog('เมฆฝน', 'all').map((s) => s.slug)).toContain('atmospheric-stability-clouds');
     expect(filterSimCatalog('โลกร้อน', 'all').map((s) => s.slug)).toContain('climate-change-energy');
     expect(filterSimCatalog('รอก', 'all').map((s) => s.slug)).toContain('simple-machines');
+    expect(filterSimCatalog('สมดุลกล', 'all').map((s) => s.slug)).toContain('mechanical-equilibrium');
+    expect(filterSimCatalog('บันได', 'all').map((s) => s.slug)).toContain('mechanical-equilibrium');
+    expect(filterSimCatalog('ลามี', 'all').map((s) => s.slug)).toContain('mechanical-equilibrium');
+    expect(filterSimCatalog('แรงตึงเชือก', 'all').map((s) => s.slug)).toContain('mechanical-equilibrium');
+    expect(filterSimCatalog('ล้มคว่ำ', 'all').map((s) => s.slug)).toContain('mechanical-equilibrium');
     expect(filterSimCatalog('Polaris', 'astronomy')).toHaveLength(0);
   });
 
@@ -402,39 +421,95 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
       initializeSimulationsPage();
 
       // Real counts populated and loading state removed
-      expect(document.querySelector('[data-sim-count="all"]').textContent).toBe('11');
-      expect(document.querySelector('[data-sim-count="physics"]').textContent).toBe('3');
+      expect(document.querySelector('[data-sim-count="all"]').textContent).toBe('12');
+      expect(document.querySelector('[data-sim-count="physics"]').textContent).toBe('4');
       expect(document.querySelector('[data-sim-count="astronomy"]').textContent).toBe('4');
       expect(document.querySelector('[data-sim-count="meteorology"]').textContent).toBe('4');
       expect(document.querySelectorAll('.sim-count-loading')).toHaveLength(0);
 
-      // Grade pill, reward summary & Geology coming-soon strip rendered
+      // All 3 category accordions start collapsed by default on Mobile
+      const mobileToggles = Array.from(document.querySelectorAll('.section-accordion button.section-toggle'));
+      expect(mobileToggles).toHaveLength(3);
+      expect(mobileToggles.every((btn) => btn.getAttribute('aria-expanded') === 'false')).toBe(true);
+      expect(document.getElementById('sim-content-physics').inert).toBe(true);
+
+      // Grade pill, reward summary (with guest reassurance) & Geology coming-soon strip rendered
       expect(document.getElementById('sim-overall-progress').textContent).toContain('+25 XP');
+      expect(document.getElementById('sim-overall-progress').textContent).toContain('บันทึกอัตโนมัติในเครื่อง');
       expect(document.getElementById('sim-geology-coming-soon')).not.toBeNull();
       expect(document.getElementById('sim-categories-container').textContent).toContain('ม.4');
 
+      // Balanced 2x2 grids for all three 4-card categories
+      const physGrid = document.querySelector('#sim-content-physics .sim-category-grid');
+      const astroGrid = document.querySelector('#sim-content-astronomy .sim-category-grid');
+      const meteoGrid = document.querySelector('#sim-content-meteorology .sim-category-grid');
+      expect(physGrid.className).toContain('md:grid-cols-2');
+      expect(physGrid.className).not.toContain('lg:grid-cols-3');
+      expect(astroGrid.className).toContain('md:grid-cols-2');
+      expect(astroGrid.className).not.toContain('lg:grid-cols-3');
+      expect(meteoGrid.className).toContain('md:grid-cols-2');
+      expect(meteoGrid.className).not.toContain('lg:grid-cols-3');
+
+      // Card titles are never clamped with line-clamp-2
+      expect(document.querySelectorAll('.sim-card h3.line-clamp-2')).toHaveLength(0);
+
+      // Quick jump bar starts hidden at scrollY === 0
+      const quickBar = document.getElementById('sim-quick-jump-bar');
+      expect(quickBar).not.toBeNull();
+      expect(quickBar.classList.contains('opacity-0')).toBe(true);
+      expect(quickBar.hasAttribute('inert')).toBe(true);
+
       // Mobile cards open in same tab (no target="_blank")
       const mobileCards = Array.from(document.querySelectorAll('.sim-card'));
-      expect(mobileCards).toHaveLength(11);
+      expect(mobileCards).toHaveLength(12);
       expect(mobileCards.every((c) => !c.hasAttribute('target'))).toBe(true);
 
-      // Typing & clearing search MUST keep `hidden` on #sim-search-kbd so it never leaks on mobile
+      // Click Physics toggle expands Physics only; toggle-all expands & collapses all
+      document.getElementById('sim-toggle-physics').click();
+      expect(document.getElementById('sim-toggle-physics').getAttribute('aria-expanded')).toBe('true');
+      expect(document.getElementById('sim-content-physics').inert).toBe(false);
+      expect(document.getElementById('sim-toggle-astronomy').getAttribute('aria-expanded')).toBe('false');
+
+      const toggleAllBtn = document.getElementById('sim-toggle-all-btn');
+      toggleAllBtn.click();
+      expect(Array.from(document.querySelectorAll('.section-accordion button.section-toggle')).every((b) => b.getAttribute('aria-expanded') === 'true')).toBe(true);
+      expect(document.getElementById('sim-toggle-all-label').textContent).toBe('พับทั้งหมด');
+      toggleAllBtn.click();
+      expect(Array.from(document.querySelectorAll('.section-accordion button.section-toggle')).every((b) => b.getAttribute('aria-expanded') === 'false')).toBe(true);
+      expect(document.getElementById('sim-toggle-all-label').textContent).toBe('กางทั้งหมด');
+
+      // Typing search auto-expands matching category; clearing collapses back; kbd stays hidden on mobile
       const input = document.getElementById('sim-search-input');
       const kbd = document.getElementById('sim-search-kbd');
-      input.value = 'คาน';
+      input.value = 'บันได';
       input.dispatchEvent(new Event('input'));
+      expect(document.getElementById('sim-toggle-physics').getAttribute('aria-expanded')).toBe('true');
       expect(kbd.classList.contains('hidden')).toBe(true);
       expect(kbd.classList.contains('md:inline-flex')).toBe(false);
       input.value = '';
       input.dispatchEvent(new Event('input'));
+      expect(document.getElementById('sim-toggle-physics').getAttribute('aria-expanded')).toBe('false');
       expect(kbd.classList.contains('hidden')).toBe(true);
       expect(kbd.classList.contains('md:inline-flex')).toBe(true);
 
-      // Desktop cards open in new tab (target="_blank")
+      // Filter chip auto-expands target category
+      document.querySelector('[data-sim-category-filter="physics"]').click();
+      expect(document.getElementById('sim-toggle-physics').getAttribute('aria-expanded')).toBe('true');
+      document.querySelector('[data-sim-category-filter="all"]').click();
+      expect(Array.from(document.querySelectorAll('.section-accordion button.section-toggle')).every((b) => b.getAttribute('aria-expanded') === 'false')).toBe(true);
+
+      // Sidebar jump auto-expands target category
+      window.dispatchEvent(new CustomEvent('sim-sidebar-jump', { detail: { categoryId: 'meteorology' } }));
+      expect(document.getElementById('sim-toggle-meteorology').getAttribute('aria-expanded')).toBe('true');
+
+      // Desktop starts collapsed too & cards open in new tab (target="_blank") without redundant "(แท็บใหม่)" text
       isMobile = false;
       initializeSimulationsPage();
+      const desktopToggles = Array.from(document.querySelectorAll('.section-accordion button.section-toggle'));
+      expect(desktopToggles.every((b) => b.getAttribute('aria-expanded') === 'false')).toBe(true);
       const desktopCards = Array.from(document.querySelectorAll('.sim-card'));
       expect(desktopCards.every((c) => c.getAttribute('target') === '_blank')).toBe(true);
+      expect(desktopCards.every((c) => !c.textContent.includes('(แท็บใหม่)'))).toBe(true);
     } finally {
       window.matchMedia = originalMatchMedia;
       document.getElementById('sim-quick-jump-bar')?.remove();

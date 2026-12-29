@@ -210,6 +210,11 @@ export const quizItems = [
     tolerance: 0.1,
     hint: "องค์ประกอบในแนวดิ่งของแรงตึงจากเชือกทั้งสองเส้นรวมกันต้องเท่ากับน้ำหนักของวัตถุ",
     explanation: "จากสมดุลในแนวดิ่ง: \\(2T \\cos(45°) = mg = 10(10) = 100\\). \\(2T(0.707) = 100 \\implies T = 100 / (2 \\times 0.707) \\approx 70.7\\) N.",
+    sim: {
+      lab: "mechanical-equilibrium",
+      query: "sub=1A&view=diagram&fbd=1&g=10&m=10&th1=45&th2=45&tmax=200",
+      caption: "สังเกตแผนภาพสมดุลแรงตึงเชือกสมมาตรมุม 45° มวล 10 kg (g = 10) ได้ T₁ = T₂ ≈ 70.7 N"
+    },
     subCategory: {
       main: MAIN_CATEGORY,
       specific: LO_8
