@@ -1,0 +1,40 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}
+    \begin{axis}[
+        lullaAxis,
+        width=9.2cm,
+        height=6.2cm,
+        xmin=0, xmax=260,
+        ymin=0, ymax=21000,
+        xtick={0,50,100,150,200,250},
+        ytick={0,5000,10000,15000,20000},
+        yticklabels={0,{5,000},{10,000},{15,000},{20,000}},
+        xlabel={ระยะทางจากโลก $d$ (Mpc)},
+        ylabel={ความเร็วถอยห่าง $v$ (km/s)},
+        grid=both,
+        grid style={dotted, tbmuted!55},
+        major grid style={densely dotted, tbmuted!75},
+        axis line style={-{Stealth[length=5pt]}, line width=0.95pt, color=tbink},
+        scaled ticks=false,
+        tick label style={font=\small, text=tbink},
+        legend pos=north west,
+        legend style={font=\small, draw=tbrule, fill=white, fill opacity=0.95, text opacity=1}
+    ]
+        \addplot[navy, solid, line width=1.45pt, domain=0:250] {80*x};
+        \addlegendentry{เอกภพ P}
+        \addplot[rose, dashed, line width=1.45pt, domain=0:250] {50*x};
+        \addlegendentry{เอกภพ Q}
+
+        \addplot[only marks, mark=*, mark size=2.6pt, mark options={fill=navy, draw=white, line width=0.5pt}] coordinates {(200,16000)};
+        \addplot[only marks, mark=square*, mark size=2.4pt, mark options={fill=rose, draw=white, line width=0.5pt}] coordinates {(200,10000)};
+
+        \draw[dotted, line width=0.8pt, tbmuted] (axis cs:200,0) -- (axis cs:200,16000);
+        \draw[dotted, line width=0.8pt, tbmuted] (axis cs:0,16000) -- (axis cs:200,16000);
+
+        \node[labelbox, text=navy, anchor=south east] at (axis cs:196,16400) {$(200,\;16{,}000)$};
+        \node[labelbox, text=rose, anchor=north west] at (axis cs:170,9200) {$(200,\;10{,}000)$};
+    \end{axis}
+\end{tikzpicture}
+\end{document}

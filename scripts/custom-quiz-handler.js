@@ -190,12 +190,91 @@ export function selectBalancedRemedialQuestions(groupedQuestions, selectedChapte
 }
 
 /**
+ * Selects MCQ and fill-in questions for Hybrid Remedial Mode evenly across sub-topic buckets.
+ * Returns MCQs first, followed by fill-in questions.
+ */
+export function selectHybridRemedialQuestions(
+    groupedQuestions,
+    selectedChapterKeys,
+    selectedTopicKeys,
+    mcqCount = 5,
+    fillInCount = 5
+) {
+    const sampleFromField = (fieldName, targetCount) => {
+        const seen = new Set();
+        const buckets = new Map();
+
+        for (const [subjectKey, chaptersMap] of Object.entries(groupedQuestions || {})) {
+            for (const [chapterTitle, topicsMap] of Object.entries(chaptersMap || {})) {
+                const chapterKey = `${subjectKey}___${chapterTitle}`;
+                const isChapterSelected = selectedChapterKeys.has(chapterKey);
+
+                for (const [topicName, topicData] of Object.entries(topicsMap || {})) {
+                    const topicKey = `${chapterKey}___${topicName}`;
+                    if (!isChapterSelected && !selectedTopicKeys.has(topicKey)) continue;
+
+                    const list = topicData?.[fieldName] || [];
+                    for (const q of list) {
+                        if (!q || !q.question || seen.has(q.question)) continue;
+                        seen.add(q.question);
+
+                        const bucketKey = getRemedialBucketKey(q, subjectKey, chapterTitle, topicName);
+                        if (!buckets.has(bucketKey)) {
+                            buckets.set(bucketKey, []);
+                        }
+                        buckets.get(bucketKey).push(q);
+                    }
+                }
+            }
+        }
+
+        const totalAvailable = seen.size;
+        if (totalAvailable < targetCount) {
+            return { chosen: [], totalAvailable, bucketCount: buckets.size };
+        }
+
+        const bucketQueues = Array.from(buckets.values()).map(list => shuffleInPlace([...list]));
+        shuffleInPlace(bucketQueues);
+
+        const chosen = [];
+        while (chosen.length < targetCount && bucketQueues.length > 0) {
+            shuffleInPlace(bucketQueues);
+            for (let i = bucketQueues.length - 1; i >= 0 && chosen.length < targetCount; i--) {
+                const queue = bucketQueues[i];
+                if (queue.length > 0) {
+                    chosen.push(queue.pop());
+                }
+                if (queue.length === 0) {
+                    bucketQueues.splice(i, 1);
+                }
+            }
+        }
+
+        return { chosen: shuffleInPlace(chosen), totalAvailable, bucketCount: buckets.size };
+    };
+
+    const mcqRes = sampleFromField('remedialMcq', mcqCount);
+    const fillInRes = sampleFromField('fillIn', fillInCount);
+
+    return {
+        chosen: [...mcqRes.chosen, ...fillInRes.chosen],
+        chosenMcq: mcqRes.chosen,
+        chosenFillIn: fillInRes.chosen,
+        totalMcqAvailable: mcqRes.totalAvailable,
+        totalFillInAvailable: fillInRes.totalAvailable,
+        mcqBucketCount: mcqRes.bucketCount,
+        fillInBucketCount: fillInRes.bucketCount,
+    };
+}
+
+/**
  * Builds and deduplicates the grouped questions structure across subjects, chapters, and topics.
  */
 export function buildGroupedQuizData(allQuestions) {
     const grouped = {};
     const seenKeys = new Set();
     const seenFillInKeys = new Set();
+    const seenRemedialMcqKeys = new Set();
 
     for (const q of allQuestions) {
         if (!q || !q.subCategory) continue;
@@ -221,7 +300,7 @@ export function buildGroupedQuizData(allQuestions) {
 
         for (const topic of topics) {
             if (!grouped[subjectKey][mainKey][topic]) {
-                grouped[subjectKey][mainKey][topic] = { theory: [], calculation: [], fillIn: [] };
+                grouped[subjectKey][mainKey][topic] = { theory: [], calculation: [], fillIn: [], remedialMcq: [] };
             }
 
             if (!q.isRemedialOnly) {
@@ -229,6 +308,12 @@ export function buildGroupedQuizData(allQuestions) {
                 if (!seenKeys.has(dedupKey)) {
                     seenKeys.add(dedupKey);
                     grouped[subjectKey][mainKey][topic][questionType].push(q);
+                }
+            } else if (!isFillInOnly) {
+                const remedialMcqDedupKey = `${subjectKey}___${mainKey}___${topic}___remedialMcq___${q.question}`;
+                if (!seenRemedialMcqKeys.has(remedialMcqDedupKey)) {
+                    seenRemedialMcqKeys.add(remedialMcqDedupKey);
+                    grouped[subjectKey][mainKey][topic].remedialMcq.push(q);
                 }
             }
 
@@ -378,6 +463,7 @@ async function createAndSaveCustomQuiz(quizData) {
         categoryDisplay: quizData.categoryDisplay || 'แบบทดสอบที่สร้างเอง',
         isRemedial: quizData.isRemedial || false,
         passingScore: quizData.passingScore || null,
+        remedialRule: quizData.remedialRule || null,
         storageKey: `quizState-${customId}`,
         icon: quizData.icon || (quizData.isRemedial ? './assets/icons/exam-time.png' : './assets/icons/dices.png'), // Default icon for custom/remedial quizzes
         altText: quizData.altText || (quizData.isRemedial ? 'ไอคอนสอบซ่อม' : 'ไอคอนแบบทดสอบที่สร้างเอง')
@@ -737,8 +823,14 @@ export function initializeCustomQuizHandler() {
 
         const isRemedial = Boolean(quiz?.isRemedial || progress.isRemedial);
         const passingScore = Number(quiz?.passingScore || progress.passingScore) || 3;
+        const remedialSplit = progress.remedialSplit || null;
+        const isSplitRemedial = Boolean(remedialSplit || quiz?.remedialRule?.mode === 'split');
         const remedialFailedReason = progress.remedialFailedReason || null;
-        const remedialPassed = isRemedial && !remedialFailedReason && (progress.remedialPassed || progress.score >= passingScore);
+        const remedialPassed = isRemedial && !remedialFailedReason && (
+            remedialSplit
+                ? Boolean(remedialSplit.isPassed)
+                : (progress.remedialPassed || progress.score >= passingScore)
+        );
 
         let progressText;
         let progressBarColor;
@@ -754,11 +846,20 @@ export function initializeCustomQuizHandler() {
                 progressBarColor = 'bg-red-600';
                 displayPercent = 100;
             } else if (remedialPassed) {
-                progressText = `ผ่านสอบซ่อมแล้ว (${progress.score}/${passingScore})`;
+                progressText = isSplitRemedial && remedialSplit
+                    ? `ผ่านสอบซ่อมแล้ว (กา ${remedialSplit.mcqCorrect}/${remedialSplit.mcqTotal} · เขียน ${remedialSplit.fillInCorrect}/${remedialSplit.fillInTotal})`
+                    : `ผ่านสอบซ่อมแล้ว (${progress.score}/${passingScore})`;
                 progressBarColor = 'bg-green-500';
                 displayPercent = 100;
+            } else if (progress.isExpired) {
+                progressText = isSplitRemedial && remedialSplit
+                    ? `หมดเวลาสอบซ่อม (กา ${remedialSplit.mcqCorrect}/${remedialSplit.mcqTotal} · เขียน ${remedialSplit.fillInCorrect}/${remedialSplit.fillInTotal})`
+                    : `หมดเวลาสอบซ่อม (${progress.score}/${progress.totalQuestions})`;
+                progressBarColor = 'bg-red-500';
             } else {
-                progressText = `ยังไม่ผ่านสอบซ่อม (${progress.score}/${progress.totalQuestions})`;
+                progressText = isSplitRemedial && remedialSplit
+                    ? `ยังไม่ผ่านสอบซ่อม (กา ${remedialSplit.mcqCorrect}/${remedialSplit.mcqTotal} · เขียน ${remedialSplit.fillInCorrect}/${remedialSplit.fillInTotal})`
+                    : `ยังไม่ผ่านสอบซ่อม (${progress.score}/${progress.totalQuestions})`;
                 progressBarColor = 'bg-red-500';
             }
         } else {
@@ -920,6 +1021,7 @@ export function initializeCustomQuizHandler() {
         const theoryCount = counts.theory || 0;
         const calcCount = counts.calculation || 0;
         const fillInCount = counts.fillIn || 0;
+        const remedialMcqCount = counts.remedialMcq || 0;
         const disabled = totalCount === 0;
 
         const escapeAttr = (str) => escapeHtml(String(str ?? ''));
@@ -927,6 +1029,9 @@ export function initializeCustomQuizHandler() {
 
         if (isRemedialMode) {
             const remedialDisabled = fillInCount === 0;
+            const remedialBadgeLabel = remedialMcqCount > 0
+                ? `ข้อกา ${remedialMcqCount} + ข้อเขียน ${fillInCount}`
+                : `ข้อเขียน ${fillInCount} ข้อ`;
             return `
                 <label class="specific-topic-control flex items-center justify-between py-2.5 px-4 border-t border-gray-200 dark:border-gray-700/50 hover:bg-gray-100/60 dark:hover:bg-gray-700/40 cursor-pointer transition-colors ${remedialDisabled ? 'opacity-40 pointer-events-none' : ''}">
                     <div class="flex items-center gap-3 flex-grow min-w-0 pr-2">
@@ -934,7 +1039,7 @@ export function initializeCustomQuizHandler() {
                         <span class="font-medium text-gray-700 dark:text-gray-200 text-sm truncate">${displayTopic}</span>
                     </div>
                     <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${fillInCount > 0 ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-gray-100 text-gray-400 dark:bg-gray-800 dark:text-gray-500'} flex-shrink-0">
-                        ข้อเขียน ${fillInCount} ข้อ
+                        ${remedialBadgeLabel}
                     </span>
                 </label>`;
         }
@@ -982,14 +1087,19 @@ export function initializeCustomQuizHandler() {
             const checkedTopics = Array.from(document.querySelectorAll('#custom-quiz-category-selection input.remedial-topic-checkbox:checked'));
             const checkedChapters = Array.from(document.querySelectorAll('#custom-quiz-category-selection input.remedial-chapter-checkbox:checked'));
             const hasSelection = checkedTopics.length > 0 || checkedChapters.length > 0;
-            if (totalCountDisplay) totalCountDisplay.textContent = hasSelection ? "5" : "0";
+            let hybridInfo = null;
+            if (hasSelection && quizDataCache && quizDataCache._grouped) {
+                const selectedChapterKeys = new Set(checkedChapters.map(cb => `${cb.dataset.subject}___${cb.dataset.chapter}`));
+                const selectedTopicKeys = new Set(checkedTopics.map(cb => `${cb.dataset.subject}___${cb.dataset.chapter}___${cb.dataset.specific}`));
+                hybridInfo = selectHybridRemedialQuestions(quizDataCache._grouped, selectedChapterKeys, selectedTopicKeys, 5, 5);
+            }
+            const isHybridReady = Boolean(hybridInfo && hybridInfo.totalMcqAvailable >= 5);
+            if (totalCountDisplay) totalCountDisplay.textContent = hasSelection ? (isHybridReady ? "10" : "5") : "0";
             if (badgeConditionEl) {
                 if (!hasSelection) {
                     badgeConditionEl.classList.add('hidden');
-                } else if (quizDataCache && quizDataCache._grouped) {
-                    const selectedChapterKeys = new Set(checkedChapters.map(cb => `${cb.dataset.subject}___${cb.dataset.chapter}`));
-                    const selectedTopicKeys = new Set(checkedTopics.map(cb => `${cb.dataset.subject}___${cb.dataset.chapter}___${cb.dataset.specific}`));
-                    const { totalAvailable } = selectBalancedRemedialQuestions(quizDataCache._grouped, selectedChapterKeys, selectedTopicKeys, 5);
+                } else if (hybridInfo) {
+                    const totalAvailable = hybridInfo.totalFillInAvailable;
                     const contentContainer = badgeConditionEl.querySelector('#badge-content-container') || badgeConditionEl.querySelector('div.flex');
                     badgeConditionEl.classList.remove('hidden', 'opacity-0', 'translate-y-[-20px]', 'bg-white/95', 'dark:bg-gray-800/95', 'bg-yellow-50/95', 'dark:bg-yellow-900/80', 'border-yellow-400', 'bg-green-50/95', 'dark:bg-green-900/90', 'border-green-500');
                     badgeConditionEl.classList.add('opacity-100', 'translate-y-0');
@@ -1004,6 +1114,19 @@ export function initializeCustomQuizHandler() {
                                 <div>
                                     <p class="font-bold text-gray-800 dark:text-gray-100 text-sm">ข้อเขียนยังไม่พอ</p>
                                     <p class="text-xs text-gray-600 dark:text-gray-300 mt-1">คลังข้อเขียนที่เลือกมี ${totalAvailable} ข้อ (ต้องการอย่างน้อย 5 ข้อ กรุณาเลือกบทเพิ่ม)</p>
+                                </div>
+                            `;
+                        }
+                    } else if (isHybridReady) {
+                        badgeConditionEl.classList.add('bg-green-50/95', 'dark:bg-green-900/90', 'border-green-500');
+                        if (contentContainer) {
+                            contentContainer.innerHTML = `
+                                <svg class="h-6 w-6 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <div>
+                                    <p class="font-bold text-gray-800 dark:text-gray-100 text-sm">พร้อมสอบซ่อมแล้ว</p>
+                                    <p class="text-xs text-gray-600 dark:text-gray-300 mt-1">พร้อมสุ่มข้อกา 5 ข้อ + ข้อเขียน 5 ข้อ (15 นาที · ผ่านเกณฑ์ กา ≥ 3/5 และ เขียน ≥ 3/5)</p>
                                 </div>
                             `;
                         }
@@ -1624,9 +1747,10 @@ export function initializeCustomQuizHandler() {
                         let chapterTotalCount = 0;
                         let chapterTotalFillIn = 0;
                         const topicControlsHTML = topics.map(topic => {
-                            const counts = groupedQuestions[subjectKey]?.[chapter.title]?.[topic] || { theory: [], calculation: [], fillIn: [] };
+                            const counts = groupedQuestions[subjectKey]?.[chapter.title]?.[topic] || { theory: [], calculation: [], fillIn: [], remedialMcq: [] };
                             const topicTotal = counts.theory.length + counts.calculation.length;
                             const topicFillIn = counts.fillIn ? counts.fillIn.length : 0;
+                            const topicRemedialMcq = counts.remedialMcq ? counts.remedialMcq.length : 0;
                             chapterTotalCount += topicTotal;
                             chapterTotalFillIn += topicFillIn;
 
@@ -1634,6 +1758,7 @@ export function initializeCustomQuizHandler() {
                                 theory: counts.theory.length,
                                 calculation: counts.calculation.length,
                                 fillIn: topicFillIn,
+                                remedialMcq: topicRemedialMcq,
                                 total: topicTotal
                             }, isBasicSubject);
                         }).join('');
@@ -1689,6 +1814,7 @@ export function initializeCustomQuizHandler() {
                             const counts = chapterData[topic];
                             const topicTotal = counts.theory.length + counts.calculation.length;
                             const topicFillIn = counts.fillIn ? counts.fillIn.length : 0;
+                            const topicRemedialMcq = counts.remedialMcq ? counts.remedialMcq.length : 0;
                             chapterTotalCount += topicTotal;
                             chapterTotalFillIn += topicFillIn;
 
@@ -1696,6 +1822,7 @@ export function initializeCustomQuizHandler() {
                                 theory: counts.theory.length,
                                 calculation: counts.calculation.length,
                                 fillIn: topicFillIn,
+                                remedialMcq: topicRemedialMcq,
                                 total: topicTotal
                             }, isBasicSubject);
                         }).join('');
@@ -2246,12 +2373,15 @@ export function initializeCustomQuizHandler() {
             const selectedChapterKeys = new Set(checkedChapters.map(cb => `${cb.dataset.subject}___${cb.dataset.chapter}`));
             const selectedTopicKeys = new Set(checkedTopics.map(cb => `${cb.dataset.subject}___${cb.dataset.chapter}___${cb.dataset.specific}`));
 
-            const { chosen: chosen5, totalAvailable } = selectBalancedRemedialQuestions(
+            const hybridSelection = selectHybridRemedialQuestions(
                 quizDataCache._grouped,
                 selectedChapterKeys,
                 selectedTopicKeys,
+                5,
                 5
             );
+            const useHybridMode = hybridSelection.totalMcqAvailable >= 5;
+            const totalAvailable = hybridSelection.totalFillInAvailable;
 
             if (totalAvailable < 5) {
                 showToast(
@@ -2264,8 +2394,17 @@ export function initializeCustomQuizHandler() {
                 return;
             }
 
+            const chosenQuestions = useHybridMode
+                ? hybridSelection.chosen
+                : selectBalancedRemedialQuestions(
+                    quizDataCache._grouped,
+                    selectedChapterKeys,
+                    selectedTopicKeys,
+                    5
+                ).chosen;
+
             // Reconstruct scenario text if needed
-            const reconstructed = chosen5.map(q => {
+            const reconstructed = chosenQuestions.map(q => {
                 if (q.scenarioId && scenarios && typeof scenarios.has === 'function' && scenarios.has(q.scenarioId)) {
                     const scenario = scenarios.get(q.scenarioId);
                     if (scenario) {
@@ -2295,13 +2434,18 @@ export function initializeCustomQuizHandler() {
             const remedialQuiz = await createAndSaveCustomQuiz({
                 title: remedialTitle,
                 questions: reconstructed,
-                description: `โหมดสอบซ่อม: สุ่มข้อเขียน 5 ข้อ (จับเวลารวม 10 นาที | ผ่านเกณฑ์ 3/5 ข้อ)`,
+                description: useHybridMode
+                    ? `โหมดสอบซ่อม: สุ่มข้อกา 5 ข้อ + ข้อเขียน 5 ข้อ (จับเวลารวม 15 นาที | ผ่านเกณฑ์ ข้อกา ≥ 3/5 และ ข้อเขียน ≥ 3/5)`
+                    : `โหมดสอบซ่อม: สุ่มข้อเขียน 5 ข้อ (จับเวลารวม 10 นาที | ผ่านเกณฑ์ 3/5 ข้อ)`,
                 timerMode: 'overall',
-                customTime: 600, // 10 minutes
+                customTime: useHybridMode ? 900 : 600,
                 category: 'Custom',
                 categoryDisplay: 'แบบทดสอบสอบซ่อม',
                 isRemedial: true,
-                passingScore: 3
+                passingScore: useHybridMode ? 6 : 3,
+                remedialRule: useHybridMode
+                    ? { mode: 'split', mcqTotal: 5, mcqPass: 3, fillInTotal: 5, fillInPass: 3 }
+                    : null
             });
 
             customQuizModal.close();

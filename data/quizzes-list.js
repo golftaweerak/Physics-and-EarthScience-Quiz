@@ -1866,6 +1866,19 @@ export const quizList = [
     "category": "PosnAstroJunior"
   },
   {
+    "id": "posn_astro/junior_midterm_m2-re1",
+    "title": "ซ่อม กลางภาค สอวน.ดาราศาสตร์ ม.2",
+    "amount": 120,
+    "description": "สอวน. ดาราศาสตร์ ม.2 (ว22217) สอบซ่อมกลางภาค - ข้อกา 60 ข้อ + เติมตัวเลข 60 ข้อ รวม 120 ข้อ (สุ่มข้อกา 5 + ข้อเขียน 5 | 15 นาที | ผ่านเกณฑ์ กา ≥ 3/5 และ เขียน ≥ 3/5)",
+    "url": "./quiz/index.html?id=posn_astro/junior_midterm_m2-re1",
+    "storageKey": "quizState-junior_midterm_m2-re1",
+    "icon": "./assets/icons/exam-time.png",
+    "altText": "ไอคอนสำหรับ junior_midterm_m2-re1",
+    "category": "PosnAstroJunior",
+    "subCategory": "POSN_Astronomy",
+    "isRemedialOnly": true
+  },
+  {
     "id": "posn_astro/senior2568",
     "title": "ข้อสอบเก่าดาราศาสตร์ ม.ปลาย ปี 2568",
     "amount": 40,

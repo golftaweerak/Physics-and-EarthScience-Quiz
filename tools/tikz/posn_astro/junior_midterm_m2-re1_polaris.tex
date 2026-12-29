@@ -1,0 +1,69 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}[scale=0.88]
+    % Sky window: 1 unit = 10 degrees
+    % Horizon at y = 0, Polaris at (0, 3.0) => altitude = 30 deg
+    \fill[navy!6] (-5.2, 0) rectangle (5.2, 6.2);
+    \fill[tbmuted!22] (-5.2, -0.65) rectangle (5.2, 0);
+
+    % Subtle dashed guide line from N up to Polaris (no numerical spoiler)
+    \draw[dashed, tbmuted!65, line width=0.7pt] (0, 0) -- (0, 3.0);
+
+    % Horizon line & N marker
+    \draw[tbink, line width=1.4pt] (-5.2, 0) -- (5.2, 0);
+    \node[font=\small\bfseries, text=tbink, anchor=east] at (-3.2, -0.34) {เส้นขอบฟ้า};
+    \draw[tbink, line width=1.1pt] (0, -0.10) -- (0, 0.14);
+    \node[labelbox, text=navy, font=\small\bfseries, anchor=north] at (0, -0.12) {N};
+
+    % Polaris (star at (0, 3.0))
+    \node[star, star points=5, star point ratio=2.2, fill=amber!95!black, draw=navy, line width=0.5pt, inner sep=2.2pt] (polaris) at (0, 3.0) {};
+    \node[labelbox, text=navy, font=\footnotesize\bfseries, anchor=south] at (0, 3.38) {ดาวเหนือ};
+
+    % Big Dipper (left side, pointer stars Merak -> Dubhe collinear with Polaris)
+    % Unit vector from Polaris to Dubhe: roughly (-0.97, -0.24)
+    \coordinate (dubhe)  at (-2.25, 2.95);
+    \coordinate (merak)  at (-2.95, 2.93);
+    \coordinate (phecda) at (-3.10, 3.70);
+    \coordinate (megrez) at (-2.40, 3.78);
+    \coordinate (alioth) at (-2.30, 4.45);
+    \coordinate (mizar)  at (-2.65, 5.00);
+    \coordinate (alkaid) at (-3.30, 5.25);
+
+    \draw[navy!75, line width=0.95pt] (dubhe) -- (merak) -- (phecda) -- (megrez) -- (dubhe);
+    \draw[navy!75, line width=0.95pt] (megrez) -- (alioth) -- (mizar) -- (alkaid);
+    \draw[dashed, amber!85!black, line width=1.0pt, -{Stealth[length=4.8pt]}] (dubhe) -- ($(polaris)+(-0.36,0)$);
+
+    \foreach \p in {dubhe,merak,phecda,megrez,alioth,mizar,alkaid} {
+        \fill[navy] (\p) circle (2.3pt);
+    }
+    \node[labelbox, text=navy, font=\footnotesize\bfseries] at (-4.05, 4.35) {กลุ่มดาวหมีใหญ่};
+
+    % Cassiopeia (right side, W-shape opening toward Polaris)
+    \coordinate (c1) at (2.15, 4.85);
+    \coordinate (c2) at (2.65, 3.95);
+    \coordinate (c3) at (3.30, 4.50);
+    \coordinate (c4) at (3.95, 3.75);
+    \coordinate (c5) at (4.55, 4.45);
+
+    \draw[teal!85!black, line width=0.95pt] (c1) -- (c2) -- (c3) -- (c4) -- (c5);
+    \draw[dashed, teal!80!black, line width=1.0pt, -{Stealth[length=4.8pt]}] (c3) -- ($(polaris)+(0.36,0.18)$);
+
+    \foreach \p in {c1,c2,c3,c4,c5} {
+        \fill[teal!85!black] (\p) circle (2.3pt);
+    }
+    \node[labelbox, text=teal!90!black, font=\footnotesize\bfseries] at (3.35, 5.30) {กลุ่มดาวค้างคาว};
+
+    % 10-degree scale bar (bottom right, 1 unit = 10 deg)
+    \draw[tbink, line width=1.1pt] (3.35, 0.55) -- (4.35, 0.55);
+    \draw[tbink, line width=1.1pt] (3.35, 0.45) -- (3.35, 0.65);
+    \draw[tbink, line width=1.1pt] (4.35, 0.45) -- (4.35, 0.65);
+    \draw[tbink, line width=1.1pt] (4.35, 0.55) -- (4.35, 1.55);
+    \draw[tbink, line width=1.1pt] (4.25, 1.55) -- (4.45, 1.55);
+    \node[labelbox, text=tbink, font=\footnotesize\bfseries, anchor=north] at (3.85, 0.44) {$10^\circ$};
+    \node[labelbox, text=tbink, font=\footnotesize\bfseries, anchor=west] at (4.46, 1.05) {$10^\circ$};
+
+    % Outer frame
+    \draw[tbink, line width=1.0pt] (-5.2, -0.65) rectangle (5.2, 6.2);
+\end{tikzpicture}
+\end{document}

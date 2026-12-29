@@ -214,7 +214,7 @@ export async function initializeQuiz() {
             isChallenge,
             lives,
             finalTimerMode,
-            { isRemedial, passingScore, customId: customQuizData.customId }
+            { isRemedial, passingScore, remedialRule: customQuizData.remedialRule || null, customId: customQuizData.customId }
         );
         return;
     }

@@ -1,0 +1,41 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}
+    \begin{axis}[
+        lullaAxis,
+        width=9.2cm,
+        height=6.2cm,
+        xmin=0, xmax=460,
+        ymin=0, ymax=30000,
+        xtick={0,100,200,300,400},
+        ytick={0,6500,13000,19500,26000},
+        yticklabels={0,{6,500},{13,000},{19,500},{26,000}},
+        xlabel={ระยะทางจากโลก $d$ (Mpc)},
+        ylabel={ความเร็วถอยห่าง $v$ (km/s)},
+        grid=both,
+        grid style={dotted, tbmuted!55},
+        major grid style={densely dotted, tbmuted!75},
+        axis line style={-{Stealth[length=5pt]}, line width=0.95pt, color=tbink},
+        scaled ticks=false,
+        tick label style={font=\small, text=tbink}
+    ]
+        \addplot[navy, line width=1.4pt, domain=0:435] {65*x};
+        \addplot[
+            only marks,
+            mark=*,
+            mark size=2.8pt,
+            mark options={fill=rose, draw=white, line width=0.6pt}
+        ] coordinates {
+            (100,6500)
+            (200,13000)
+            (300,19500)
+            (400,26000)
+        };
+        \node[labelbox, text=navy, anchor=south east] at (axis cs:100,7200) {$G_1$};
+        \node[labelbox, text=navy, anchor=south east] at (axis cs:200,13700) {$G_2$};
+        \node[labelbox, text=navy, anchor=south east] at (axis cs:300,20200) {$G_3$};
+        \node[labelbox, text=navy, anchor=south east] at (axis cs:400,26700) {$G_4$};
+    \end{axis}
+\end{tikzpicture}
+\end{document}

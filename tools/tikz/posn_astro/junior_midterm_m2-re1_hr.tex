@@ -1,0 +1,79 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}
+    % Log-temperature mapped cleanly from x=0 (30,000 K) to x=8 (3,000 K)
+    % Using exact x positions for clean tick spacing matching exam style:
+    % log10(30000)=4.477, log10(3000)=3.477 => span = 1.000 decade mapped to 8.0 cm
+    % x(T) = 8 * (4.47712 - log10(T))
+    % x(30000)=0.00, x(12000)=3.184, x(10000)=3.817, x(6000)=5.592, x(3000)=8.000
+    % y = log10(L/Lsun) from -4 to 6 scaled to 0.56 cm/decade => height 5.6 cm
+
+    \def\xW{3.184}
+    \def\xX{5.592}
+    \def\xY{8.000}
+    \def\xZ{3.184}
+    \def\ysc{0.56}
+
+    % Background frame
+    \fill[white] (0,0) rectangle (8.4, 6.2);
+
+    % Grid lines (luminosity)
+    \foreach \p in {-4,-2,0,2,4,6} {
+        \pgfmathsetmacro{\yy}{(\p + 4)*\ysc + 0.3}
+        \draw[dotted, tbmuted!55, line width=0.6pt] (0,\yy) -- (8.4,\yy);
+        \node[left, font=\small, text=tbink] at (-0.08,\yy) {$10^{\p}$};
+    }
+
+    % Vertical grid lines at exact T ticks
+    \foreach \T/\xx/\lbl in {30000/0.00/{30,000}, 12000/3.184/{12,000}, 6000/5.592/{6,000}, 3000/8.000/{3,000}} {
+        \draw[dotted, tbmuted!60, line width=0.6pt] (\xx,0.3) -- (\xx,5.9);
+        \node[below, font=\small, text=tbink] at (\xx,0.22) {\lbl};
+    }
+
+    % Shaded main sequence band (subtle, no spoiler labels)
+    \draw[line width=10pt, line cap=round, tbmuted!18]
+        (0.45, 5.25) .. controls (2.8, 3.85) and (5.5, 2.55) .. (7.75, 1.15);
+
+    % Axes box
+    \draw[tbink, line width=1.0pt] (0,0.3) rectangle (8.4,5.9);
+
+    % Spectral types on top
+    \node[above, font=\small\bfseries, text=navy] at (0.35, 5.98) {O};
+    \node[above, font=\small\bfseries, text=navy] at (1.85, 5.98) {B};
+    \node[above, font=\small\bfseries, text=navy] at (3.65, 5.98) {A};
+    \node[above, font=\small\bfseries, text=navy] at (4.95, 5.98) {F};
+    \node[above, font=\small\bfseries, text=navy] at (5.75, 5.98) {G};
+    \node[above, font=\small\bfseries, text=navy] at (6.80, 5.98) {K};
+    \node[above, font=\small\bfseries, text=navy] at (7.95, 5.98) {M};
+    \node[above, font=\small\bfseries, text=tbink] at (4.2, 6.45) {ชนิดสเปกตรัม};
+
+    % Axis titles
+    \node[rotate=90, font=\small\bfseries, text=navy] at (-1.15, 3.1) {$L / L_\odot$};
+    \node[font=\small\bfseries, text=navy] at (4.2, -0.52) {อุณหภูมิพื้นผิว (K)};
+    \node[font=\footnotesize, text=tbmuted] at (4.2, -0.95) {$\longleftarrow$ อุณหภูมิพื้นผิวสูงขึ้น};
+
+    % Guide lines to star points
+    \pgfmathsetmacro{\yW}{(4+4)*\ysc+0.3}
+    \pgfmathsetmacro{\yX}{(0+4)*\ysc+0.3}
+    \pgfmathsetmacro{\yY}{(2+4)*\ysc+0.3}
+    \pgfmathsetmacro{\yZ}{(-2+4)*\ysc+0.3}
+
+    % Stars W, X, Y, Z
+    \fill[navy] (\xW,\yW) circle (3.4pt);
+    \draw[white, line width=0.8pt] (\xW,\yW) circle (3.4pt);
+    \node[labelbox, text=navy, anchor=south west] at ({\xW+0.16},{\yW+0.14}) {\textbf{W}};
+
+    \fill[amber!90!black] (\xX,\yX) circle (3.4pt);
+    \draw[white, line width=0.8pt] (\xX,\yX) circle (3.4pt);
+    \node[labelbox, text=amber!85!black, anchor=south west] at ({\xX+0.16},{\yX+0.12}) {\textbf{X}};
+
+    \fill[rose] (\xY,\yY) circle (3.4pt);
+    \draw[white, line width=0.8pt] (\xY,\yY) circle (3.4pt);
+    \node[labelbox, text=rose, anchor=south east] at ({\xY-0.16},{\yY+0.12}) {\textbf{Y}};
+
+    \fill[teal] (\xZ,\yZ) circle (3.4pt);
+    \draw[white, line width=0.8pt] (\xZ,\yZ) circle (3.4pt);
+    \node[labelbox, text=teal!90!black, anchor=west] at ({\xZ+0.20},{\yZ}) {\textbf{Z}};
+\end{tikzpicture}
+\end{document}

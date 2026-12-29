@@ -277,8 +277,11 @@ async function main() {
         for (const rawSpecific of rawSpecificList) {
           const specificTopic = normalizeTopic(rawSpecific);
 
-          // Skip remedial quiz tags like "ซ่อมบทที่ 3 ครั้งที่ 1"
-          if (mainCategoryKey.startsWith('Physics') && /^ซ่อมบทที่\s*\d+\s*ครั้งที่\s*\d+$/.test(specificTopic)) {
+          // Skip remedial quiz tags like "ซ่อมบทที่ 3 ครั้งที่ 1" or "ซ่อมกลางภาค สอวน.ดาราศาสตร์ ม.2"
+          if (
+            (mainCategoryKey.startsWith('Physics') && /^ซ่อมบทที่\s*\d+\s*ครั้งที่\s*\d+$/.test(specificTopic)) ||
+            (mainCategoryKey === 'PosnAstroJunior' && /^ซ่อม/.test(specificTopic))
+          ) {
             continue;
           }
 

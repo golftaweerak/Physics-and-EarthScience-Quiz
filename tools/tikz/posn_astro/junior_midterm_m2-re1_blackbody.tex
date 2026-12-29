@@ -1,0 +1,57 @@
+\input{tikz_common}
+
+\begin{document}
+\begin{tikzpicture}
+    \begin{axis}[
+        lullaAxis,
+        width=9.6cm,
+        height=6.2cm,
+        xmin=0, xmax=1800,
+        ymin=0, ymax=1.18,
+        xtick={0,290,580,870,1160,1450,1740},
+        xticklabels={0,290,580,870,{1,160},{1,450},{1,740}},
+        ytick=\empty,
+        xlabel={ความยาวคลื่น $\lambda$ (nm)},
+        ylabel={ความเข้มรังสีสัมพัทธ์},
+        axis line style={-{Stealth[length=5pt]}, line width=0.95pt, color=tbink},
+        grid=none,
+        tick label style={font=\small, text=tbink},
+        clip=true
+    ]
+        % Spectral bands: UV (<380), Visible (380-750), IR (>750)
+        \fill[violet!10] (axis cs:0,0) rectangle (axis cs:380,1.18);
+        \fill[amber!10] (axis cs:380,0) rectangle (axis cs:750,1.18);
+        \fill[rose!8] (axis cs:750,0) rectangle (axis cs:1800,1.18);
+
+        \draw[dashed, tbmuted!80, line width=0.7pt] (axis cs:380,0) -- (axis cs:380,1.18);
+        \draw[dashed, tbmuted!80, line width=0.7pt] (axis cs:750,0) -- (axis cs:750,1.18);
+
+        \node[font=\footnotesize\bfseries, text=violet!70!black] at (axis cs:190,1.10) {UV};
+        \node[font=\footnotesize\bfseries, text=amber!70!black] at (axis cs:565,1.10) {แสงที่ตามองเห็น};
+        \node[font=\footnotesize\bfseries, text=rose!70!black] at (axis cs:1280,1.10) {IR};
+
+        % Scaled Planck-like curves with exact peaks at 290, 580, 1160 nm
+        % Star A: peak at 290 nm (normalized height 0.96)
+        \addplot[navy, solid, line width=1.45pt, samples=160, domain=55:1800] {0.96 * (290/x)^5 * (exp(4.965)-1)/(exp(4.965*290/x)-1)};
+        % Star B: peak at 580 nm (normalized height 0.56)
+        \addplot[amber!90!black, dashed, line width=1.45pt, samples=160, domain=90:1800] {0.56 * (580/x)^5 * (exp(4.965)-1)/(exp(4.965*580/x)-1)};
+        % Star C: peak at 1160 nm (normalized height 0.28)
+        \addplot[rose, dotted, line width=1.6pt, samples=160, domain=180:1800] {0.28 * (1160/x)^5 * (exp(4.965)-1)/(exp(4.965*1160/x)-1)};
+
+        % Vertical peak drop lines
+        \draw[dotted, navy, line width=0.85pt] (axis cs:290,0) -- (axis cs:290,0.96);
+        \draw[dotted, amber!80!black, line width=0.85pt] (axis cs:580,0) -- (axis cs:580,0.56);
+        \draw[dotted, rose, line width=0.85pt] (axis cs:1160,0) -- (axis cs:1160,0.28);
+
+        % Peak markers
+        \fill[navy] (axis cs:290,0.96) circle (2.2pt);
+        \fill[amber!90!black] (axis cs:580,0.56) circle (2.2pt);
+        \fill[rose] (axis cs:1160,0.28) circle (2.2pt);
+
+        % Peak labels
+        \node[labelbox, text=navy, anchor=west] at (axis cs:325,0.93) {ดาว A ($\lambda_{\max}=290\text{ nm}$)};
+        \node[labelbox, text=amber!80!black, anchor=west] at (axis cs:620,0.61) {ดาว B ($\lambda_{\max}=580\text{ nm}$)};
+        \node[labelbox, text=rose, anchor=south] at (axis cs:1200,0.32) {ดาว C ($\lambda_{\max}=1{,}160\text{ nm}$)};
+    \end{axis}
+\end{tikzpicture}
+\end{document}

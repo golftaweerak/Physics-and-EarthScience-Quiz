@@ -86,6 +86,7 @@ Desktop.ini
 .agent/
 _agents/
 _agent/
+.spannercg/
 skills-lock.json
 AGENTS.md
 GEMINI.md
