@@ -62,10 +62,10 @@ function applySidebarPageMode() {
     if (onSims) {
         if (brandLink) {
             brandLink.setAttribute('href', './simulations.html');
-            brandLink.setAttribute('aria-label', 'ห้องปฏิบัติการฟิสิกส์ & วิทย์โลก');
+            brandLink.setAttribute('aria-label', 'แล็บจำลองฟิสิกส์ & วิทย์โลก');
         }
         if (brandTitle) {
-            brandTitle.textContent = 'ห้องปฏิบัติการฟิสิกส์ & วิทย์โลก';
+            brandTitle.textContent = 'แล็บจำลองฟิสิกส์ & วิทย์โลก';
         }
         if (contextLabel) {
             contextLabel.textContent = 'ห้องปฏิบัติการจำลองเสมือนจริง';

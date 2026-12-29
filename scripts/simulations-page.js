@@ -201,7 +201,7 @@ function renderOverallProgressBar(target, summary) {
     const c = byCat[cat.id] || { mastered: 0, total: 0 };
     const dotClass =
       cat.color === 'purple' ? 'bg-purple-500' : cat.color === 'teal' ? 'bg-teal-500' : 'bg-indigo-500';
-    return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-kanit font-semibold bg-slate-100/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/70 tabular-nums">
+    return `<span class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-kanit font-semibold bg-slate-100/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/70 tabular-nums">
       <span class="w-2 h-2 rounded-full ${dotClass}" aria-hidden="true"></span>
       <span>${escapeHtml(cat.nameTh)}</span>
       <span class="font-bold">${c.mastered}/${c.total}</span>
@@ -412,8 +412,8 @@ export function initializeSimulationsPage() {
       const isActive = chip.dataset.simCategoryFilter === categoryFilter;
       chip.setAttribute('aria-pressed', String(isActive));
       chip.className = isActive
-        ? 'sim-filter-chip shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold font-kanit bg-slate-800 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums cursor-pointer'
-        : 'sim-filter-chip shrink-0 inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums cursor-pointer';
+        ? 'sim-filter-chip shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold font-kanit bg-slate-800 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums cursor-pointer'
+        : 'sim-filter-chip shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums cursor-pointer';
     });
   }
 

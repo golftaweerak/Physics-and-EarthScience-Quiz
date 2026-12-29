@@ -1015,8 +1015,8 @@ export function initializePage() {
         const isActive = chip.dataset.statusFilter === statusFilter;
         chip.setAttribute('aria-pressed', String(isActive));
         chip.className = isActive
-          ? 'status-filter-chip shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold font-kanit bg-slate-800 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums'
-          : 'status-filter-chip shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums';
+          ? 'status-filter-chip shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold font-kanit bg-slate-800 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums'
+          : 'status-filter-chip shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums';
       });
     }
 
