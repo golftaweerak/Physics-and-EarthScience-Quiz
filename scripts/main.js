@@ -1030,7 +1030,11 @@ export function initializePage() {
       });
       Object.entries(counts).forEach(([key, val]) => {
         const badge = document.querySelector(`[data-status-count="${key}"]`);
-        if (badge) badge.textContent = String(val);
+        if (badge) {
+          badge.textContent = String(val);
+          badge.classList.remove('status-count-loading', 'animate-pulse');
+          badge.removeAttribute('aria-label');
+        }
       });
     }
 
@@ -1284,8 +1288,10 @@ export function initializePage() {
               statusFilter = 'all';
               const searchInputEl = document.getElementById('quiz-search-input');
               const clearBtnEl = document.getElementById('quiz-search-clear-btn');
+              const kbdHintEl = document.getElementById('quiz-search-kbd');
               if (searchInputEl) searchInputEl.value = '';
               if (clearBtnEl) clearBtnEl.classList.add('hidden');
+              if (kbdHintEl) kbdHintEl.classList.add('md:inline-flex');
               updateStatusChipStyles();
               renderCategories();
             });
@@ -1369,7 +1375,7 @@ export function initializePage() {
       const syncClearBtn = () => {
         const hasText = Boolean(searchInputEl && searchInputEl.value.length > 0);
         if (clearBtnEl) clearBtnEl.classList.toggle('hidden', !hasText);
-        if (kbdHintEl) kbdHintEl.classList.toggle('hidden', hasText);
+        if (kbdHintEl) kbdHintEl.classList.toggle('md:inline-flex', !hasText);
       };
 
       if (searchInputEl && !searchInputEl.dataset.boundDiscovery) {

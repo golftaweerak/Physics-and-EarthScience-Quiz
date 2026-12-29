@@ -342,6 +342,30 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
     expect(indexHtml).toMatch(/id="sync-toast"[^>]*aria-hidden="true"[^>]*inert/);
     expect(indexHtml).toContain('id="sync-toast-title"');
     expect(indexHtml).toContain('id="sync-toast-subtitle"');
+    expect(indexHtml).toContain('id="quick-simulations-link"');
+    expect(indexHtml).toContain('href="./simulations.html"');
+    expect(indexHtml).toContain('แล็บจำลอง');
+    expect(indexHtml).toContain('grid grid-cols-2 sm:grid-cols-4 gap-2');
+    expect(indexHtml).toMatch(/id="quiz-search-kbd"[^>]*hidden md:inline-flex/);
+    expect(indexHtml).toMatch(/data-status-count="all"[^>]*>–<\/span>/);
+    expect(indexHtml).toMatch(/data-status-count="in_progress"[^>]*>–<\/span>/);
+    expect(indexHtml).toMatch(/data-status-count="not_started"[^>]*>–<\/span>/);
+    expect(indexHtml).toMatch(/data-status-count="completed"[^>]*>–<\/span>/);
+    expect(indexHtml).toMatch(/id="continue-learning-container"[^>]*class="hidden\b/);
+
+    expect(simsHtml).toContain('id="quick-quizbank-link"');
+    expect(simsHtml).toContain('href="./index.html"');
+    expect(simsHtml).toContain('คลังข้อสอบ');
+
+    const mainJs = readRepoFile('scripts/main.js');
+    expect(mainJs).toContain("badge.classList.remove('status-count-loading', 'animate-pulse')");
+    expect(mainJs).toContain("kbdHintEl.classList.toggle('md:inline-flex', !hasText)");
+
+    const headerHtml = readRepoFile('public/components/main_header.html');
+    expect(headerHtml).toContain('alt="มาสคอตคลังข้อสอบฟิสิกส์และวิทย์โลก"');
+    const footerHtml = readRepoFile('public/components/footer.html');
+    expect(footerHtml).toContain('alt="มาสคอตคลังข้อสอบฟิสิกส์และวิทย์โลก"');
+    expect(footerHtml).toContain('alt="ตราโรงเรียนพรหมานุสรณ์จังหวัดเพชรบุรี"');
   });
 
   it('matches colloquial student search keywords and grade levels while keeping Polaris empty in astronomy', () => {
