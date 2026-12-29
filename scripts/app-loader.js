@@ -74,11 +74,12 @@ async function main() {
         console.log("🚀 App Loader: Initializing Gamification...");
         const { getGamification } = await import('./gamification.js');
         getGamification();
-        import('./sim-gamification-sync.js')
-            .then((mod) => mod.initSimGamificationSync?.())
-            .catch((err) => console.warn('Sim gamification sync init skipped:', err));
-        const { initSimGamificationSync } = await import('./sim-gamification-sync.js');
-        initSimGamificationSync();
+        try {
+            const { initSimGamificationSync } = await import('./sim-gamification-sync.js');
+            initSimGamificationSync();
+        } catch (err) {
+            console.warn('Sim gamification sync init skipped:', err);
+        }
 
         console.log("✅ App Loader: UI Initialized.");
 
@@ -163,13 +164,36 @@ async function main() {
 
         // 6. Sync Toast Listener
         const syncToast = document.getElementById('sync-toast');
+        const syncToastTitle = document.getElementById('sync-toast-title');
+        const syncToastSubtitle = document.getElementById('sync-toast-subtitle');
         let syncToastTimer = null;
-        window.addEventListener('auth-synced', () => {
-            if (syncToast) {
-                syncToast.classList.remove('translate-y-24', 'opacity-0');
-                if (syncToastTimer) clearTimeout(syncToastTimer);
-                syncToastTimer = setTimeout(() => syncToast.classList.add('translate-y-24', 'opacity-0'), 3000);
+        let syncToastHideTimer = null;
+        window.addEventListener('auth-synced', (event) => {
+            if (!syncToast) return;
+            const isLoad = event?.detail?.action === 'load';
+            if (syncToastTitle) {
+                syncToastTitle.textContent = isLoad ? 'เชื่อมต่อข้อมูลล่าสุดแล้ว' : 'บันทึกข้อมูลแล้ว';
             }
+            if (syncToastSubtitle) {
+                syncToastSubtitle.textContent = isLoad ? 'ซิงค์จาก Cloud เรียบร้อย' : 'ซิงค์กับ Cloud เรียบร้อย';
+            }
+            if (syncToastTimer) clearTimeout(syncToastTimer);
+            if (syncToastHideTimer) clearTimeout(syncToastHideTimer);
+
+            syncToast.classList.remove('hidden');
+            syncToast.removeAttribute('aria-hidden');
+            syncToast.removeAttribute('inert');
+            void syncToast.offsetWidth;
+            syncToast.classList.remove('translate-y-24', 'opacity-0');
+
+            syncToastTimer = setTimeout(() => {
+                syncToast.classList.add('translate-y-24', 'opacity-0');
+                syncToastHideTimer = setTimeout(() => {
+                    syncToast.classList.add('hidden');
+                    syncToast.setAttribute('aria-hidden', 'true');
+                    syncToast.setAttribute('inert', '');
+                }, 320);
+            }, 3000);
         });
 
         console.log("✅ App Loader: Initialization complete!");

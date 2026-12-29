@@ -231,16 +231,16 @@
     </button>
 
     <!-- Sync Notification Toast -->
-    <div id="sync-toast" role="status" aria-live="polite"
-        class="fixed bottom-4 left-4 pointer-events-none bg-gray-800 dark:bg-gray-700 text-white px-4 py-3 rounded-lg shadow-lg transform translate-y-24 opacity-0 transition-all duration-300 z-50 flex items-center gap-3 border border-gray-700 dark:border-gray-600">
+    <div id="sync-toast" role="status" aria-live="polite" aria-hidden="true" inert
+        class="hidden fixed bottom-4 left-4 pointer-events-none bg-gray-800 dark:bg-gray-700 text-white px-4 py-3 rounded-lg shadow-lg transform translate-y-24 opacity-0 transition-all duration-300 z-50 flex items-center gap-3 border border-gray-700 dark:border-gray-600">
         <div class="bg-green-500 rounded-full p-1">
             <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
             </svg>
         </div>
         <div>
-            <p class="text-sm font-bold font-kanit">บันทึกข้อมูลแล้ว</p>
-            <p class="text-xs text-gray-300">ซิงค์กับ Cloud เรียบร้อย</p>
+            <p id="sync-toast-title" class="text-sm font-bold font-kanit">บันทึกข้อมูลแล้ว</p>
+            <p id="sync-toast-subtitle" class="text-xs text-gray-300">ซิงค์กับ Cloud เรียบร้อย</p>
         </div>
     </div>
 

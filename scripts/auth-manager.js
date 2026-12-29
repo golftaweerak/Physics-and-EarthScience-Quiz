@@ -578,7 +578,7 @@ class AuthManagerInternal {
                     localStorage.setItem(this.LOCAL_STORAGE_KEY, JSON.stringify(cloudData));
                     this._lastWrittenUserHash = `${this.currentUser.uid}:${JSON.stringify(sanitizeUserPayload(cloudData))}`;
                     this.markSessionSynced(this.currentUser.uid);
-                    this.updateLastSyncTime();
+                    this.updateLastSyncTime('load');
                     return cloudData;
                 }
             } catch (error) {
@@ -710,7 +710,7 @@ class AuthManagerInternal {
             this._lastWrittenUserHash = `${user.uid}:${JSON.stringify(sanitizeUserPayload(cloudData))}`;
             try {
                 localStorage.setItem(this.LOCAL_STORAGE_KEY, JSON.stringify(cloudData));
-                this.updateLastSyncTime();
+                this.updateLastSyncTime('load');
             } catch (e) {
                 console.warn("AuthManager: Failed to sync cloud data to local storage:", e);
             }
@@ -729,7 +729,7 @@ class AuthManagerInternal {
     }
 
     // บันทึกเวลาซิงค์ล่าสุดและแจ้งเตือน UI
-    updateLastSyncTime() {
+    updateLastSyncTime(action = 'save') {
         const now = new Date().toISOString();
         try {
             localStorage.setItem('last_cloud_sync', now);
@@ -737,7 +737,7 @@ class AuthManagerInternal {
             // Ignore
         }
         // ส่ง Event ให้หน้าจออื่นรับรู้
-        window.dispatchEvent(new CustomEvent('auth-synced', { detail: { time: now } }));
+        window.dispatchEvent(new CustomEvent('auth-synced', { detail: { time: now, action } }));
     }
 
     getLastSyncTime() {
@@ -885,7 +885,7 @@ class AuthManagerInternal {
             }
 
             if (hasChanges) {
-                this.updateLastSyncTime();
+                this.updateLastSyncTime('load');
             }
         } catch (e) {
             console.error("Error syncing history:", e);

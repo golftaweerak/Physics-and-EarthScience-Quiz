@@ -50,6 +50,7 @@ const activeEmbedContexts = new Map();
 let syncInitialized = false;
 let broadcastChannel = null;
 let focusHandler = null;
+let pageshowHandler = null;
 let visibilityHandler = null;
 let storageHandler = null;
 let messageHandler = null;
@@ -738,6 +739,13 @@ export function initSimGamificationSync(options = {}) {
         };
         window.addEventListener('focus', focusHandler);
 
+        pageshowHandler = (event) => {
+            if (event && event.persisted) {
+                syncFromStorage();
+            }
+        };
+        window.addEventListener('pageshow', pageshowHandler);
+
         storageHandler = (event) => {
             if (event.key === SIM_PROGRESS_STORAGE_KEY || event.key === null) {
                 syncFromStorage();
@@ -784,6 +792,7 @@ export function initSimGamificationSync(options = {}) {
 export function destroySimGamificationSync() {
     if (typeof window !== 'undefined') {
         if (focusHandler) window.removeEventListener('focus', focusHandler);
+        if (pageshowHandler) window.removeEventListener('pageshow', pageshowHandler);
         if (storageHandler) window.removeEventListener('storage', storageHandler);
         if (messageHandler) window.removeEventListener('message', messageHandler);
     }
@@ -799,6 +808,7 @@ export function destroySimGamificationSync() {
         broadcastChannel = null;
     }
     focusHandler = null;
+    pageshowHandler = null;
     visibilityHandler = null;
     storageHandler = null;
     messageHandler = null;

@@ -55,8 +55,25 @@ function getTheme(colorName) {
   return SIM_COLOR_THEMES[colorName] || SIM_COLOR_THEMES.indigo;
 }
 
+const MOBILE_MEDIA_QUERY = '(max-width: 767px)';
+
+function isMobileViewport() {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+}
+
+function applyCardTargetForViewport(card, mobile = isMobileViewport()) {
+  if (!card) return;
+  if (mobile) {
+    card.removeAttribute('target');
+    card.removeAttribute('rel');
+  } else {
+    card.setAttribute('target', '_blank');
+    card.setAttribute('rel', 'noopener noreferrer');
+  }
+}
+
 /**
- * Builds the clickable simulation card element (no collapsed accordion, opens standalone lab in new tab).
+ * Builds the clickable simulation card element (same-tab on mobile, new tab on desktop).
  * @param {object} sim
  * @param {object} theme
  * @param {number} index
@@ -66,8 +83,7 @@ function getTheme(colorName) {
 function createSimCard(sim, theme, index, labProgress = null) {
   const card = document.createElement('a');
   card.href = sim.standaloneUrl;
-  card.target = '_blank';
-  card.rel = 'noopener noreferrer';
+  applyCardTargetForViewport(card);
   card.dataset.simId = sim.id;
   card.dataset.simCategory = sim.category;
 
@@ -90,6 +106,10 @@ function createSimCard(sim, theme, index, labProgress = null) {
   const safeTitleEn = escapeHtml(sim.titleEn);
   const safeDesc = escapeHtml(sim.descriptionTh);
   const safeIcon = escapeHtml(resolveSimAsset(sim.icon));
+  const safeGrade = sim.gradeLevel ? escapeHtml(sim.gradeLevel) : '';
+  const gradePillHtml = safeGrade
+    ? `<span class="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-kanit font-semibold bg-slate-100/90 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-600/60 whitespace-nowrap">${safeGrade}</span>`
+    : '';
   const topicsHtml = (Array.isArray(sim.topics) ? sim.topics : [])
     .slice(0, 4)
     .map(
@@ -130,7 +150,10 @@ function createSimCard(sim, theme, index, labProgress = null) {
           </h3>
           ${masteryBadgeHtml}
         </div>
-        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${safeTitleEn}</p>
+        <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
+          ${gradePillHtml}
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${safeTitleEn}</p>
+        </div>
       </div>
     </div>
     <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-3 line-clamp-4 flex-grow">
@@ -139,9 +162,12 @@ function createSimCard(sim, theme, index, labProgress = null) {
     ${topicsHtml ? `<div class="flex flex-wrap gap-1 mt-3">${topicsHtml}</div>` : ''}
     ${progressHtml}
     <div class="mt-3 pt-2.5 border-t border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between text-xs font-kanit font-bold ${theme.ctaText}">
-      <span>${isMastered ? 'ทบทวนห้องปฏิบัติการ' : 'เปิดห้องปฏิบัติการ'}</span>
-      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <span>${isMastered ? 'ทบทวนแล็บ' : 'เข้าทดลองแล็บ'}<span class="hidden md:inline text-[11px] font-normal opacity-75"> (แท็บใหม่)</span></span>
+      <svg xmlns="http://www.w3.org/2000/svg" class="hidden md:inline-block w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+      </svg>
+      <svg xmlns="http://www.w3.org/2000/svg" class="inline-block md:hidden w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
       </svg>
     </div>
   `;
@@ -156,6 +182,7 @@ function createSimCard(sim, theme, index, labProgress = null) {
  */
 function renderOverallProgressBar(target, summary) {
   if (!target || !summary) return;
+  target.removeAttribute('aria-busy');
   const totalLabs = Number(summary.totalLabsCount || SIM_CATALOG.length);
   const masteredLabs = Number(summary.masteredLabsCount || 0);
   const totalMissions = Number(summary.totalMissionsAvailable || 0);
@@ -188,10 +215,13 @@ function renderOverallProgressBar(target, summary) {
           </div>
           <div class="min-w-0">
             <h2 class="font-kanit font-bold text-sm sm:text-base text-slate-800 dark:text-slate-100 leading-snug">
-              ความคืบหน้าห้องปฏิบัติการจำลอง
+              ภารกิจสะสมแต้มแล็บ
             </h2>
             <p class="text-xs text-slate-600 dark:text-slate-300 tabular-nums mt-0.5">
               พิชิตครบ <span class="font-bold text-amber-700 dark:text-amber-300">${masteredLabs}/${totalLabs}</span> แล็บ • ภารกิจ <span class="font-bold text-indigo-700 dark:text-cyan-300">${doneMissions}/${totalMissions}</span> (${pct}%)
+            </p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+              ผ่านภารกิจด้วยตนเองรับ +25 XP • +10 เหรียญ (พิชิตครบรับโบนัส +100 XP) — เชื่อมโปรไฟล์คลังข้อสอบอัตโนมัติ
             </p>
           </div>
         </div>
@@ -274,19 +304,23 @@ export function initializeSimulationsPage() {
   }
 
   function updateCategoryCounts() {
-    const allCount = filterSimCatalog(searchQuery, 'all').length;
-    const allBadge = document.querySelector('[data-sim-count="all"]');
-    if (allBadge) allBadge.textContent = String(allCount);
+    const applyCount = (selector, count) => {
+      const badge = document.querySelector(selector);
+      if (!badge) return;
+      badge.textContent = String(count);
+      badge.classList.remove('sim-count-loading', 'animate-pulse');
+      badge.removeAttribute('aria-label');
+    };
+    applyCount('[data-sim-count="all"]', filterSimCatalog(searchQuery, 'all').length);
     SIM_CATEGORIES.forEach((cat) => {
-      const badge = document.querySelector(`[data-sim-count="${cat.id}"]`);
-      if (badge) badge.textContent = String(filterSimCatalog(searchQuery, cat.id).length);
+      applyCount(`[data-sim-count="${cat.id}"]`, filterSimCatalog(searchQuery, cat.id).length);
     });
   }
 
   function syncClearHint() {
     const hasText = Boolean(searchInput && searchInput.value.length > 0);
     if (clearBtn) clearBtn.classList.toggle('hidden', !hasText);
-    if (kbdHint) kbdHint.classList.toggle('hidden', hasText);
+    if (kbdHint) kbdHint.classList.toggle('md:inline-flex', !hasText);
   }
 
   function syncSidebarSearchValue(val) {
@@ -339,6 +373,21 @@ export function initializeSimulationsPage() {
         fragment.appendChild(createSimCategorySection(cat, catSims, summary.labs));
       }
     });
+    if (categoryFilter === 'all' && !searchQuery.trim()) {
+      const geologyNotice = document.createElement('aside');
+      geologyNotice.id = 'sim-geology-coming-soon';
+      geologyNotice.setAttribute('aria-label', 'หมวดธรณีวิทยา เร็ว ๆ นี้');
+      geologyNotice.className =
+        'rounded-2xl bg-slate-50/80 dark:bg-slate-900/40 border border-dashed border-slate-300 dark:border-slate-700 px-4 py-3.5 text-center sm:text-left text-xs text-slate-600 dark:text-slate-400 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2';
+      geologyNotice.innerHTML = `
+        <div class="flex items-center justify-center sm:justify-start gap-2 min-w-0">
+          <span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-kanit font-bold bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-400/30">เร็ว ๆ นี้</span>
+          <span class="font-kanit font-bold text-slate-700 dark:text-slate-200">หมวดธรณีวิทยา</span>
+        </div>
+        <p class="leading-relaxed">โครงสร้างโลก หินและแร่ การแปรสัณฐาน แผ่นดินไหว และภูเขาไฟ</p>
+      `;
+      fragment.appendChild(geologyNotice);
+    }
     container.innerHTML = '';
     container.appendChild(fragment);
   }
@@ -496,6 +545,23 @@ export function initializeSimulationsPage() {
     const refresh = () => renderCategories();
     window.addEventListener('sim-progress-updated', refresh);
     window.addEventListener('gamification-updated', refresh);
+  }
+
+  // Keep card link target aligned if viewport crosses the mobile/desktop breakpoint
+  if (!window.__simViewportTargetBound && typeof window.matchMedia === 'function') {
+    window.__simViewportTargetBound = true;
+    const mql = window.matchMedia(MOBILE_MEDIA_QUERY);
+    const syncTargets = (e) => {
+      const mobile = Boolean(e?.matches ?? mql.matches);
+      document.querySelectorAll('.sim-card').forEach((card) => {
+        applyCardTargetForViewport(card, mobile);
+      });
+    };
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', syncTargets);
+    } else if (typeof mql.addListener === 'function') {
+      mql.addListener(syncTargets);
+    }
   }
 
   // Initial sync & render

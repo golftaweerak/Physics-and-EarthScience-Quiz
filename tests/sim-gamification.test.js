@@ -462,4 +462,34 @@ describe('sim-gamification-sync', () => {
       generateLatexDocument(baseQuiz, { includeSolutions: true })
     );
   });
+
+  it('reconciles storage on pageshow when restored from bfcache (persisted: true)', () => {
+    initSimGamificationSync({ silent: true });
+    localStorage.setItem(
+      SIM_PROGRESS_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        labs: {
+          'simple-machines': {
+            totalMissions: 8,
+            selfCompletedIds: ['m1'],
+            assistedIds: [],
+          },
+        },
+      })
+    );
+
+    // Non-persisted pageshow should not trigger sync
+    const nonPersisted = new Event('pageshow');
+    Object.defineProperty(nonPersisted, 'persisted', { value: false });
+    window.dispatchEvent(nonPersisted);
+    expect(game.state.xp).toBe(0);
+
+    // Persisted bfcache restore should sync immediately
+    const persisted = new Event('pageshow');
+    Object.defineProperty(persisted, 'persisted', { value: true });
+    window.dispatchEvent(persisted);
+    expect(game.state.xp).toBe(MISSION_REWARD_XP);
+    expect(game.state.coins).toBe(MISSION_REWARD_COINS);
+  });
 });

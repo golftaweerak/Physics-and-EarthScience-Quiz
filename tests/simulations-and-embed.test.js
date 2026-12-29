@@ -16,6 +16,7 @@ import {
   createSimEmbedCard,
   teardownSimEmbeds,
 } from '../scripts/sim-embed.js';
+import { initializeSimulationsPage } from '../scripts/simulations-page.js';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
 
@@ -321,5 +322,98 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
     const appLoader = readRepoFile('scripts/app-loader.js');
     expect(appLoader).toContain("document.getElementById('sim-categories-container')");
     expect(appLoader).toContain("import('./simulations-page.js')");
+  });
+
+  it('ships student-friendly initial HTML on simulations.html and index.html (loading dashes, hidden sync toast, md kbd hint)', () => {
+    const simsHtml = readRepoFile('simulations.html');
+    expect(simsHtml).toContain('แล็บจำลองฟิสิกส์ &amp; วิทย์โลก');
+    expect(simsHtml).toContain('ธรณีวิทยาเร็ว ๆ นี้');
+    expect(simsHtml).toContain('ไม่หักคะแนน');
+    expect(simsHtml).toContain('hidden md:inline-flex');
+    expect(simsHtml).toMatch(/data-sim-count="all"[^>]*>–<\/span>/);
+    expect(simsHtml).toMatch(/data-sim-count="physics"[^>]*>–<\/span>/);
+    expect(simsHtml).toMatch(/data-sim-count="astronomy"[^>]*>–<\/span>/);
+    expect(simsHtml).toMatch(/data-sim-count="meteorology"[^>]*>–<\/span>/);
+    expect(simsHtml).toMatch(/id="sync-toast"[^>]*aria-hidden="true"[^>]*inert/);
+    expect(simsHtml).toContain('id="sync-toast-title"');
+    expect(simsHtml).toContain('id="sync-toast-subtitle"');
+
+    const indexHtml = readRepoFile('index.html');
+    expect(indexHtml).toMatch(/id="sync-toast"[^>]*aria-hidden="true"[^>]*inert/);
+    expect(indexHtml).toContain('id="sync-toast-title"');
+    expect(indexHtml).toContain('id="sync-toast-subtitle"');
+  });
+
+  it('matches colloquial student search keywords and grade levels while keeping Polaris empty in astronomy', () => {
+    expect(filterSimCatalog('ม.4', 'all').map((s) => s.slug)).toEqual(
+      expect.arrayContaining(['simple-machines', 'momentum-collisions', 'work-and-energy'])
+    );
+    expect(filterSimCatalog('ม.6', 'all').map((s) => s.slug)).toEqual(
+      expect.arrayContaining(['spherical-astronomy', 'stellar-properties', 'atmospheric-circulation'])
+    );
+    expect(filterSimCatalog('เมฆฝน', 'all').map((s) => s.slug)).toContain('atmospheric-stability-clouds');
+    expect(filterSimCatalog('โลกร้อน', 'all').map((s) => s.slug)).toContain('climate-change-energy');
+    expect(filterSimCatalog('รอก', 'all').map((s) => s.slug)).toContain('simple-machines');
+    expect(filterSimCatalog('Polaris', 'astronomy')).toHaveLength(0);
+  });
+
+  it('clears loading badges, keeps kbd hint hidden on mobile, shows grade pills & XP reward, and toggles target by viewport', () => {
+    const simsHtml = readRepoFile('simulations.html');
+    const mainMatch = simsHtml.match(/<main[\s\S]*?<\/main>/);
+    expect(mainMatch).not.toBeNull();
+    document.body.innerHTML = mainMatch[0];
+
+    const originalMatchMedia = window.matchMedia;
+    let isMobile = true;
+    window.matchMedia = (query) => ({
+      matches: query === '(max-width: 767px)' ? isMobile : false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+    });
+
+    try {
+      initializeSimulationsPage();
+
+      // Real counts populated and loading state removed
+      expect(document.querySelector('[data-sim-count="all"]').textContent).toBe('11');
+      expect(document.querySelector('[data-sim-count="physics"]').textContent).toBe('3');
+      expect(document.querySelector('[data-sim-count="astronomy"]').textContent).toBe('4');
+      expect(document.querySelector('[data-sim-count="meteorology"]').textContent).toBe('4');
+      expect(document.querySelectorAll('.sim-count-loading')).toHaveLength(0);
+
+      // Grade pill, reward summary & Geology coming-soon strip rendered
+      expect(document.getElementById('sim-overall-progress').textContent).toContain('+25 XP');
+      expect(document.getElementById('sim-geology-coming-soon')).not.toBeNull();
+      expect(document.getElementById('sim-categories-container').textContent).toContain('ม.4');
+
+      // Mobile cards open in same tab (no target="_blank")
+      const mobileCards = Array.from(document.querySelectorAll('.sim-card'));
+      expect(mobileCards).toHaveLength(11);
+      expect(mobileCards.every((c) => !c.hasAttribute('target'))).toBe(true);
+
+      // Typing & clearing search MUST keep `hidden` on #sim-search-kbd so it never leaks on mobile
+      const input = document.getElementById('sim-search-input');
+      const kbd = document.getElementById('sim-search-kbd');
+      input.value = 'คาน';
+      input.dispatchEvent(new Event('input'));
+      expect(kbd.classList.contains('hidden')).toBe(true);
+      expect(kbd.classList.contains('md:inline-flex')).toBe(false);
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+      expect(kbd.classList.contains('hidden')).toBe(true);
+      expect(kbd.classList.contains('md:inline-flex')).toBe(true);
+
+      // Desktop cards open in new tab (target="_blank")
+      isMobile = false;
+      initializeSimulationsPage();
+      const desktopCards = Array.from(document.querySelectorAll('.sim-card'));
+      expect(desktopCards.every((c) => c.getAttribute('target') === '_blank')).toBe(true);
+    } finally {
+      window.matchMedia = originalMatchMedia;
+      document.getElementById('sim-quick-jump-bar')?.remove();
+    }
   });
 });
