@@ -559,6 +559,11 @@ export const quizItems = [
     "unit": "",
     "hint": "สามเหลี่ยมฤดูร้อนประกอบด้วยดาว Vega, Deneb, Altair",
     "explanation": "ในแผนที่ดาว: หมายเลข 2 คือ Deneb (กลุ่มดาวหงส์), 9 คือ Vega (กลุ่มดาวพิณ), 3 คือ Altair (กลุ่มดาวนกอินทรี). เรียงลำดับได้ 2, 3, 9",
+    "sim": {
+      "lab": "planisphere",
+      "query": "date=2026-08-15&time=21:00&hemi=north&grid=1&tab=constellations",
+      "caption": "หมุนแผนที่ดาวไปยังคืนกลางเดือนสิงหาคมเวลา 21:00 น. เพื่อสังเกตสามเหลี่ยมฤดูร้อน (Vega–Deneb–Altair) เหนือศีรษะ"
+    },
     "subCategory": {
       "main": "POSN_Astronomy",
       "specific": "กลุ่มดาวฤกษ์และการใช้ประโยชน์"

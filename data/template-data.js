@@ -62,6 +62,12 @@ export const quizItems = [
     options: ["ตัวเลือกที่ 1", "ตัวเลือกที่ 2", "ตัวเลือกที่ 3", "ตัวเลือกที่ 4"],
     answer: "ตัวเลือกที่ 2",
     explanation: "(ไม่บังคับ) คำอธิบายเพิ่มเติม...",
+    // (ไม่บังคับ) การ์ดจำลองเสมือนจริงประกอบหน้าเฉลย (0 iframe ก่อนคลิก, ไม่แสดงใน preview.html และโหมดสอบซ่อม)
+    // sim: {
+    //   lab: "work-and-energy", // id/slug/labKey จาก scripts/sims-catalog.js (เช่น SphericalAstronomy ใช้ CamelCase)
+    //   query: "sub=1A&view=diagram&fbd=1&g=10&m=10&F=50&theta=60&mu=0&u=0&s=10&p=1",
+    //   caption: "คำอธิบายสั้นๆ ชี้จุดสังเกตในห้องปฏิบัติการจำลอง"
+    // },
     subCategory: {
       main: "บทที่ 16: ความร้อนและทฤษฎีจลน์ของแก๊ส", specific: "กฎของแก๊สอุดมคติ"
     }

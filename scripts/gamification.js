@@ -400,6 +400,51 @@ export class Gamification {
         if (typeof this.state.calculationXP !== 'number') { this.state.calculationXP = 0; needsSave = true; }
         if (typeof this.state.itemUsageCount !== 'number') { this.state.itemUsageCount = 0; needsSave = true; }
 
+        // 5b. Ensure simulation gamification fields exist and stay normalized
+        if (typeof this.state.coins !== 'number' || !Number.isFinite(this.state.coins) || this.state.coins < 0) {
+            this.state.coins = Math.max(0, Number(this.state.coins) || 0);
+            needsSave = true;
+        }
+        if (!Array.isArray(this.state.claimedSimMissions)) {
+            this.state.claimedSimMissions = [];
+            needsSave = true;
+        } else {
+            const dedupMissions = Array.from(new Set(this.state.claimedSimMissions.filter(x => typeof x === 'string' && x.trim())));
+            if (dedupMissions.length !== this.state.claimedSimMissions.length) {
+                this.state.claimedSimMissions = dedupMissions;
+                needsSave = true;
+            }
+        }
+        if (!Array.isArray(this.state.claimedSimMastery)) {
+            this.state.claimedSimMastery = [];
+            needsSave = true;
+        } else {
+            const dedupMastery = Array.from(new Set(this.state.claimedSimMastery.filter(x => typeof x === 'string' && x.trim())));
+            if (dedupMastery.length !== this.state.claimedSimMastery.length) {
+                this.state.claimedSimMastery = dedupMastery;
+                needsSave = true;
+            }
+        }
+        if (!this.state.simExploreDaily || typeof this.state.simExploreDaily !== 'object' || Array.isArray(this.state.simExploreDaily)) {
+            this.state.simExploreDaily = { date: null, count: 0, questionIds: [] };
+            needsSave = true;
+        } else {
+            const rawDate = typeof this.state.simExploreDaily.date === 'string' ? this.state.simExploreDaily.date : null;
+            const rawIds = Array.isArray(this.state.simExploreDaily.questionIds)
+                ? Array.from(new Set(this.state.simExploreDaily.questionIds.filter(x => typeof x === 'string' && x.trim())))
+                : [];
+            const rawCount = Math.max(0, Math.floor(Number(this.state.simExploreDaily.count) || 0));
+            if (
+                this.state.simExploreDaily.date !== rawDate ||
+                !Array.isArray(this.state.simExploreDaily.questionIds) ||
+                rawIds.length !== this.state.simExploreDaily.questionIds.length ||
+                this.state.simExploreDaily.count !== rawCount
+            ) {
+                this.state.simExploreDaily = { date: rawDate, count: rawCount, questionIds: rawIds };
+                needsSave = true;
+            }
+        }
+
         // 6. Reconcile Total XP with the sum of its parts
         // This ensures that data from older versions (without generalXP) is corrected.
         let sumOfParts = (this.state.generalXP || 0);
@@ -490,7 +535,11 @@ export class Gamification {
             bossDamageDealt: 0, // Cumulative boss damage for weekly/bi-weekly/monthly quests
             mysteryChestClaimedDate: null, // Date of last claimed mystery chest
             unlockedPerks: [], // List of unlocked perk IDs
-            allocatedSkillPoints: 0 // Track spent SP
+            allocatedSkillPoints: 0, // Track spent SP
+            coins: 0, // Simulation Lab coins earned from self-completed missions & mastery
+            claimedSimMissions: [], // Idempotent `${labKey}:${missionId}` claims
+            claimedSimMastery: [], // Idempotent mastered canonical lab slugs
+            simExploreDaily: { date: null, count: 0, questionIds: [] } // Daily cap (5/day) for quiz embed explore bonus
         };
 
         // Dynamic Categories
@@ -1716,6 +1765,16 @@ export class Gamification {
         }
     }
 
+    // ฟังก์ชันเพิ่มเหรียญห้องปฏิบัติการจำลอง (Sim Lab Coins)
+    addCoins(amount, options = { shouldSave: true }) {
+        const numeric = Number(amount);
+        if (!Number.isFinite(numeric) || numeric <= 0) return;
+        this.state.coins = Math.max(0, Number(this.state.coins) || 0) + numeric;
+        if (options.shouldSave) {
+            this.saveState();
+        }
+    }
+
     // ฟังก์ชันใหม่: บันทึกผลการทำข้อสอบโดยรับค่า XP แยกตามสายวิชา
     // นี่คือฟังก์ชันหลักที่ quiz-logic.js เรียกใช้เมื่อส่งคำตอบ
     // จัดการทั้ง XP, สถิติรายข้อ, และการปลดล็อก Badge/Achievement ในที่เดียว
@@ -2312,6 +2371,25 @@ export class Gamification {
         // Hard Worker: 5 quizzes in a day
         if ((this.state.dailyQuizCount || 0) >= 5) {
             unlock('hard_worker');
+        }
+
+        // Simulation Lab Badges (based strictly on idempotent claimed self-completed missions & mastery)
+        const claimedMissions = Array.isArray(this.state.claimedSimMissions) ? this.state.claimedSimMissions : [];
+        const claimedMastery = new Set(Array.isArray(this.state.claimedSimMastery) ? this.state.claimedSimMastery : []);
+        if (claimedMissions.length >= 1) {
+            unlock('sim_first_mission');
+        }
+        const physicsLabSlugs = ['simple-machines', 'momentum-collisions', 'work-and-energy'];
+        const astronomyLabSlugs = ['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases'];
+        const meteorologyLabSlugs = ['atmospheric-circulation', 'climate-change-energy', 'meteorological-info', 'atmospheric-stability-clouds'];
+        if (physicsLabSlugs.every((slug) => claimedMastery.has(slug))) {
+            unlock('sim_mechanics_master');
+        }
+        if (astronomyLabSlugs.every((slug) => claimedMastery.has(slug))) {
+            unlock('sim_cosmos_explorer');
+        }
+        if (meteorologyLabSlugs.every((slug) => claimedMastery.has(slug))) {
+            unlock('sim_weather_seer');
         }
 
         // Speed Badge (Simplified check: if perfect score on non-custom quiz with sufficient questions, assume speed if we had data,

@@ -22,6 +22,7 @@ export default defineConfig({
         preview: resolve(__dirname, 'preview.html'),
         profile: resolve(__dirname, 'profile.html'),
         scores: resolve(__dirname, 'scores.html'),
+        simulations: resolve(__dirname, 'simulations.html'),
         summary: resolve(__dirname, 'summary.html'),
         quiz: resolve(__dirname, 'quiz/index.html'),
       },

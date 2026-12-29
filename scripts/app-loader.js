@@ -74,6 +74,11 @@ async function main() {
         console.log("🚀 App Loader: Initializing Gamification...");
         const { getGamification } = await import('./gamification.js');
         getGamification();
+        import('./sim-gamification-sync.js')
+            .then((mod) => mod.initSimGamificationSync?.())
+            .catch((err) => console.warn('Sim gamification sync init skipped:', err));
+        const { initSimGamificationSync } = await import('./sim-gamification-sync.js');
+        initSimGamificationSync();
 
         console.log("✅ App Loader: UI Initialized.");
 
@@ -126,6 +131,23 @@ async function main() {
                 if (placeholder) {
                     placeholder.setAttribute('aria-busy', 'false');
                     placeholder.innerHTML = `<div class="p-4 text-center text-red-500">เกิดข้อผิดพลาดในการโหลดเนื้อหา: ${escapeHtml(err?.message || 'Unknown error')}</div>`;
+                }
+            }
+        }
+
+        if (document.getElementById('sim-categories-container')) {
+            try {
+                console.log("🚀 App Loader: Importing simulations-page.js...");
+                const simsMod = await import('./simulations-page.js');
+                if (simsMod && typeof simsMod.initializeSimulationsPage === 'function') {
+                    simsMod.initializeSimulationsPage();
+                }
+            } catch (err) {
+                console.error("❌ App Loader: Failed to initialize simulations page logic:", err);
+                const placeholder = document.getElementById('sim-categories-placeholder');
+                if (placeholder) {
+                    placeholder.setAttribute('aria-busy', 'false');
+                    placeholder.innerHTML = `<div class="p-4 text-center text-red-500">เกิดข้อผิดพลาดในการโหลดห้องปฏิบัติการ: ${escapeHtml(err?.message || 'Unknown error')}</div>`;
                 }
             }
         }

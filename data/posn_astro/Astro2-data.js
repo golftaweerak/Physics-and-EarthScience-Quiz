@@ -26,6 +26,11 @@ export const quizItems = [
     ],
     "answer": "14°",
     "explanation": "มุมเงยหรือความสูงของขั้วฟ้า (ตำแหน่งของดาวเหนือ) จะมีค่าเท่ากับละติจูดของผู้สังเกตเสมอ ดังนั้นที่กรุงเทพฯ ละติจูด 14° เหนือ จะเห็นดาวเหนือสูงจากขอบฟ้า 14°",
+    "sim": {
+      "lab": "SphericalAstronomy",
+      "query": "lat=14&lon=100.5&tz=7&mode=eq2horiz&star=polaris&tab=gui&view=outside",
+      "caption": "สังเกตมุมเงยของดาวเหนือ (Polaris) ที่ละติจูด 14°N บนทรงกลมท้องฟ้า 3 มิติ ซึ่งเท่ากับละติจูดของผู้สังเกตพอดี"
+    },
     "subCategory": {
       "main": "POSN_Astronomy",
       "specific": "ทรงกลมท้องฟ้าและระบบพิกัด"

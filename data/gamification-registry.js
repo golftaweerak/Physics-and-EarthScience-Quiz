@@ -75,7 +75,13 @@ export const BADGES = [
   // Boss Raid Badges
   { id: 'boss_slayer_geo', icon: '🌋', name: 'ผู้พิชิต Geo-Titan', desc: 'ทำความเสียหายสุดท้ายล้มบอส Geo-Titan สำเร็จ', tier: 'gold' },
   { id: 'boss_slayer_quantum', icon: '⚛️', name: 'ผู้พิชิต Quantum-Overlord', desc: 'ทำความเสียหายสุดท้ายล้มบอส Quantum-Overlord สำเร็จ', tier: 'gold' },
-  { id: 'boss_slayer_astro', icon: '🌌', name: 'ผู้พิชิต Astro-Behemoth', desc: 'ทำความเสียหายสุดท้ายล้มบอส Astro-Behemoth สำเร็จ', tier: 'gold' }
+  { id: 'boss_slayer_astro', icon: '🌌', name: 'ผู้พิชิต Astro-Behemoth', desc: 'ทำความเสียหายสุดท้ายล้มบอส Astro-Behemoth สำเร็จ', tier: 'gold' },
+
+  // Simulation Lab Badges
+  { id: 'sim_first_mission', icon: '🧪', iconImg: './assets/icons/science.png', name: 'ก้าวแรกนักทดลอง', desc: 'ผ่านภารกิจห้องปฏิบัติการจำลองด้วยตัวเองครบ 1 ภารกิจ', tier: 'bronze' },
+  { id: 'sim_mechanics_master', icon: '⚙️', iconImg: './assets/icons/physics.png', name: 'เจ้าแห่งกลศาสตร์', desc: 'พิชิตภารกิจครบทุกข้อทั้ง 3 ห้องปฏิบัติการฟิสิกส์', tier: 'gold' },
+  { id: 'sim_cosmos_explorer', icon: '🔭', iconImg: './assets/icons/astronomy.png', name: 'นักสำรวจเอกภพ', desc: 'พิชิตภารกิจครบทุกข้อทั้ง 4 ห้องปฏิบัติการดาราศาสตร์', tier: 'gold' },
+  { id: 'sim_weather_seer', icon: '⛈️', iconImg: './assets/icons/meteorology.png', name: 'ผู้หยั่งรู้ฟ้าฝน', desc: 'พิชิตภารกิจครบทุกข้อทั้ง 4 ห้องปฏิบัติการอุตุนิยมวิทยา', tier: 'gold' }
 ];
 
 export const DAILY_QUESTS = [
@@ -137,7 +143,13 @@ export const ACHIEVEMENTS = [
   { id: 'xp_50k_ach', title: 'เศรษฐีผู้ร่ำรวย', desc: 'มี XP รวมสะสมครบ 50,000', icon: '💎', target: 50000, type: 'total_xp', rewardTitle: 'มหาเศรษฐี' },
   { id: 'posn_mastery', title: 'เทพเจ้า สอวน.', desc: 'เลเวลถึง 10 ทั้งสาย สอวน. วิทย์โลกและดาราศาสตร์', icon: '🪐', target: 10, type: 'dual_level', track1: 'posn_earth', track2: 'posn_astro', rewardTitle: 'เทพเจ้า สอวน.' },
   { id: 'quest_champion', title: 'ผู้พิชิตภารกิจ', desc: 'ทำภารกิจรายวันสำเร็จครบ 50 ภารกิจ', icon: '📜', target: 50, type: 'total_quests', rewardTitle: 'ผู้พิชิตภารกิจ' },
-  { id: 'badge_collector', title: 'นักสะสมเหรียญ', desc: 'ได้รับเหรียญรางวัลครบ 20 เหรียญ', icon: '🎖️', target: 20, type: 'total_badges', rewardTitle: 'นักสะสมเหรียญ' }
+  { id: 'badge_collector', title: 'นักสะสมเหรียญ', desc: 'ได้รับเหรียญรางวัลครบ 20 เหรียญ', icon: '🎖️', target: 20, type: 'total_badges', rewardTitle: 'นักสะสมเหรียญ' },
+
+  // Simulation Lab Achievements
+  { id: 'sim_first_mission_ach', title: 'ก้าวแรกนักทดลอง', desc: 'ผ่านภารกิจห้องปฏิบัติการจำลองด้วยตัวเองครบ 1 ภารกิจ', icon: '🧪', iconImg: './assets/icons/science.png', target: 1, type: 'has_badge', badgeId: 'sim_first_mission', rewardTitle: 'นักทดลองฝึกหัด' },
+  { id: 'sim_mechanics_master_ach', title: 'เจ้าแห่งกลศาสตร์', desc: 'พิชิตภารกิจครบทุกข้อทั้ง 3 ห้องปฏิบัติการฟิสิกส์', icon: '⚙️', iconImg: './assets/icons/physics.png', target: 1, type: 'has_badge', badgeId: 'sim_mechanics_master', rewardTitle: 'เจ้าแห่งกลศาสตร์' },
+  { id: 'sim_cosmos_explorer_ach', title: 'นักสำรวจเอกภพ', desc: 'พิชิตภารกิจครบทุกข้อทั้ง 4 ห้องปฏิบัติการดาราศาสตร์', icon: '🔭', iconImg: './assets/icons/astronomy.png', target: 1, type: 'has_badge', badgeId: 'sim_cosmos_explorer', rewardTitle: 'นักสำรวจเอกภพ' },
+  { id: 'sim_weather_seer_ach', title: 'ผู้หยั่งรู้ฟ้าฝน', desc: 'พิชิตภารกิจครบทุกข้อทั้ง 4 ห้องปฏิบัติการอุตุนิยมวิทยา', icon: '⛈️', iconImg: './assets/icons/meteorology.png', target: 1, type: 'has_badge', badgeId: 'sim_weather_seer', rewardTitle: 'ผู้หยั่งรู้ฟ้าฝน' }
 ];
 
 export const SHOP_ITEMS = [

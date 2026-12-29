@@ -207,6 +207,11 @@ export const quizItems = [
     unit: "N",
     hint: "ใช้หลักการโมเมนต์ทวน = โมเมนต์ตาม",
     explanation: "จากหลักการของโมเมนต์: \\(W \\times r_W = E \\times r_E\\). \\(500 \\times 0.5 = E \\times 2\\). \\(250 = 2E \\implies E = 125\\) N.",
+    sim: {
+      lab: "simple-machines",
+      query: "sub=1A&view=diagram&fbd=1&g=10&fx=1&wx=0.5&ex=3&lm=50&bm=0&phi=90&mu=0",
+      caption: "สังเกตสมดุลโมเมนต์บนคานอันดับ 1 (W = 500 N, r_W = 0.5 m, r_E = 2.0 m, g = 10) จะได้แรงพยายาม E = 125 N พอดี"
+    },
     subCategory: {
       main: "บทที่ 5: งานและพลังงาน",
       specific: "13. อธิบายการทำงาน ประสิทธิภาพ และการได้เปรียบเชิงกลของเครื่องกลอย่างง่าย"

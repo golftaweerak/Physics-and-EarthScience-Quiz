@@ -1,0 +1,325 @@
+/**
+ * Shared Simulations & Categories Catalog for Physics & Earth Science Quiz
+ * Mirrors the 3 active subject categories and 11 live labs from GGieSimulations.
+ * Uses verified PNG artwork under public/assets/icons/ (zero raw custom SVGs).
+ */
+
+export const SIM_CATEGORIES = [
+  {
+    id: 'physics',
+    nameTh: 'ฟิสิกส์',
+    nameEn: 'Physics',
+    scopeTh: 'กลศาสตร์ งานและพลังงาน โมเมนตัม และเครื่องกลอย่างง่าย',
+    color: 'indigo',
+    borderClass: 'border-indigo-500',
+    icon: './assets/icons/physics.png',
+  },
+  {
+    id: 'astronomy',
+    nameTh: 'ดาราศาสตร์',
+    nameEn: 'Astronomy',
+    scopeTh: 'ทรงกลมท้องฟ้า แผนที่ดาว ดิถีดวงจันทร์ อุปราคา และสมบัติของดาวฤกษ์',
+    color: 'purple',
+    borderClass: 'border-purple-500',
+    icon: './assets/icons/astronomy.png',
+  },
+  {
+    id: 'meteorology',
+    nameTh: 'อุตุนิยมวิทยา',
+    nameEn: 'Meteorology',
+    scopeTh: 'การหมุนเวียนอากาศ สมดุลพลังงาน แผนที่อากาศ เสถียรภาพ เมฆ และพายุ',
+    color: 'teal',
+    borderClass: 'border-teal-500',
+    icon: './assets/icons/meteorology.png',
+  },
+];
+
+export const SIM_CATALOG = [
+  {
+    id: 'simple-machines',
+    slug: 'simple-machines',
+    labKey: 'simple-machines',
+    category: 'physics',
+    titleTh: 'เครื่องกลอย่างง่าย 3 มิติ',
+    shortTitleTh: 'เครื่องกลอย่างง่าย',
+    titleEn: 'Simple Machines 3D Lab',
+    descriptionTh: 'จำลองคาน 3 อันดับ ระบบรอกเดี่ยวและรอกพวง พื้นเอียง ลิ่ม ล้อและเพลา และสกรูแม่แรงพร้อมแผนภาพ 2 มิติ (Diagram), FBD และโหมดเทียบคู่',
+    topics: ['คาน & โมเมนต์', 'รอกพวง 2–4 เส้น', 'พื้นเอียง & ลิ่ม', 'ล้อเพลา & สกรูแม่แรง'],
+    standaloneUrl: 'https://golftaweerak.github.io/simple-machines/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/equilibrium.png',
+  },
+  {
+    id: 'momentum-collisions',
+    slug: 'momentum-collisions',
+    labKey: 'momentum-collisions',
+    category: 'physics',
+    titleTh: 'โมเมนตัมและการชน 3 มิติ',
+    shortTitleTh: 'โมเมนตัม & การชน',
+    titleEn: 'Momentum & Collisions 3D Lab',
+    descriptionTh: 'จำลองแรงดล โซนยุบตัว รางลมแอร์แทร็ก การดีดตัวแยกส่วน ชน 2 มิติมุมฉาก เปลลูกตุ้มนิวตันโครเมียม และลูกตุ้มขีปนศาสตร์',
+    topics: ['แรงดล & โซนยุบตัว', 'การชน 1D & ระเบิด', 'ชน 2D & เปลนิวตัน', 'ลูกตุ้มขีปนศาสตร์'],
+    standaloneUrl: 'https://golftaweerak.github.io/momentum-collisions/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/newtons-cradle.png',
+  },
+  {
+    id: 'work-and-energy',
+    slug: 'work-and-energy',
+    labKey: 'work-and-energy',
+    category: 'physics',
+    titleTh: 'งานและพลังงาน 3 มิติ',
+    shortTitleTh: 'งาน & พลังงาน',
+    titleEn: 'Work & Energy 3D Lab',
+    descriptionTh: 'จำลองงานจากแรงทำมุม พื้นที่ใต้กราฟ F(x) สปริงและพื้นเอียงฝืด รางโค้งห่วงตีลังกา 2.5R และมอเตอร์กว้านพร้อมแผนภาพ 2 มิติ (Diagram) และ FBD',
+    topics: ['งาน & กราฟ F-x', 'สปริง & พื้นเอียง', 'ห่วงตีลังกา 2.5R', 'กำลัง & มอเตอร์กว้าน'],
+    standaloneUrl: 'https://golftaweerak.github.io/work-and-energy/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/kinetic-energy.png',
+  },
+  {
+    id: 'planisphere',
+    slug: 'planisphere',
+    labKey: 'planisphere',
+    category: 'astronomy',
+    titleTh: 'แผนที่ดาวหมุนจำลอง (15°N)',
+    shortTitleTh: 'แผนที่ดาวหมุน',
+    titleEn: 'Interactive Planisphere',
+    descriptionTh: 'ฝึกตั้งวัน-เวลาค้นหากลุ่มดาว ระบบพิกัดขอบฟ้า โหมดไฟฉายสีแดงดูดาวภาคสนาม และโจทย์ฝึกหมุนแผ่นดาว',
+    topics: ['แผนที่ดาว 15°N', 'พิกัดขอบฟ้า', 'โหมดไฟฉายแดง', 'แบบฝึกหัด'],
+    standaloneUrl: 'https://golftaweerak.github.io/planisphere/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/constellation.png',
+  },
+  {
+    id: 'spherical',
+    slug: 'spherical-astronomy',
+    labKey: 'SphericalAstronomy',
+    category: 'astronomy',
+    titleTh: 'ทรงกลมท้องฟ้า 3 มิติ',
+    shortTitleTh: 'ทรงกลมท้องฟ้า 3 มิติ',
+    titleEn: 'Spherical Astronomy 3D',
+    descriptionTh: 'จำลองทรงกลมท้องฟ้าเต็มลูกและโดมขอบฟ้า เปรียบเทียบระบบพิกัดศูนย์สูตร-ขอบฟ้า แผนที่ดาว 2 มิติ และสามเหลี่ยมทรงกลม P–Z–X',
+    topics: ['พิกัดศูนย์สูตร–ขอบฟ้า', 'โดมขอบฟ้า', 'แผนที่ดาว 2 มิติ', 'P–Z–X'],
+    standaloneUrl: 'https://golftaweerak.github.io/SphericalAstronomy/',
+    totalMissions: 10,
+    status: 'live',
+    icon: './assets/icons/space.png',
+  },
+  {
+    id: 'stellar',
+    slug: 'stellar-properties',
+    labKey: 'stellar-properties',
+    category: 'astronomy',
+    titleTh: 'สมบัติของดาวฤกษ์ & แผนภาพ H–R',
+    shortTitleTh: 'สมบัติของดาวฤกษ์',
+    titleEn: 'Stellar Properties Lab',
+    descriptionTh: 'สำรวจความสัมพันธ์ของอุณหภูมิยังผล รัศมี กำลังส่องสว่าง กฎการแผ่รังสีของพลังค์ ดาวคู่ และโชติมาตรตามมาตรฐาน IAU 2015',
+    topics: ['แผนภาพ H–R', 'สเปกตรัมพลังค์', 'ดาวคู่', 'ระยะทาง & โชติมาตร'],
+    standaloneUrl: 'https://golftaweerak.github.io/stellar-properties/',
+    totalMissions: 18,
+    status: 'live',
+    icon: './assets/icons/star.png',
+  },
+  {
+    id: 'lunar-phases',
+    slug: 'lunar-phases',
+    labKey: 'lunar-phases',
+    category: 'astronomy',
+    titleTh: 'ดิถีดวงจันทร์และอุปราคา',
+    shortTitleTh: 'ดิถี & อุปราคา',
+    titleEn: 'Lunar Phases & Eclipses Lab',
+    descriptionTh: 'จำลองวงโคจรดวงจันทร์ 3 มิติ ข้างขึ้น–ข้างแรมไทย สุริยุปราคา จันทรุปราคา ระนาบโหนด 5.1° และท้องฟ้าผู้สังเกตบนโลก',
+    topics: ['ข้างขึ้น–ข้างแรมไทย', 'สุริยุปราคา & จันทรุปราคา', 'ระนาบโหนด 5.1°', 'Tidal Locking'],
+    standaloneUrl: 'https://golftaweerak.github.io/lunar-phases/',
+    totalMissions: 5,
+    status: 'live',
+    icon: './assets/icons/planets.png',
+  },
+  {
+    id: 'atmospheric-circulation',
+    slug: 'atmospheric-circulation',
+    labKey: 'atmospheric-circulation',
+    category: 'meteorology',
+    titleTh: 'การหมุนเวียนอากาศและกระแสน้ำ',
+    shortTitleTh: 'การหมุนเวียนอากาศ',
+    titleEn: 'Atmospheric Circulation & Ocean Currents',
+    descriptionTh: 'สำรวจรังสีดวงอาทิตย์ เขตภูมิอากาศเคิปเปน แรงเกิดลม 4 แรง การหมุนเวียนอากาศ 3 เซลล์ กระแสน้ำมหาสมุทร และปรากฏการณ์เอลนีโญ–ลานีญา',
+    topics: ['รังสี & อัลบีโด', 'ความกดอากาศ & ลม', '3 เซลล์ & ITCZ', 'กระแสน้ำ & ENSO'],
+    standaloneUrl: 'https://golftaweerak.github.io/atmospheric-circulation/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/wind.png',
+  },
+  {
+    id: 'climate-change-energy',
+    slug: 'climate-change-energy',
+    labKey: 'climate-change-energy',
+    category: 'meteorology',
+    titleTh: 'สมดุลพลังงานและการเปลี่ยนแปลงภูมิอากาศ',
+    shortTitleTh: 'สมดุลพลังงานโลก',
+    titleEn: 'Earth Energy Budget & Climate Change',
+    descriptionTh: 'สำรวจงบประมาณพลังงานโลก 100 หน่วย ปรากฏการณ์เรือนกระจก วัฏจักรมิลานโควิตช์ ภูเขาไฟระเบิด วงจรป้อนกลับภูมิอากาศ และฉากทัศน์ระดับน้ำทะเล',
+    topics: ['งบประมาณพลังงาน 100 หน่วย', 'วัฏจักรมิลานโควิตช์', 'วงจรป้อนกลับภูมิอากาศ', 'ฉากทัศน์ SSP & ระดับน้ำ'],
+    standaloneUrl: 'https://golftaweerak.github.io/climate-change-energy/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/climate.png',
+  },
+  {
+    id: 'meteorological-info',
+    slug: 'meteorological-info',
+    labKey: 'meteorological-info',
+    category: 'meteorology',
+    titleTh: 'ข้อมูลสารสนเทศทางอุตุนิยมวิทยาและแผนที่อากาศ',
+    shortTitleTh: 'สารสนเทศอุตุนิยมวิทยา',
+    titleEn: 'Meteorological Information & Synoptic Weather Maps',
+    descriptionTh: 'สำรวจเรดาร์ตรวจอากาศ dBZ ภาพดาวเทียม VIS/IR/WV สัญลักษณ์สถานีตรวจอากาศ WMO การลากเส้นไอโซบาร์ แนวปะทะอากาศ และแผนที่อากาศผิวพื้น',
+    topics: ['เรดาร์ dBZ & ดาวเทียม', 'สถานีตรวจอากาศ WMO', 'มวลอากาศ & แนวปะทะ', 'แผนที่อากาศ & พายุ'],
+    standaloneUrl: 'https://golftaweerak.github.io/meteorological-info/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/meteorology2.png',
+  },
+  {
+    id: 'atmospheric-stability-clouds',
+    slug: 'atmospheric-stability-clouds',
+    labKey: 'atmospheric-stability-clouds',
+    category: 'meteorology',
+    titleTh: 'ความชื้น เสถียรภาพอากาศ เมฆ และพายุฝนฟ้าคะนอง',
+    shortTitleTh: 'เสถียรภาพอากาศ & เมฆ',
+    titleEn: 'Atmospheric Stability, Clouds & Severe Storms',
+    descriptionTh: 'สำรวจความชื้นสัมพัทธ์ จุดน้ำค้าง การยกตัวแบบอะเดียแบติก (DALR/SALR) เสถียรภาพอากาศ 4 สภาวะ (CAPE/CIN) ชั้นอุณหภูมิผกผันกับฝุ่น PM2.5 เมฆ 10 สกุล และพายุฝนฟ้าคะนอง',
+    topics: ['ความชื้น & DALR/SALR', 'เสถียรภาพ & PM2.5', 'เมฆ 10 สกุล & เบอร์เจอรอง', 'พายุ 3 ระยะ & ทอร์นาโด'],
+    standaloneUrl: 'https://golftaweerak.github.io/atmospheric-stability-clouds/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/temperature.png',
+  },
+];
+
+/**
+ * Physics labs whose `?embed=1` iframe must always open in the 2D Diagram view (0 WebGL).
+ * Verified against GGieSimulations share/sim-bridge.js: `view` accepts '3d' | 'diagram' | 'compare'.
+ */
+export const DIAGRAM_EMBED_CATEGORIES = new Set(['physics']);
+
+/**
+ * Canonical lab slugs grouped by subject category (used for mastery badges & progress summaries).
+ */
+export const SIM_CATEGORY_LAB_SLUGS = Object.freeze({
+  physics: Object.freeze(['simple-machines', 'momentum-collisions', 'work-and-energy']),
+  astronomy: Object.freeze(['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases']),
+  meteorology: Object.freeze([
+    'atmospheric-circulation',
+    'climate-change-energy',
+    'meteorological-info',
+    'atmospheric-stability-clouds',
+  ]),
+});
+
+/**
+ * Returns the canonical lab slugs belonging to a subject category.
+ * @param {string} categoryId
+ * @returns {string[]}
+ */
+export function getCanonicalLabSlugsByCategory(categoryId) {
+  const list = SIM_CATEGORY_LAB_SLUGS[categoryId];
+  return Array.isArray(list) ? [...list] : [];
+}
+
+/**
+ * Resolves a catalog asset path (e.g. './assets/icons/x.png') against Vite's BASE_URL,
+ * so icons load identically from root pages (simulations.html) and subdirectories (quiz/index.html).
+ * @param {string} relPath
+ * @returns {string}
+ */
+export function resolveSimAsset(relPath) {
+  if (!relPath || typeof relPath !== 'string') return '';
+  if (/^(?:[a-z]+:)?\/\//i.test(relPath) || relPath.startsWith('data:')) return relPath;
+  let base = '/';
+  try {
+    base = (import.meta.env && import.meta.env.BASE_URL) || '/';
+  } catch {
+    base = '/';
+  }
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  return `${normalizedBase}${relPath.replace(/^\.?\//, '')}`;
+}
+
+/**
+ * Returns the category metadata matching an id, or null if not found.
+ * @param {string} id
+ */
+export function getSimCategoryById(id) {
+  return SIM_CATEGORIES.find((cat) => cat.id === id) || null;
+}
+
+/**
+ * Returns simulations belonging to a category ('all' or falsy returns all).
+ * @param {string} categoryId
+ */
+export function getSimsByCategory(categoryId = 'all') {
+  if (!categoryId || categoryId === 'all') return [...SIM_CATALOG];
+  return SIM_CATALOG.filter((sim) => sim.category === categoryId);
+}
+
+/**
+ * Finds a simulation entry by id, slug, or labKey (case-insensitive exact match fallback).
+ * Always preserves exact canonical standaloneUrl casing (e.g. SphericalAstronomy).
+ * @param {string} key
+ */
+export function findSimByKey(key) {
+  if (!key || typeof key !== 'string') return null;
+  const trimmed = key.trim();
+  if (!trimmed) return null;
+  const exact = SIM_CATALOG.find(
+    (sim) => sim.id === trimmed || sim.slug === trimmed || sim.labKey === trimmed
+  );
+  if (exact) return exact;
+  const lower = trimmed.toLowerCase();
+  return (
+    SIM_CATALOG.find(
+      (sim) =>
+        sim.id.toLowerCase() === lower ||
+        sim.slug.toLowerCase() === lower ||
+        sim.labKey.toLowerCase() === lower
+    ) || null
+  );
+}
+
+/**
+ * Filters the simulation catalog by search query and optional category ID.
+ * Searches across Thai/English titles, description, topics, and category names.
+ * @param {string} query
+ * @param {string} [categoryId='all']
+ */
+export function filterSimCatalog(query = '', categoryId = 'all') {
+  const normalized = String(query || '').trim().toLowerCase();
+  return SIM_CATALOG.filter((sim) => {
+    if (categoryId && categoryId !== 'all' && sim.category !== categoryId) {
+      return false;
+    }
+    if (!normalized) return true;
+    const cat = getSimCategoryById(sim.category);
+    const haystack = [
+      sim.titleTh,
+      sim.shortTitleTh,
+      sim.titleEn,
+      sim.descriptionTh,
+      sim.labKey,
+      sim.slug,
+      ...(Array.isArray(sim.topics) ? sim.topics : []),
+      cat?.nameTh || '',
+      cat?.nameEn || '',
+      cat?.scopeTh || '',
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(normalized);
+  });
+}

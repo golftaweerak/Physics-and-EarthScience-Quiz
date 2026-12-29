@@ -11,6 +11,7 @@ const ADDITIVE_COUNTERS = [
     'perfectScores',
     'highScores80',
     'weekendQuizzesCompleted',
+    'coins',
 ];
 
 const SET_UNION_ARRAYS = [
@@ -18,6 +19,8 @@ const SET_UNION_ARRAYS = [
     'unlockedAchievements',
     'achievements',
     'inventory',
+    'claimedSimMissions',
+    'claimedSimMastery',
 ];
 
 const SESSION_SYNC_KEY = 'auth_session_sync_v1';
@@ -67,6 +70,8 @@ export function hasGuestProgress(localData) {
     if (!localData || typeof localData !== 'object' || Array.isArray(localData)) return false;
     return (
         resolveUserXP(localData) > 0 ||
+        Number(localData.coins || 0) > 0 ||
+        (Array.isArray(localData.claimedSimMissions) && localData.claimedSimMissions.length > 0) ||
         Number(localData.quizzesCompleted || 0) > 0 ||
         Number(localData.totalQuestionsAnswered || 0) > 0
     );
@@ -116,6 +121,29 @@ export function mergeGuestWithCloudData(cloudData, localData) {
         if (localArr.length > 0) {
             const cloudArr = Array.isArray(baseCloud[key]) ? baseCloud[key] : [];
             merged[key] = Array.from(new Set([...cloudArr, ...localArr]));
+        }
+    }
+
+    const cloudExplore = baseCloud.simExploreDaily && typeof baseCloud.simExploreDaily === 'object' ? baseCloud.simExploreDaily : null;
+    const localExplore = baseLocal.simExploreDaily && typeof baseLocal.simExploreDaily === 'object' ? baseLocal.simExploreDaily : null;
+    if (cloudExplore || localExplore) {
+        const cDate = typeof cloudExplore?.date === 'string' ? cloudExplore.date : '';
+        const lDate = typeof localExplore?.date === 'string' ? localExplore.date : '';
+        if (cDate && lDate && cDate === lDate) {
+            const cIds = Array.isArray(cloudExplore.questionIds) ? cloudExplore.questionIds : [];
+            const lIds = Array.isArray(localExplore.questionIds) ? localExplore.questionIds : [];
+            const mergedIds = Array.from(new Set([...cIds, ...lIds]));
+            merged.simExploreDaily = {
+                date: cDate,
+                questionIds: mergedIds,
+                count: Math.max(Number(cloudExplore.count) || 0, Number(localExplore.count) || 0, mergedIds.length),
+            };
+        } else if (lDate && (!cDate || lDate > cDate)) {
+            merged.simExploreDaily = {
+                date: lDate,
+                questionIds: Array.isArray(localExplore.questionIds) ? Array.from(new Set(localExplore.questionIds)) : [],
+                count: Math.max(0, Number(localExplore.count) || 0),
+            };
         }
     }
 
@@ -823,14 +851,17 @@ class AuthManagerInternal {
                         const localTime = localData.lastAttemptTimestamp || 0;
                         const cloudTime = cloudData ? (cloudData.lastAttemptTimestamp || 0) : -1;
 
-                        if (localTime > cloudTime) {
-                            // ถ้าข้อมูลในเครื่องใหม่กว่า -> อัปขึ้น Cloud
+                        const localFinished = Boolean(localData?.isFinished);
+                        const cloudFinished = Boolean(cloudData?.isFinished);
+
+                        if ((localFinished && !cloudFinished) || (localTime > cloudTime && !(cloudFinished && !localFinished))) {
+                            // ถ้าข้อมูลในเครื่องเสร็จแล้ว (แต่ Cloud ยังไม่เสร็จ) หรือใหม่กว่า -> อัปขึ้น Cloud
                             const docRef = doc(historyRef, key);
                             batch.set(docRef, localData);
                             batchCount++;
                             hasChanges = true;
-                        } else if (cloudTime > localTime) {
-                            // ถ้าข้อมูลบน Cloud ใหม่กว่า -> ดึงลงเครื่อง
+                        } else if ((cloudFinished && !localFinished) || cloudTime > localTime) {
+                            // ถ้าข้อมูลบน Cloud เสร็จแล้วหรือใหม่กว่า -> ดึงลงเครื่อง
                             localStorage.setItem(key, JSON.stringify(cloudData));
                             hasChanges = true;
                         }

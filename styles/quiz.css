@@ -99,7 +99,7 @@ body:has(#action-buttons.fixed) #quiz-screen {
 }
 
 body:has(#action-buttons.fixed) #feedback {
-  margin-bottom: 1.25rem;
+  margin-bottom: 6rem;
 }
 
 #action-buttons.fixed button {

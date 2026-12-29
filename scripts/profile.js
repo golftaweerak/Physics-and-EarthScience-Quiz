@@ -23,6 +23,7 @@ import { db } from './firebase-config.js';
 import { escapeHtml, isSafeAvatarUrl, toSafeInt, formatLeaderboardDisplayName } from './utils.js';
 import { computeLeaderboardScore, rankLeaderboardEntries, getDailyRankDelta } from './leaderboard-utils.js';
 import { SiteConfig } from './site-config.js';
+import { resolveSimAsset } from './sims-catalog.js';
 import { subCategoryData } from '../data/sub-category-data.js';
 import {
     getAllStats, calculateSummary, renderSummaryCards,
@@ -1253,6 +1254,15 @@ function renderSyncStatus(game) {
     }
 }
 
+function renderBadgeIconHtml(item, imgSizeClass = 'w-11 h-11 sm:w-12 sm:h-12') {
+    if (item && typeof item.iconImg === 'string' && item.iconImg.trim()) {
+        const altText = escapeHtml(item.name || item.title || '');
+        const src = escapeHtml(resolveSimAsset(item.iconImg));
+        return `<img src="${src}" alt="${altText}" class="${imgSizeClass} object-contain mx-auto pointer-events-none">`;
+    }
+    return item?.icon || '';
+}
+
 function renderRecentBadges(game) {
     const container = document.getElementById('recent-badges');
     if (!container) return;
@@ -1264,7 +1274,7 @@ function renderRecentBadges(game) {
     } else {
         container.innerHTML = recentBadges.map(b => `
             <div class="recent-badge-item w-10 h-10 rounded-full bg-yellow-100 dark:bg-yellow-900/30 flex items-center justify-center text-xl shadow-sm border border-yellow-200 dark:border-yellow-700/50 transition-transform hover:scale-110 cursor-pointer" title="${b.name}: ${b.desc}" data-id="${b.id}">
-                ${b.icon}
+                ${renderBadgeIconHtml(b, 'w-6 h-6')}
             </div>
         `).join('');
     }
@@ -2510,7 +2520,7 @@ function renderBadges(game) {
 
         return `
             <div class="${cardClasses}" data-id="${badge.id}">
-                <div class="${iconClasses}">${badge.icon}</div>
+                <div class="${iconClasses}">${renderBadgeIconHtml(badge)}</div>
                 <div class="${nameClasses} ${textStyle}">${badge.name}</div>
                 ${overlayHtml}
                 
@@ -2578,6 +2588,25 @@ function getBadgeProgress(game, badgeId) {
         case 'weekend_learner_15': return { current: state.weekendQuizzesCompleted || 0, target: 15, label: 'ครั้ง' };
         case 'marathon_runner':
             return { current: state.badges.includes('marathon_runner') ? 1 : 0, target: 1, label: '' };
+        case 'sim_first_mission': {
+            const count = Array.isArray(state.claimedSimMissions) ? state.claimedSimMissions.length : 0;
+            return { current: Math.min(1, count), target: 1, label: 'ภารกิจ' };
+        }
+        case 'sim_mechanics_master': {
+            const mastered = new Set(Array.isArray(state.claimedSimMastery) ? state.claimedSimMastery : []);
+            const done = ['simple-machines', 'momentum-collisions', 'work-and-energy'].filter(s => mastered.has(s)).length;
+            return { current: done, target: 3, label: 'แล็บ' };
+        }
+        case 'sim_cosmos_explorer': {
+            const mastered = new Set(Array.isArray(state.claimedSimMastery) ? state.claimedSimMastery : []);
+            const done = ['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases'].filter(s => mastered.has(s)).length;
+            return { current: done, target: 4, label: 'แล็บ' };
+        }
+        case 'sim_weather_seer': {
+            const mastered = new Set(Array.isArray(state.claimedSimMastery) ? state.claimedSimMastery : []);
+            const done = ['atmospheric-circulation', 'climate-change-energy', 'meteorological-info', 'atmospheric-stability-clouds'].filter(s => mastered.has(s)).length;
+            return { current: done, target: 4, label: 'แล็บ' };
+        }
         default: return null;
     }
 }
@@ -2601,7 +2630,11 @@ function setupBadgeInteractions(game) {
                 const statusEl = document.getElementById('badge-modal-status');
 
                 if (iconEl) {
-                    iconEl.textContent = badge.icon;
+                    if (badge.iconImg) {
+                        iconEl.innerHTML = renderBadgeIconHtml(badge, 'w-16 h-16');
+                    } else {
+                        iconEl.textContent = badge.icon;
+                    }
                     // ปรับ Effect รูปภาพตามสถานะ
                     if (isEarned) {
                         iconEl.classList.remove('grayscale', 'opacity-50');
@@ -2671,6 +2704,8 @@ function renderAchievements(game) {
             currentProgress = game.state.itemUsageCount || 0;
         } else if (ach.type === 'total_xp') {
             currentProgress = game.state.xp || 0;
+        } else if (ach.type === 'has_badge') {
+            currentProgress = (game.state.badges || []).includes(ach.badgeId) ? 1 : 0;
         }
 
         const percent = Math.min(100, Math.max(0, (currentProgress / ach.target) * 100));
@@ -2714,7 +2749,7 @@ function renderAchievements(game) {
 
         return `
             <div class="${cardClasses}" data-id="${ach.id}" title="${ach.title}">
-                <div class="${iconClasses}">${ach.icon}</div>
+                <div class="${iconClasses}">${renderBadgeIconHtml(ach)}</div>
                 <div class="${nameClasses} ${textStyle}">${ach.title}</div>
                 ${overlayHtml}
                 
@@ -2779,11 +2814,16 @@ function setupAchievementInteractions(game) {
                 else if (ach.type === 'calculation_xp') currentProgress = game.state.calculationXP || 0;
                 else if (ach.type === 'item_usage') currentProgress = game.state.itemUsageCount || 0;
                 else if (ach.type === 'total_xp') currentProgress = game.state.xp || 0;
+                else if (ach.type === 'has_badge') currentProgress = (game.state.badges || []).includes(ach.badgeId) ? 1 : 0;
 
                 const percent = Math.min(100, Math.max(0, (currentProgress / ach.target) * 100));
 
                 if (iconEl) {
-                    iconEl.textContent = ach.icon;
+                    if (ach.iconImg) {
+                        iconEl.innerHTML = renderBadgeIconHtml(ach, 'w-16 h-16');
+                    } else {
+                        iconEl.textContent = ach.icon;
+                    }
                     if (isUnlocked) iconEl.classList.remove('grayscale', 'opacity-50');
                     else iconEl.classList.add('grayscale', 'opacity-50');
                 }

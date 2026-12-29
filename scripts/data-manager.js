@@ -327,6 +327,70 @@ export async function getSemesterSummary(semester) {
  * @param {number} totalQuestions - The total number of questions in the quiz.
  * @returns {object} An object containing progress details.
  */
+/**
+ * Evaluates pass/fail status for both standard remedial mode and split (MCQ + Fill-in) remedial mode.
+ */
+export function evaluateRemedialStatus({
+  shuffledQuestions = [],
+  userAnswers = [],
+  score = 0,
+  passingScore = 3,
+  remedialRule = null,
+  remedialFailedReason = null,
+} = {}) {
+  const answers = Array.isArray(userAnswers) ? userAnswers : [];
+  const questions = Array.isArray(shuffledQuestions) ? shuffledQuestions : [];
+  const isFillInType = (q) => q && (q.type === 'fill-in-number' || q.type === 'fill-in');
+
+  if (remedialRule && remedialRule.mode === 'split') {
+    const mcqPass = Number(remedialRule.mcqPass) || 3;
+    const fillInPass = Number(remedialRule.fillInPass) || 3;
+    let mcqTotal = 0;
+    let mcqCorrect = 0;
+    let fillInTotal = 0;
+    let fillInCorrect = 0;
+
+    for (let i = 0; i < questions.length; i++) {
+      const q = questions[i];
+      const ans = answers[i];
+      const isCorrect = Boolean(ans && ans.isCorrect);
+      if (isFillInType(q)) {
+        fillInTotal++;
+        if (isCorrect) fillInCorrect++;
+      } else {
+        mcqTotal++;
+        if (isCorrect) mcqCorrect++;
+      }
+    }
+
+    const totalCorrect = mcqCorrect + fillInCorrect;
+    const isPassed = !remedialFailedReason && mcqCorrect >= mcqPass && fillInCorrect >= fillInPass;
+    return {
+      isSplit: true,
+      isPassed,
+      mcqCorrect,
+      mcqTotal: mcqTotal || (Number(remedialRule.mcqTotal) || 5),
+      mcqPass,
+      fillInCorrect,
+      fillInTotal: fillInTotal || (Number(remedialRule.fillInTotal) || 5),
+      fillInPass,
+      totalCorrect,
+      passingScore: mcqPass + fillInPass,
+    };
+  }
+
+  const computedScore = answers.filter((answer) => answer && answer.isCorrect).length;
+  const totalCorrect = Math.max(Number(score) || 0, computedScore);
+  const target = Number(passingScore) || 3;
+  const isPassed = !remedialFailedReason && totalCorrect >= target;
+  return {
+    isSplit: false,
+    isPassed,
+    totalCorrect,
+    passingScore: target,
+  };
+}
+
 export function getQuizProgress(storageKey, totalQuestions) {
   const defaultState = {
     score: 0,
@@ -361,10 +425,22 @@ export function getQuizProgress(storageKey, totalQuestions) {
       : 0;
     const score = Math.max(Number(savedState.score) || 0, computedScore);
     const isRemedial = Boolean(savedState.isRemedial || String(storageKey || '').includes('remedial_'));
+    const remedialRule = savedState.remedialRule || null;
     const passingScore = Number(savedState.passingScore) || 3;
     const remedialFailedReason = savedState.remedialFailedReason || null;
-    const remedialPassed = isRemedial && !remedialFailedReason && score >= passingScore;
-    const isFinished = Boolean(savedState.isFinished) || Boolean(remedialFailedReason) || remedialPassed || (answeredCount >= actualTotalQuestions);
+    const remedialStatus = isRemedial
+      ? evaluateRemedialStatus({
+          shuffledQuestions: savedState.shuffledQuestions || [],
+          userAnswers: savedState.userAnswers || [],
+          score,
+          passingScore,
+          remedialRule,
+          remedialFailedReason,
+        })
+      : { isSplit: false, isPassed: false, passingScore };
+    const remedialPassed = isRemedial && remedialStatus.isPassed;
+    const isExpired = Boolean(isRemedial && savedState.deadlineTimestamp && Date.now() >= Number(savedState.deadlineTimestamp));
+    const isFinished = Boolean(savedState.isFinished) || Boolean(remedialFailedReason) || remedialPassed || isExpired || (answeredCount >= actualTotalQuestions);
     const percentage = (isFinished && remedialPassed)
       ? 100
       : (actualTotalQuestions > 0 ? Math.round((answeredCount / actualTotalQuestions) * 100) : 0);
@@ -374,13 +450,16 @@ export function getQuizProgress(storageKey, totalQuestions) {
       score,
       percentage,
       isFinished,
+      isExpired,
       hasProgress: true,
       answeredCount,
       totalQuestions: actualTotalQuestions,
       lastAttemptTimestamp,
       isRemedial,
       remedialPassed,
-      passingScore,
+      passingScore: remedialStatus.passingScore,
+      remedialRule,
+      remedialSplit: remedialStatus.isSplit ? remedialStatus : null,
       remedialFailedReason,
     };
   } catch (e) {

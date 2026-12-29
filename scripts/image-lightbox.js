@@ -161,7 +161,7 @@ export function isZoomableImage(img) {
     if (!img || img.tagName !== 'IMG') return false;
     if (img.classList.contains('no-zoom')) return false;
     if (typeof img.closest === 'function') {
-        if (img.closest('.no-zoom, dialog, a')) return false;
+        if (img.closest('.no-zoom, dialog, a, .sim-embed-card')) return false;
         const btn = img.closest('button');
         if (btn && !btn.classList.contains('option-btn')) return false;
     }

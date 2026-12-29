@@ -15,6 +15,11 @@ async function main() {
 
         // 1. Initialize Gamification & Pet System FIRST (Critical UI)
         const game = new Gamification();
+        import('./sim-gamification-sync.js')
+            .then((mod) => mod.initSimGamificationSync?.(game))
+            .catch((err) => console.warn('Sim gamification sync init skipped:', err));
+        const { initSimGamificationSync } = await import('./sim-gamification-sync.js');
+        initSimGamificationSync();
 
         // 2. Load main profile logic (Charts, Stats, etc.)
         try {

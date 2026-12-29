@@ -6,6 +6,9 @@ import { db } from './firebase-config.js';
 import { doc, updateDoc, onSnapshot, serverTimestamp, runTransaction } from "firebase/firestore";
 import { authManager } from './auth-manager.js';
 import { enhanceZoomableImages, enhanceScrollableMath, closeImageLightbox } from './image-lightbox.js';
+import { createSimEmbedCard, teardownSimEmbeds } from './sim-embed.js';
+import { initSimGamificationSync } from './sim-gamification-sync.js';
+import { evaluateRemedialStatus } from './data-manager.js';
 
 /**
  * Resolves a desktop keyboard shortcut action on the quiz page.
@@ -343,6 +346,7 @@ function ensurePowerUpModalExists() {
 export function init(quizData, storageKey, quizTitle, customTime, action, isChallenge = false, lives = 1, timerMode = null, options = {}) {
   // Ensure the power-up modal exists in the DOM
   ensurePowerUpModalExists();
+  initSimGamificationSync();
 
   // --- 1. Element Caching ---
   elements = {
@@ -452,6 +456,7 @@ export function init(quizData, storageKey, quizTitle, customTime, action, isChal
   state.isCustomQuiz = storageKey.startsWith('quizState-custom_') || storageKey.startsWith('quizState-remedial_');
   state.isRemedial = Boolean(options?.isRemedial) || storageKey.includes('remedial_') || Boolean(quizTitle && quizTitle.includes('สอบซ่อม'));
   state.passingScore = Number(options?.passingScore) || 3;
+  state.remedialRule = options?.remedialRule || null;
   state.customId = options?.customId || null;
   state.startedAtTimestamp = null;
   state.deadlineTimestamp = null;
@@ -483,9 +488,22 @@ export function init(quizData, storageKey, quizTitle, customTime, action, isChal
       const totalEl = document.getElementById('remedial-total-q');
       const timeMinEl = document.getElementById('remedial-time-min');
       const passEl = document.getElementById('remedial-pass-q');
-      if (totalEl) totalEl.textContent = String(state.questionCount);
+      if (state.remedialRule?.mode === 'split') {
+        const mcqTotal = Number(state.remedialRule.mcqTotal) || 5;
+        const fillInTotal = Number(state.remedialRule.fillInTotal) || 5;
+        const mcqPass = Number(state.remedialRule.mcqPass) || 3;
+        const fillInPass = Number(state.remedialRule.fillInPass) || 3;
+        if (totalEl && totalEl.parentElement) {
+          totalEl.parentElement.innerHTML = `ข้อสอบทั้งหมด <strong id="remedial-total-q">${mcqTotal + fillInTotal}</strong> ข้อ (ข้อกา ${mcqTotal} ข้อ + ข้อเขียน ${fillInTotal} ข้อ · ไม่เปิดเฉลยระหว่างสอบ ดูเฉลยได้หลังสอบเสร็จ)`;
+        }
+        if (passEl && passEl.parentElement) {
+          passEl.parentElement.innerHTML = `ผ่านเกณฑ์เมื่อทำข้อกาถูก <strong id="remedial-pass-q">${mcqPass}/${mcqTotal}</strong> ข้อ และ ข้อเขียนถูก <strong>${fillInPass}/${fillInTotal}</strong> ข้อ (ตัดจบทันทีเมื่อครบเกณฑ์ทั้งสองส่วน · ตอบถูกไม่เพิ่ม XP)`;
+        }
+      } else {
+        if (totalEl) totalEl.textContent = String(state.questionCount);
+        if (passEl) passEl.textContent = String(state.passingScore);
+      }
       if (timeMinEl) timeMinEl.textContent = String(Math.max(1, Math.round(state.customTime / 60)));
-      if (passEl) passEl.textContent = String(state.passingScore);
     }
   } else {
     if (remedialRulesBanner) remedialRulesBanner.classList.add('hidden');
@@ -658,7 +676,14 @@ function updateNextButtonAppearance(action) {
     buttonIcon = config.icons.submit;
     buttonTitle = 'ส่งคำตอบ';
     elements.nextBtn.classList.add(...submitClasses);
-  } else if ((isLastQuestion || (state.isRemedial && state.score >= (state.passingScore || 3))) && isAnswered) {
+  } else if ((isLastQuestion || (state.isRemedial && evaluateRemedialStatus({
+    shuffledQuestions: state.shuffledQuestions,
+    userAnswers: state.userAnswers,
+    score: state.score,
+    passingScore: state.passingScore || 3,
+    remedialRule: state.remedialRule,
+    remedialFailedReason: state.remedialFailedReason,
+  }).isPassed)) && isAnswered) {
     buttonText = 'ดูผลสรุป';
     buttonIcon = config.icons.submit;
     buttonTitle = 'ดูผลสรุป';
@@ -789,6 +814,13 @@ function switchScreen(toScreen) {
   const transitionDuration = 300; // ms, should match CSS animation duration
   const fromScreen = state.activeScreen;
 
+  if (toScreen && toScreen !== elements.quizScreen) {
+    teardownSimEmbeds(elements.feedbackContent);
+  }
+  if (toScreen && toScreen !== elements.reviewScreen) {
+    teardownSimEmbeds(elements.reviewContainer);
+  }
+
   if (toScreen && toScreen !== elements.quizScreen && state.isFloatingNav) {
     setFloatingNav(false);
   }
@@ -853,10 +885,21 @@ function updateScoreCounterDisplay() {
   if (!elements.scoreCounter) return;
   const pill = document.getElementById('score-counter-pill') || elements.scoreCounter.parentElement;
   if (state.isRemedial) {
-    const passTarget = state.passingScore || 3;
-    elements.scoreCounter.textContent = `ผ่านเกณฑ์: ${state.score}/${passTarget}`;
+    const status = evaluateRemedialStatus({
+      shuffledQuestions: state.shuffledQuestions,
+      userAnswers: state.userAnswers,
+      score: state.score,
+      passingScore: state.passingScore || 3,
+      remedialRule: state.remedialRule,
+      remedialFailedReason: state.remedialFailedReason,
+    });
+    if (status.isSplit) {
+      elements.scoreCounter.textContent = `กา ${status.mcqCorrect}/${status.mcqPass} · เขียน ${status.fillInCorrect}/${status.fillInPass}`;
+    } else {
+      elements.scoreCounter.textContent = `ผ่านเกณฑ์: ${state.score}/${status.passingScore}`;
+    }
     if (pill) {
-      if (state.score >= passTarget) {
+      if (status.isPassed) {
         pill.classList.remove('bg-blue-500/10', 'dark:bg-blue-400/10', 'text-blue-600', 'dark:text-blue-400', 'border-blue-500/20');
         pill.classList.add('bg-emerald-500/15', 'dark:bg-emerald-400/15', 'text-emerald-700', 'dark:text-emerald-300', 'border-emerald-500/30');
       } else {
@@ -932,7 +975,7 @@ function createOptionButton(optionText, previousAnswer, optionIndex = null) {
     const isCorrectOption = optionText.trim() === previousAnswer.correctAnswer.trim();
     const wasSelected = optionText.trim() === previousAnswer.selectedAnswer.trim();
 
-    if (isCorrectOption) {
+    if (isCorrectOption && (!state.isRemedial || wasSelected)) {
       button.classList.add('bg-green-100', 'dark:bg-green-900/30', 'border-green-500', 'dark:border-green-600', 'text-green-800', 'dark:text-green-300');
     } else if (wasSelected) {
       // Only mark as incorrect if it was selected and is not the correct answer.
@@ -1639,6 +1682,7 @@ function evaluateMultipleAnswer() {
     subCategory: currentQuestion.subCategory || 'ไม่มีหมวดหมู่',
     sourceQuizTitle: currentQuestion.sourceQuizTitle,
     sourceQuizCategory: currentQuestion.sourceQuizCategory,
+    sim: currentQuestion.sim || null,
     hintUsed: state.hintUsed || false
   };
 
@@ -1743,6 +1787,7 @@ function evaluateFillInAnswer() {
     subCategory: currentQuestion.subCategory || 'ไม่มีหมวดหมู่',
     sourceQuizTitle: currentQuestion.sourceQuizTitle,
     sourceQuizCategory: currentQuestion.sourceQuizCategory,
+    sim: currentQuestion.sim || null,
     hintUsed: state.hintUsed || false
   };
 
@@ -1842,6 +1887,7 @@ function evaluateFillInNumberAnswer() {
     subCategory: currentQuestion.subCategory || 'ไม่มีหมวดหมู่',
     sourceQuizTitle: currentQuestion.sourceQuizTitle,
     sourceQuizCategory: currentQuestion.sourceQuizCategory,
+    sim: currentQuestion.sim || null,
     // NEW: Track hint usage for Fill-in
     hintUsed: state.hintUsed || false
   };
@@ -1890,6 +1936,7 @@ function evaluateFillInNumberAnswer() {
 }
 
 function resetState() {
+  teardownSimEmbeds(elements.feedbackContent);
   elements.nextBtn.classList.add("hidden");
   elements.skipBtn.classList.add("hidden");
   elements.feedback.classList.add("hidden");
@@ -1936,6 +1983,7 @@ function selectAnswer(e) {
     subCategory: state.shuffledQuestions[state.currentQuestionIndex]?.subCategory || 'ไม่มีหมวดหมู่',
     sourceQuizTitle: state.shuffledQuestions[state.currentQuestionIndex]?.sourceQuizTitle,
     sourceQuizCategory: state.shuffledQuestions[state.currentQuestionIndex]?.sourceQuizCategory,
+    sim: state.shuffledQuestions[state.currentQuestionIndex]?.sim || null,
     // NEW: Track hint usage
     hintUsed: state.hintUsed || false
   };
@@ -2020,8 +2068,8 @@ function selectAnswer(e) {
     // Remove hover effects since it's disabled
     button.classList.remove('hover:bg-white', 'dark:hover:bg-gray-700/60', 'hover:border-blue-500', 'dark:hover:border-blue-400', 'hover:shadow-lg', 'hover:bg-gray-100', 'dark:hover:bg-gray-700', 'dark:hover:border-blue-500');
 
-    if (isCorrectAnswer) {
-      // Always highlight the correct answer in green
+    if (isCorrectAnswer && (!state.isRemedial || wasSelected)) {
+      // Always highlight the correct answer in green (except wrong MCQ in remedial no-spoiler mode)
       button.classList.add('bg-green-100', 'dark:bg-green-900/30', 'border-green-500', 'dark:border-green-600', 'text-green-800', 'dark:text-green-300', 'anim-correct-pop');
     } else if (wasSelected) {
       // If this button was selected and it's not the correct one, highlight in red
@@ -2088,6 +2136,19 @@ function showFeedback(isCorrect, explanation, correctAnswer, userSelectedAnswer 
   elements.feedback.classList.remove("hidden");
   renderMath(elements.feedbackContent);
   enhanceZoomableImages(elements.feedbackContent);
+
+  if (!state.isRemedial) {
+    const simConfig = state.shuffledQuestions?.[state.currentQuestionIndex]?.sim
+      || state.userAnswers?.[state.currentQuestionIndex]?.sim
+      || null;
+    const simCard = simConfig ? createSimEmbedCard(simConfig, { isRemedial: false }) : null;
+    if (simCard) {
+      const qObj = state.shuffledQuestions?.[state.currentQuestionIndex] || state.userAnswers?.[state.currentQuestionIndex];
+      simCard.dataset.simQuestionId = `${state.storageKey || 'quiz'}:${qObj?.number ?? state.currentQuestionIndex}`;
+      simCard.dataset.simContext = 'feedback';
+      elements.feedbackContent.appendChild(simCard);
+    }
+  }
 }
 
 function showNextQuestion() {
@@ -2134,7 +2195,15 @@ function handleNextButtonClick() {
   // If we reach here, the question has been answered.
   const isLastQuestion = state.currentQuestionIndex === state.shuffledQuestions.length - 1;
 
-  if (isLastQuestion || (state.isRemedial && state.score >= (state.passingScore || 3))) {
+  const remedialPassedNow = state.isRemedial && evaluateRemedialStatus({
+    shuffledQuestions: state.shuffledQuestions,
+    userAnswers: state.userAnswers,
+    score: state.score,
+    passingScore: state.passingScore || 3,
+    remedialRule: state.remedialRule,
+    remedialFailedReason: state.remedialFailedReason,
+  }).isPassed;
+  if (isLastQuestion || remedialPassedNow) {
     showResults();
   } else {
     showNextQuestion();
@@ -2180,8 +2249,18 @@ function showResults(isViewOnly = false) {
   const totalQuestions = state.shuffledQuestions.length;
   const answeredCount = state.userAnswers.filter(ans => ans !== null).length;
   const correctAnswers = state.userAnswers.filter(ans => ans && ans.isCorrect).length;
-  const passTarget = state.passingScore || 3;
-  const effectiveTotalForStats = (state.isRemedial && !state.remedialFailedReason && correctAnswers >= passTarget && answeredCount > 0) ? answeredCount : totalQuestions;
+  const remedialStatus = state.isRemedial
+    ? evaluateRemedialStatus({
+        shuffledQuestions: state.shuffledQuestions,
+        userAnswers: state.userAnswers,
+        score: correctAnswers,
+        passingScore: state.passingScore || 3,
+        remedialRule: state.remedialRule,
+        remedialFailedReason: state.remedialFailedReason,
+      })
+    : { isSplit: false, isPassed: false, passingScore: state.passingScore || 3 };
+  const passTarget = remedialStatus.passingScore;
+  const effectiveTotalForStats = (state.isRemedial && remedialStatus.isPassed && answeredCount > 0) ? answeredCount : totalQuestions;
   const incorrectAnswersCount = Math.max(0, effectiveTotalForStats - correctAnswers);
   const percentage = totalQuestions > 0 ? Math.round((correctAnswers / totalQuestions) * 100) : 0;
 
@@ -2192,6 +2271,12 @@ function showResults(isViewOnly = false) {
 
   // Sync state.score just in case it's used elsewhere
   state.score = correctAnswers;
+
+  // Persist finished status immediately before gamification/DOM work so leaving early
+  // or a downstream error can never leave a completed remedial exam stuck in-progress.
+  if (!isViewOnly) {
+    saveQuizState();
+  }
 
   // Sync final scores to the multiplayer lobby
   updateLobbyScore();
@@ -2299,6 +2384,8 @@ function showResults(isViewOnly = false) {
     answeredCount,
     totalQuestions,
     passingScore: passTarget,
+    remedialRule: state.remedialRule,
+    remedialSplit: remedialStatus.isSplit ? remedialStatus : null,
     formattedTime,
     remedialFailedReason: state.remedialFailedReason,
     tabSwitchCount: state.tabSwitchCount || 0,
@@ -2603,7 +2690,7 @@ function showResults(isViewOnly = false) {
 
   // Celebrate only on strong scores or passing remedial mode (and never if disqualified)
   const shouldCelebrate = state.isRemedial
-    ? (!state.remedialFailedReason && correctAnswers >= passTarget)
+    ? remedialStatus.isPassed
     : (percentage >= 75);
   if (shouldCelebrate) {
     triggerConfetti();
@@ -2730,30 +2817,49 @@ export function getResultInfo(percentage, options = {}) {
       };
     }
 
-    const isPassed = correct >= passingScore;
+    const isSplit = Boolean(options.remedialRule?.mode === 'split' || options.remedialSplit?.isSplit);
+    const split = options.remedialSplit || null;
+    const isPassed = isSplit && split
+      ? (split.mcqCorrect >= split.mcqPass && split.fillInCorrect >= split.fillInPass)
+      : correct >= passingScore;
 
     if (isPassed) {
+      const msgText = isSplit && split
+        ? `ผ่านเกณฑ์ครบทั้งสองส่วน: ข้อกา ${split.mcqCorrect}/${split.mcqTotal} (เกณฑ์ ${split.mcqPass}) · ข้อเขียน ${split.fillInCorrect}/${split.fillInTotal} (เกณฑ์ ${split.fillInPass})${timeSuffix}`
+        : `ตอบถูกครบเกณฑ์ ${correct}/${passingScore} ข้อ (ทำไป ${answered} จาก ${total} ข้อ${timeSuffix})`;
+      const subText = isSplit && split
+        ? `กา ${split.mcqCorrect}/${split.mcqPass} · เขียน ${split.fillInCorrect}/${split.fillInPass} (ครบเกณฑ์)`
+        : `${correct}/${passingScore} ข้อ (ครบเกณฑ์)`;
       return {
         title: "ผ่านการสอบซ่อมแล้ว!",
-        message: `ตอบถูกครบเกณฑ์ ${correct}/${passingScore} ข้อ (ทำไป ${answered} จาก ${total} ข้อ${timeSuffix})`,
+        message: msgText,
         icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>`,
         colorClass: "text-emerald-500",
         circlePercent: 100,
         circleMainText: "ผ่าน",
-        circleSubText: `${correct}/${passingScore} ข้อ (ครบเกณฑ์)`,
+        circleSubText: subText,
         circleColorClass: "text-emerald-500",
         isPassed: true,
       };
     }
 
+    const failMsgText = isSplit && split
+      ? `ข้อกา ${split.mcqCorrect}/${split.mcqTotal} (ต้องการ ≥ ${split.mcqPass}) · ข้อเขียน ${split.fillInCorrect}/${split.fillInTotal} (ต้องการ ≥ ${split.fillInPass}) ลองทบทวนเฉลยแล้วสอบใหม่อีกครั้งนะ`
+      : `ทำถูก ${correct}/${total} ข้อ (ต้องการอย่างน้อย ${passingScore} ข้อ) ลองทบทวนเฉลยแล้วสอบใหม่อีกครั้งนะ`;
+    const failMainText = isSplit && split
+      ? `${split.mcqCorrect}/${split.mcqPass} | ${split.fillInCorrect}/${split.fillInPass}`
+      : `${correct}/${passingScore}`;
+    const failPct = isSplit && split
+      ? Math.min(100, Math.round(((Math.min(split.mcqCorrect, split.mcqPass) + Math.min(split.fillInCorrect, split.fillInPass)) / (split.mcqPass + split.fillInPass)) * 100))
+      : Math.min(100, Math.round((correct / passingScore) * 100));
     return {
       title: "ยังไม่ผ่านเกณฑ์สอบซ่อม",
-      message: `ทำถูก ${correct}/${total} ข้อ (ต้องการอย่างน้อย ${passingScore} ข้อ) ลองทบทวนเฉลยแล้วสอบใหม่อีกครั้งนะ`,
+      message: failMsgText,
       icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-14 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>`,
       colorClass: "text-rose-500",
-      circlePercent: Math.min(100, Math.round((correct / passingScore) * 100)),
-      circleMainText: `${correct}/${passingScore}`,
-      circleSubText: "ยังไม่ถึงเกณฑ์ผ่าน",
+      circlePercent: failPct,
+      circleMainText: failMainText,
+      circleSubText: isSplit ? "ยังไม่ครบเกณฑ์ทั้ง 2 ส่วน" : "ยังไม่ถึงเกณฑ์ผ่าน",
       circleColorClass: "text-rose-500",
       isPassed: false,
     };
@@ -3439,7 +3545,15 @@ function startQuiz() {
   // Filter out any potential null or undefined questions from the source data
   // to prevent errors during the quiz, especially in the results analysis.
   const validQuizData = state.quizData.filter(q => q);
-  state.shuffledQuestions = shuffleArray([...validQuizData]);
+  if (state.isRemedial && state.remedialRule?.mode === 'split') {
+    const isFill = (q) => q.type === 'fill-in-number' || q.type === 'fill-in';
+    state.shuffledQuestions = [
+      ...shuffleArray(validQuizData.filter(q => !isFill(q))),
+      ...shuffleArray(validQuizData.filter(q => isFill(q))),
+    ];
+  } else {
+    state.shuffledQuestions = shuffleArray([...validQuizData]);
+  }
 
   switchScreen(elements.quizScreen);
   elements.quizTitleDisplay.textContent = state.quizTitle;
@@ -3484,6 +3598,7 @@ function startQuiz() {
 
 // --- New Review Functions ---
 function showReview() {
+  teardownSimEmbeds(elements.reviewContainer);
   switchScreen(elements.reviewScreen);
   elements.reviewContainer.innerHTML = ""; // Clear previous review
 
@@ -3574,6 +3689,7 @@ function showReview() {
  * @param {string} filterCategory - The category to filter by, or 'all' to show all.
  */
 function renderReviewItems(sourceAnswers, filterCategory, totalIncorrect, isShowAll = false) {
+  teardownSimEmbeds(elements.reviewContainer);
   elements.reviewContainer.innerHTML = ""; // Clear previous items
 
   const filteredAnswers = sourceAnswers.filter(answer => {
@@ -3666,6 +3782,18 @@ function renderReviewItems(sourceAnswers, filterCategory, totalIncorrect, isShow
             </div>` : ""}
         `;
     elements.reviewContainer.appendChild(reviewItem);
+    if (!state.isRemedial) {
+      const simConfig = answer.sim
+        || state.shuffledQuestions?.find(q => q && q.question === answer.question)?.sim
+        || null;
+      const simCard = simConfig ? createSimEmbedCard(simConfig, { isRemedial: false }) : null;
+      if (simCard) {
+        const qNum = answer.questionNumber ?? answer.number ?? state.shuffledQuestions?.find(q => q && q.question === answer.question)?.number ?? index;
+        simCard.dataset.simQuestionId = `${state.storageKey || 'quiz'}:${qNum}`;
+        simCard.dataset.simContext = 'review';
+        reviewItem.appendChild(simCard);
+      }
+    }
   });
 
   renderMath(elements.reviewContainer);
@@ -3705,6 +3833,9 @@ function loadStateFromSave(savedState) {
   state.isFinished = Boolean(savedState.isFinished);
   if (typeof savedState.isRemedial === 'boolean') {
     state.isRemedial = state.isRemedial || savedState.isRemedial;
+  }
+  if (savedState.remedialRule) {
+    state.remedialRule = savedState.remedialRule;
   }
 
   // Update the score display on the UI to reflect the loaded score.
@@ -3747,6 +3878,7 @@ function saveQuizState() {
     isFinished: Boolean(state.isFinished),
     isRemedial: Boolean(state.isRemedial),
     passingScore: state.passingScore || 3,
+    remedialRule: state.remedialRule || null,
     lastAttemptTimestamp: Date.now(), // Add timestamp for recency tracking
   };
   try {
@@ -4455,9 +4587,23 @@ function checkForSavedQuiz(action) {
           ? savedState.userAnswers.filter(a => a !== null).length
           : 0;
         const isRemedialSaved = Boolean(savedState.isRemedial) || state.isRemedial;
+        const savedRemedialPassed = isRemedialSaved && evaluateRemedialStatus({
+          shuffledQuestions: savedState.shuffledQuestions,
+          userAnswers: savedState.userAnswers || [],
+          score: Number(savedState.score) || 0,
+          passingScore: Number(savedState.passingScore) || state.passingScore || 3,
+          remedialRule: savedState.remedialRule || state.remedialRule || null,
+          remedialFailedReason: savedState.remedialFailedReason || null,
+        }).isPassed;
+        const savedRemedialExpired = Boolean(
+          isRemedialSaved &&
+          savedState.deadlineTimestamp &&
+          Date.now() >= Number(savedState.deadlineTimestamp)
+        );
         const alreadyFinished = Boolean(savedState.isFinished)
           || Boolean(savedState.remedialFailedReason)
-          || (isRemedialSaved && (Number(savedState.score) || 0) >= (Number(savedState.passingScore) || state.passingScore || 3))
+          || savedRemedialPassed
+          || savedRemedialExpired
           || (answeredLen >= savedState.shuffledQuestions.length);
 
         // Remedial Mode NEVER shows resume-modal (prevents pausing clock or restarting same 5 questions)
@@ -4702,7 +4848,8 @@ function handleTimeUp() {
         explanation: currentQuestion.explanation,
         subCategory: currentQuestion.subCategory || 'ไม่มีหมวดหมู่',
         sourceQuizTitle: currentQuestion.sourceQuizTitle,
-        sourceQuizCategory: currentQuestion.sourceQuizCategory
+        sourceQuizCategory: currentQuestion.sourceQuizCategory,
+        sim: currentQuestion.sim || null
       };
       showFeedback(false, "หมดเวลา! " + (currentQuestion.explanation || ""), correctAnswers);
       Array.from(elements.options.querySelectorAll('input[type="checkbox"]')).forEach(cb => cb.disabled = true);
@@ -4716,7 +4863,8 @@ function handleTimeUp() {
         explanation: currentQuestion.explanation,
         subCategory: currentQuestion.subCategory || 'ไม่มีหมวดหมู่',
         sourceQuizTitle: currentQuestion.sourceQuizTitle,
-        sourceQuizCategory: currentQuestion.sourceQuizCategory
+        sourceQuizCategory: currentQuestion.sourceQuizCategory,
+        sim: currentQuestion.sim || null
       };
       showFeedback(false, "หมดเวลา! " + (currentQuestion.explanation || ""), correctAnswers.join(' หรือ '));
       const answerInput = document.getElementById('fill-in-answer');
@@ -4731,7 +4879,8 @@ function handleTimeUp() {
         explanation: currentQuestion.explanation,
         subCategory: currentQuestion.subCategory || 'ไม่มีหมวดหมู่',
         sourceQuizTitle: currentQuestion.sourceQuizTitle,
-        sourceQuizCategory: currentQuestion.sourceQuizCategory
+        sourceQuizCategory: currentQuestion.sourceQuizCategory,
+        sim: currentQuestion.sim || null
       };
       showFeedback(false, "หมดเวลา! " + (currentQuestion.explanation || ""), correctAnswer);
       const answerInput = document.getElementById('fill-in-number-answer');
@@ -4748,7 +4897,8 @@ function handleTimeUp() {
         explanation: currentQuestion.explanation,
         subCategory: currentQuestion.subCategory || 'ไม่มีหมวดหมู่',
         sourceQuizTitle: currentQuestion.sourceQuizTitle,
-        sourceQuizCategory: currentQuestion.sourceQuizCategory
+        sourceQuizCategory: currentQuestion.sourceQuizCategory,
+        sim: currentQuestion.sim || null
       };
       const feedbackExplanation = "หมดเวลา! " + (currentQuestion.explanation || "");
       showFeedback(false, feedbackExplanation, correctAnswer);

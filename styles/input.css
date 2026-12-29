@@ -223,6 +223,14 @@
     color: #f1f5f9;
   }
 
+  #sidebar-primary-nav #sidebar-mode-switch-link {
+    color: #3730a3;
+  }
+
+  html.dark #sidebar-primary-nav #sidebar-mode-switch-link {
+    color: #a5f3fc;
+  }
+
   #sidebar-teacher-tools-link {
     color: #4338ca;
   }
@@ -625,6 +633,15 @@
       transparent
     );
     animation: progress-bar-stripes 1s linear infinite;
+  }
+
+  /* Keep explanation + sim iframe scrollable past the floating "< >" quiz nav (>= 96px) */
+  #feedback:not(.hidden) {
+    margin-bottom: 6rem;
+  }
+
+  #review-container {
+    padding-bottom: 6rem;
   }
 
   /* Merged from styles/quiz.css */

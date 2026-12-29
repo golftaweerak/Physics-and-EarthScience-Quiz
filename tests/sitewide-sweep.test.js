@@ -14,6 +14,7 @@ const VITE_ENTRY_HTML_FILES = [
   'preview.html',
   'profile.html',
   'scores.html',
+  'simulations.html',
   'summary.html',
 ];
 

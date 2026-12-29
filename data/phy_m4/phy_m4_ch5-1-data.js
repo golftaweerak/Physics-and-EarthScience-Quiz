@@ -179,6 +179,11 @@ export const quizItems = [
     answer: "250 J",
     hint: "ใช้สูตร \\(W = Fs \\cos\\theta\\) โดย \\(\\theta\\) คือมุมระหว่างแรงกับการกระจัด",
     explanation: "งานคำนวณจาก \\(W = Fs \\cos\\theta = (50)(10)\\cos(60°) = 500(0.5) = 250\\) จูล",
+    sim: {
+      lab: "work-and-energy",
+      query: "sub=1A&view=diagram&fbd=1&g=10&m=10&F=50&theta=60&mu=0&u=0&s=10&p=1",
+      caption: "สังเกตองค์ประกอบแรงในแนวราบ F cos 60° = 25 N เมื่อลากวัตถุระยะ 10 m ซึ่งให้ค่างาน W = 250 J"
+    },
     subCategory: {
       main: MAIN_CATEGORY,
       specific: LO_10

@@ -38,6 +38,70 @@ function getBasePath() {
     return window.location.pathname.includes('/quiz/') ? '../' : './';
 }
 
+function isSimulationsPage() {
+    if (document.body?.dataset?.pageMode === 'simulations') return true;
+    return /(?:^|\/)simulations\.html$/i.test(window.location.pathname || '');
+}
+
+/**
+ * Configures header title, sidebar context badge, mode-switch button, and search placeholder
+ * to match Quiz Bank mode vs Simulations Lab mode while reusing the exact same sidebar shell.
+ */
+function applySidebarPageMode() {
+    const onSims = isSimulationsPage();
+    const basePath = getBasePath();
+    const brandLink = document.getElementById('main-header-brand-link');
+    const brandTitle = document.getElementById('main-header-brand-title');
+    const contextLabel = document.getElementById('sidebar-context-label');
+    const switchLink = document.getElementById('sidebar-mode-switch-link');
+    const switchIcon = document.getElementById('sidebar-mode-switch-icon');
+    const switchLabel = document.getElementById('sidebar-mode-switch-label');
+    const searchInput = document.getElementById('sidebar-quiz-search');
+    const emptyEl = document.getElementById('sidebar-search-empty');
+
+    if (onSims) {
+        if (brandLink) {
+            brandLink.setAttribute('href', './simulations.html');
+            brandLink.setAttribute('aria-label', 'ห้องปฏิบัติการฟิสิกส์ & วิทย์โลก');
+        }
+        if (brandTitle) {
+            brandTitle.textContent = 'ห้องปฏิบัติการฟิสิกส์ & วิทย์โลก';
+        }
+        if (contextLabel) {
+            contextLabel.textContent = 'ห้องปฏิบัติการจำลองเสมือนจริง';
+        }
+        if (switchLink) {
+            switchLink.setAttribute('href', './index.html');
+        }
+        if (switchIcon) {
+            switchIcon.setAttribute('src', './assets/icons/exam.png');
+        }
+        if (switchLabel) {
+            switchLabel.textContent = 'กลับสู่คลังข้อสอบ (หน้าแรก)';
+        }
+        if (searchInput) {
+            searchInput.placeholder = 'ค้นหาห้องปฏิบัติการจำลอง...';
+            searchInput.setAttribute('aria-label', 'ค้นหาห้องปฏิบัติการจำลอง');
+        }
+        if (emptyEl) {
+            emptyEl.textContent = 'ไม่พบห้องปฏิบัติการที่ตรงกับคำค้นหา';
+        }
+    } else {
+        if (contextLabel) {
+            contextLabel.textContent = 'คลังข้อสอบฟิสิกส์ & วิทย์โลก';
+        }
+        if (switchLink) {
+            switchLink.setAttribute('href', `${basePath}simulations.html`);
+        }
+        if (switchIcon) {
+            switchIcon.setAttribute('src', `${basePath}assets/icons/science.png`);
+        }
+        if (switchLabel) {
+            switchLabel.textContent = 'ห้องปฏิบัติการจำลอง';
+        }
+    }
+}
+
 function isSidebarOpen() {
     const sidebar = document.getElementById('main-menu-dropdown');
     return Boolean(sidebar && sidebar.classList.contains('is-open') && !sidebar.classList.contains('hidden'));
@@ -474,6 +538,28 @@ function applySidebarSearchFilter(rawQuery) {
     if (heroZone) heroZone.classList.toggle('hidden', isSearching);
     if (primaryNav) primaryNav.classList.toggle('hidden', isSearching);
 
+    if (isSimulationsPage()) {
+        const simItems = container.querySelectorAll('.sim-sidebar-item');
+        const catJumps = container.querySelectorAll('.sim-sidebar-cat-jump');
+        const labHeading = container.querySelector('#sim-sidebar-labs-heading');
+        let visibleSimCount = 0;
+
+        simItems.forEach((item) => {
+            const haystack = `${item.dataset.simSearch || ''} ${item.textContent || ''}`.toLowerCase();
+            const match = isSearching && haystack.includes(query);
+            item.classList.toggle('hidden', !match);
+            if (match) visibleSimCount += 1;
+        });
+        catJumps.forEach((btn) => btn.classList.toggle('hidden', isSearching));
+        if (labHeading) labHeading.classList.toggle('hidden', !isSearching || visibleSimCount === 0);
+        if (emptyEl) {
+            emptyEl.classList.toggle('hidden', !isSearching || visibleSimCount > 0);
+        }
+
+        window.dispatchEvent(new CustomEvent('sim-sidebar-search', { detail: { query: rawQuery } }));
+        return;
+    }
+
     const categories = container.querySelectorAll('details.menu-category-item');
     let totalVisibleItems = 0;
 
@@ -538,6 +624,11 @@ function highlightActiveNavLink() {
     const currentFile = isQuizSubdir ? '' : (normalizedPath.split('/').filter(Boolean).pop() || 'index.html');
 
     sidebar.querySelectorAll('a.nav-link').forEach((link) => {
+        if (link.id === 'sidebar-mode-switch-link' && isSimulationsPage()) {
+            link.classList.remove('sidebar-nav-active');
+            link.removeAttribute('aria-current');
+            return;
+        }
         const rawHref = (link.getAttribute('href') || '').trim();
         if (!rawHref || rawHref === '#' || rawHref.startsWith('#')) {
             link.classList.remove('sidebar-nav-active');
@@ -701,6 +792,7 @@ function initializeSidebarControls() {
         sidebar.dataset.sidebarLinksBound = 'true';
     }
 
+    applySidebarPageMode();
     highlightActiveNavLink();
     handleCustomQuizHubHash();
     setupRemedialMenuLock();
@@ -830,6 +922,76 @@ export async function initializeMenu() {
 
         if (menuQuizListContainer.dataset.menuInitialized === 'true') return true;
         menuQuizListContainer.dataset.menuInitialized = 'true';
+
+        if (isSimulationsPage()) {
+            try {
+                const { SIM_CATEGORIES, getSimsByCategory } = await import('./sims-catalog.js');
+                const basePath = getBasePath();
+                const allSims = getSimsByCategory('all');
+
+                const categoryButtonsHtml = SIM_CATEGORIES.map((cat) => {
+                    const catSims = getSimsByCategory(cat.id);
+                    const iconUrl = escapeHtml(cat.icon.replace(/^\.\//, basePath));
+                    return `
+                        <button type="button" data-sim-sidebar-jump="${escapeHtml(cat.id)}"
+                            class="sim-sidebar-cat-jump w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-white/70 dark:hover:bg-white/10 text-left cursor-pointer sidebar-interactive">
+                            <span class="flex items-center gap-2 min-w-0">
+                                <span class="shrink-0 h-5 w-5 flex items-center justify-center">
+                                    <img src="${iconUrl}" alt="" class="h-full w-full object-contain">
+                                </span>
+                                <span class="font-semibold text-xs text-slate-800 dark:text-slate-100 truncate">${escapeHtml(cat.nameTh)} (${escapeHtml(cat.nameEn)})</span>
+                            </span>
+                            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white/70 dark:bg-white/10 text-slate-600 dark:text-slate-300 shrink-0 tabular-nums">${catSims.length}</span>
+                        </button>
+                    `;
+                }).join('');
+
+                const simItemsHtml = allSims.map((sim) => {
+                    const iconUrl = escapeHtml(sim.icon.replace(/^\.\//, basePath));
+                    const searchMeta = escapeHtml([sim.titleTh, sim.shortTitleTh, sim.titleEn, sim.descriptionTh, ...(sim.topics || [])].join(' '));
+                    return `
+                        <a href="${escapeHtml(sim.standaloneUrl)}" target="_blank" rel="noopener noreferrer"
+                            data-sim-search="${searchMeta}"
+                            class="sim-sidebar-item hidden block px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-white/75 dark:hover:bg-white/10 rounded-xl sidebar-interactive">
+                            <span class="flex items-center gap-2.5">
+                                <span class="h-7 w-7 rounded-full flex items-center justify-center shrink-0 bg-white/90 dark:bg-slate-200 p-1 overflow-hidden">
+                                    <img src="${iconUrl}" alt="" class="h-full w-full object-contain">
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block font-semibold whitespace-normal leading-snug">${escapeHtml(sim.titleTh)}</span>
+                                    <span class="block text-[10px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(sim.titleEn)}</span>
+                                </span>
+                            </span>
+                        </a>
+                    `;
+                }).join('');
+
+                menuQuizListContainer.innerHTML = `
+                    <div class="space-y-1">
+                        <p class="px-2.5 pt-1 pb-0.5 text-[10px] font-bold font-kanit text-slate-500 dark:text-slate-400 uppercase tracking-wider">หมวดห้องปฏิบัติการ (${SIM_CATEGORIES.length} หมวด · ${allSims.length} แล็บ)</p>
+                        ${categoryButtonsHtml}
+                        <p id="sim-sidebar-labs-heading" class="hidden px-2.5 pt-2 pb-0.5 text-[10px] font-bold font-kanit text-slate-500 dark:text-slate-400 uppercase tracking-wider">ผลการค้นหาแล็บ</p>
+                        <div class="space-y-0.5">${simItemsHtml}</div>
+                    </div>
+                `;
+
+                menuQuizListContainer.querySelectorAll('[data-sim-sidebar-jump]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const categoryId = btn.dataset.simSidebarJump;
+                        closeSidebar(false);
+                        window.dispatchEvent(new CustomEvent('sim-sidebar-jump', { detail: { categoryId } }));
+                    });
+                });
+
+                const searchInput = document.getElementById('sidebar-quiz-search');
+                if (searchInput && searchInput.value.trim().length > 0) {
+                    applySidebarSearchFilter(searchInput.value);
+                }
+            } catch (e) {
+                console.warn('Failed to render simulations sidebar categories:', e);
+            }
+            return true;
+        }
 
         // --- Modal Setup & State ---
         const completedModal = new ModalHandler('completed-quiz-modal');
