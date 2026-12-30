@@ -28,6 +28,7 @@ import {
   computeRemainingSeconds,
   computeUnloadAwaySeconds,
   detectSplitScreenViewport,
+  isLikelyTouchDevice,
   shouldCountWindowBlurViolation,
   getResultInfo,
 } from '../scripts/quiz-logic.js';
@@ -521,5 +522,88 @@ describe('Remedial anti-cheat source contracts', () => {
     const html = fs.readFileSync(path.join(repoRoot, 'quiz/index.html'), 'utf8');
     expect(html).toContain('id="remedial-start-fullscreen-btn"');
     expect(html).toContain('id="remedial-start-split-meta"');
+  });
+
+  it('exempts pinch-to-zoom, 300% desktop zoom, dynamic DPR zoom, Safari AA zoom, and tablet keyboard/stylus', () => {
+    // 1. Pinch-to-zoom bypass
+    expect(detectSplitScreenViewport({
+      innerWidth: 500,
+      innerHeight: 600,
+      screenWidth: 1280,
+      screenHeight: 800,
+      visualViewportScale: 1.8,
+    }).isSplit).toBe(false);
+
+    // 2. Desktop Chrome/Edge 300% zoom (no 2.5x cap)
+    expect(detectSplitScreenViewport({
+      innerWidth: 640,
+      innerHeight: 360,
+      outerWidth: 1920,
+      outerHeight: 1040,
+      screenWidth: 1920,
+      screenHeight: 1080,
+      orientationType: 'landscape-primary',
+      devicePixelRatio: 3.0,
+    }).isSplit).toBe(false);
+
+    // 3. Dynamic zoom from baseline DPR (full-screen passes, real 50/50 split still fails)
+    expect(detectSplitScreenViewport({
+      innerWidth: 787,
+      innerHeight: 480,
+      outerWidth: 787,
+      screenWidth: 1180,
+      screenHeight: 820,
+      orientationType: 'landscape-primary',
+      devicePixelRatio: 3,
+      baseDevicePixelRatio: 2,
+    }).isSplit).toBe(false);
+
+    expect(detectSplitScreenViewport({
+      innerWidth: 390,
+      innerHeight: 480,
+      outerWidth: 390,
+      screenWidth: 1180,
+      screenHeight: 820,
+      orientationType: 'landscape-primary',
+      devicePixelRatio: 3,
+      baseDevicePixelRatio: 2,
+    }).isSplit).toBe(true);
+
+    // 4. Pre-existing iPad Safari AA 150% zoom (outerWidth shrinks proportionally with innerWidth/innerHeight)
+    expect(detectSplitScreenViewport({
+      innerWidth: 787,
+      innerHeight: 480,
+      outerWidth: 787,
+      screenWidth: 1180,
+      screenHeight: 820,
+      orientationType: 'landscape-primary',
+      devicePixelRatio: 2,
+    }).isSplit).toBe(false);
+
+    // 5. Pre-existing Phone Landscape 150% zoom
+    expect(detectSplitScreenViewport({
+      innerWidth: 563,
+      innerHeight: 230,
+      outerWidth: 563,
+      screenWidth: 390,
+      screenHeight: 844,
+      orientationType: 'landscape-primary',
+      devicePixelRatio: 3,
+    }).isSplit).toBe(false);
+
+    // 6. Tablet keyboard/stylus detection (iPadOS Desktop Safari & Galaxy Tab + S Pen)
+    const finePointerWin = { matchMedia: () => ({ matches: false }) };
+    expect(isLikelyTouchDevice({
+      window: finePointerWin,
+      navigator: { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', platform: 'MacIntel', maxTouchPoints: 5 },
+    })).toBe(true);
+    expect(isLikelyTouchDevice({
+      window: finePointerWin,
+      navigator: { userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-X710)', platform: 'Linux armv8l', maxTouchPoints: 10 },
+    })).toBe(true);
+    expect(isLikelyTouchDevice({
+      window: finePointerWin,
+      navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', platform: 'Win32', maxTouchPoints: 0 },
+    })).toBe(false);
   });
 });

@@ -131,13 +131,27 @@ export function computeUnloadAwaySeconds(unloadTimestamp, now = Date.now(), navi
   return Math.max(0, Math.round((referenceTime - unloadTs) / 1000));
 }
 
-function isLikelyTouchDevice() {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+export function isLikelyTouchDevice(env = null) {
+  const win = env?.window ?? (typeof window !== 'undefined' ? window : null);
+  const nav = env?.navigator ?? (typeof navigator !== 'undefined' ? navigator : null);
+  if (!win && !nav) return false;
   try {
-    return Boolean(
-      window.matchMedia('(pointer: coarse)').matches ||
-      window.matchMedia('(hover: none)').matches
-    );
+    if (win && typeof win.matchMedia === 'function') {
+      if (win.matchMedia('(pointer: coarse)').matches || win.matchMedia('(hover: none)').matches) {
+        return true;
+      }
+    }
+    const ua = String(nav?.userAgent || '');
+    if (/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(ua)) {
+      return true;
+    }
+    // iPadOS Safari defaults to MacIntel platform with multi-touch (> 1 touch points)
+    const platform = String(nav?.platform || '');
+    const maxTouchPoints = Number(nav?.maxTouchPoints) || 0;
+    if (platform === 'MacIntel' && maxTouchPoints > 1) {
+      return true;
+    }
+    return false;
   } catch {
     return false;
   }
@@ -171,6 +185,11 @@ export function detectSplitScreenViewport(metrics = {}) {
     return { isSplit: false, reason: null, ratio: 1 };
   }
 
+  const visualViewportScale = Number(metrics.visualViewportScale) || 1;
+  if (visualViewportScale > 1.05) {
+    return { isSplit: false, reason: null, ratio: 1 };
+  }
+
   const innerWidth = Number(metrics.innerWidth) || 0;
   const innerHeight = Number(metrics.innerHeight) || 0;
   const outerWidth = Number(metrics.outerWidth) || 0;
@@ -180,6 +199,7 @@ export function detectSplitScreenViewport(metrics = {}) {
   const availWidth = Number(metrics.availWidth) || 0;
   const availHeight = Number(metrics.availHeight) || 0;
   const devicePixelRatio = Number(metrics.devicePixelRatio) || 1;
+  const baseDevicePixelRatio = Number(metrics.baseDevicePixelRatio) || 0;
   const isEditingInput = Boolean(metrics.isEditingInput);
 
   if (screenWidth < 320 || screenHeight < 320 || innerWidth <= 0 || innerHeight <= 0) {
@@ -216,14 +236,34 @@ export function detectSplitScreenViewport(metrics = {}) {
   const expectedFullWidth = isLandscape ? maxDim : minDim;
   const expectedFullHeight = isLandscape ? minDim : maxDim;
 
+  // Dynamic browser zoom detection: when DPR increases after load, un-zoom innerWidth
+  // so zoomed full-screen passes while zoomed 50/50 split-screen is still caught.
+  const zoomFactor = (baseDevicePixelRatio > 0 && devicePixelRatio > baseDevicePixelRatio * 1.08)
+    ? (devicePixelRatio / baseDevicePixelRatio)
+    : 1;
+  const unzoomedInnerWidth = innerWidth * zoomFactor;
+  const unzoomedWidthRatio = unzoomedInnerWidth / expectedFullWidth;
+  const widthRatio = innerWidth / expectedFullWidth;
+  const heightRatio = innerHeight / expectedFullHeight;
+
+  const isOuterWindowFull = outerWidth > 0
+    && (outerWidth / expectedFullWidth) >= 0.90
+    && devicePixelRatio > 1.05
+    && (outerWidth / innerWidth) >= 1.1;
+
+  const isProportionalPageZoom = heightRatio < 0.72
+    && devicePixelRatio >= 1.15
+    && Math.abs(widthRatio - heightRatio) <= 0.16
+    && (widthRatio / Math.max(heightRatio, 0.01)) >= 0.80
+    && (widthRatio / Math.max(heightRatio, 0.01)) <= 1.35;
+
   // Phone / zoomed small-tablet (shortest side < 600px)
   if (minDim < 600) {
     if (isLandscape) {
-      const widthRatio = innerWidth / expectedFullWidth;
-      if (widthRatio < 0.72) {
-        return { isSplit: true, reason: 'mobile_landscape_split', ratio: Number(widthRatio.toFixed(3)) };
+      if (unzoomedWidthRatio < 0.72 && !isOuterWindowFull && !isProportionalPageZoom) {
+        return { isSplit: true, reason: 'mobile_landscape_split', ratio: Number(unzoomedWidthRatio.toFixed(3)) };
       }
-      return { isSplit: false, reason: null, ratio: Number(widthRatio.toFixed(3)) };
+      return { isSplit: false, reason: null, ratio: Number(unzoomedWidthRatio.toFixed(3)) };
     }
     if (!isEditingInput && outerHeight > 0 && outerHeight <= expectedFullHeight) {
       const outerHeightRatio = outerHeight / expectedFullHeight;
@@ -231,23 +271,19 @@ export function detectSplitScreenViewport(metrics = {}) {
         return { isSplit: true, reason: 'mobile_vertical_split', ratio: Number(outerHeightRatio.toFixed(3)) };
       }
     }
-    return { isSplit: false, reason: null, ratio: Number((innerWidth / expectedFullWidth).toFixed(3)) };
+    return { isSplit: false, reason: null, ratio: Number(unzoomedWidthRatio.toFixed(3)) };
   }
 
-  // Tablet / iPad / Desktop: check width ratio (immune to virtual keyboard height changes and Ctrl+ zoom)
-  const widthRatio = innerWidth / expectedFullWidth;
-  if (widthRatio < 0.72) {
-    const isZoomedFullWindow = outerWidth > 0
-      && (outerWidth / expectedFullWidth) >= 0.90
-      && devicePixelRatio > 1.05
-      && (outerWidth / innerWidth) >= 1.1
-      && (outerWidth / innerWidth) <= 2.5;
-    if (!isZoomedFullWindow) {
-      return { isSplit: true, reason: 'width_ratio', ratio: Number(widthRatio.toFixed(3)) };
-    }
+  // Tablet / iPad / Desktop: check width ratio (immune to virtual keyboard height changes and all browser zoom)
+  if (unzoomedWidthRatio < 0.72 && !isOuterWindowFull && !isProportionalPageZoom) {
+    return { isSplit: true, reason: 'width_ratio', ratio: Number(unzoomedWidthRatio.toFixed(3)) };
   }
-  return { isSplit: false, reason: null, ratio: Number(widthRatio.toFixed(3)) };
+  return { isSplit: false, reason: null, ratio: Number(unzoomedWidthRatio.toFixed(3)) };
 }
+
+const INITIAL_DEVICE_PIXEL_RATIO = (typeof window !== 'undefined' && Number(window.devicePixelRatio) > 0)
+  ? Number(window.devicePixelRatio)
+  : 1;
 
 function getCurrentViewportMetrics() {
   if (typeof window === 'undefined') return {};
@@ -267,6 +303,7 @@ function getCurrentViewportMetrics() {
     availHeight: window.screen?.availHeight || 0,
     orientationType: window.screen?.orientation?.type || '',
     devicePixelRatio: window.devicePixelRatio || 1,
+    baseDevicePixelRatio: INITIAL_DEVICE_PIXEL_RATIO,
     visualViewportScale: Number(window.visualViewport?.scale) || 1,
     isFullscreen: Boolean(typeof document !== 'undefined' && (document.fullscreenElement || document.webkitFullscreenElement)),
     isEditingInput,
@@ -4461,7 +4498,7 @@ function updateRemedialStartSplitGuard() {
   if (warningEl) warningEl.classList.toggle('hidden', !isSplit);
   if (metaEl) {
     metaEl.textContent = isSplit
-      ? `ขนาดหน้าต่าง: ${metrics.innerWidth}×${metrics.innerHeight} / จอ: ${metrics.screenWidth}×${metrics.screenHeight}`
+      ? `ขนาดหน้าต่าง: ${metrics.innerWidth}×${metrics.innerHeight} / จอ: ${metrics.screenWidth}×${metrics.screenHeight} (DPR ${Number(metrics.devicePixelRatio || 1).toFixed(2)})`
       : '';
   }
   if (fsBtn) {
