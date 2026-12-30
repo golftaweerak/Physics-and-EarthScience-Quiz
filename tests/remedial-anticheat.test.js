@@ -456,4 +456,70 @@ describe('Remedial anti-cheat source contracts', () => {
     const menuHandler = fs.readFileSync(path.join(repoRoot, 'scripts/menu-handler.js'), 'utf8');
     expect(menuHandler).toContain('main-header-brand-link');
   });
+
+  it('allows Samsung Galaxy Tab full-screen with One UI taskbar, fullscreen API, and desynced orientation', () => {
+    // Fullscreen mode can never be split-screen
+    expect(detectSplitScreenViewport({
+      innerWidth: 500,
+      innerHeight: 700,
+      screenWidth: 1280,
+      screenHeight: 800,
+      isFullscreen: true,
+    }).isSplit).toBe(false);
+
+    // Galaxy Tab portrait with stale orientationType='landscape-primary'
+    expect(detectSplitScreenViewport({
+      innerWidth: 800,
+      innerHeight: 1120,
+      outerWidth: 800,
+      outerHeight: 1180,
+      screenWidth: 1280,
+      screenHeight: 800,
+      availWidth: 1280,
+      availHeight: 744,
+      orientationType: 'landscape-primary',
+    }).isSplit).toBe(false);
+
+    // Galaxy Tab / zoomed Android tablet portrait with One UI taskbar + browser chrome (minDim < 600)
+    expect(detectSplitScreenViewport({
+      innerWidth: 540,
+      innerHeight: 560,
+      outerWidth: 540,
+      outerHeight: 560,
+      screenWidth: 540,
+      screenHeight: 900,
+      availWidth: 540,
+      availHeight: 840,
+      orientationType: 'portrait-primary',
+    }).isSplit).toBe(false);
+
+    // Galaxy Tab landscape with persistent side taskbar/zoom
+    expect(detectSplitScreenViewport({
+      innerWidth: 960,
+      innerHeight: 720,
+      outerWidth: 960,
+      outerHeight: 740,
+      screenWidth: 1280,
+      screenHeight: 800,
+      availWidth: 1200,
+      availHeight: 740,
+      orientationType: 'landscape-primary',
+    }).isSplit).toBe(false);
+  });
+
+  it('keeps battery optimizations and start-screen fullscreen button wired', () => {
+    const css = fs.readFileSync(path.join(repoRoot, 'styles/input.css'), 'utf8');
+    expect(css).not.toContain('animation: move-bg');
+    expect(css).toContain('@media (max-width: 768px), (pointer: coarse)');
+
+    const starfield = fs.readFileSync(path.join(repoRoot, 'scripts/cosmic-starfield.js'), 'utf8');
+    expect(starfield).not.toContain('shadowBlur');
+    expect(starfield).toContain('this.bgGradient');
+    expect(starfield).toContain('frameIntervalMs');
+    expect(starfield).toContain('export function setStarfieldStaticMode');
+
+    const html = fs.readFileSync(path.join(repoRoot, 'quiz/index.html'), 'utf8');
+    expect(html).toContain('id="remedial-start-fullscreen-btn"');
+    expect(html).toContain('id="remedial-start-split-meta"');
+  });
 });

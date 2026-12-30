@@ -4,6 +4,7 @@
  */
 
 let activeInstance = null;
+let desiredStaticMode = false;
 
 export class CosmicStarfield {
   constructor(canvasId) {
@@ -14,14 +15,19 @@ export class CosmicStarfield {
     this.shootingStars = [];
     this.isMobile = window.innerWidth < 768;
     this.prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches || false;
-    this.numStars = this.prefersReducedMotion ? 60 : (this.isMobile ? 90 : 180);
+    this.staticMode = desiredStaticMode;
+    this.numStars = this.prefersReducedMotion ? 50 : (this.isMobile ? 60 : 110);
+    this.frameIntervalMs = this.isMobile ? (1000 / 18) : (1000 / 24);
+    this.lastFrameTime = 0;
+    this.bgGradient = null;
     this.mouseX = 0;
     this.mouseY = 0;
     this.targetMouseX = 0;
     this.targetMouseY = 0;
     this.dustParticles = [];
     this.isDarkMode = () => document.documentElement.classList.contains('dark');
-    this.isPaused = document.hidden || !this.isDarkMode();
+    this.shouldStayStatic = () => this.prefersReducedMotion || this.staticMode;
+    this.isPaused = document.hidden || !this.isDarkMode() || this.shouldStayStatic();
     this.rafId = null;
 
     this.resize();
@@ -35,18 +41,45 @@ export class CosmicStarfield {
     }
   }
 
+  setStaticMode(isStatic) {
+    this.staticMode = Boolean(isStatic);
+    const shouldPause = document.hidden || !this.isDarkMode() || this.shouldStayStatic();
+    this.isPaused = shouldPause;
+    if (shouldPause) {
+      if (this.rafId) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      if (!document.hidden && this.isDarkMode()) {
+        this.renderFrame();
+      }
+    } else if (!this.rafId) {
+      this.lastFrameTime = 0;
+      this.animate();
+    }
+  }
+
   bindThemeObserver() {
     if (typeof MutationObserver === 'undefined') return;
     const observer = new MutationObserver(() => {
-      const shouldPause = document.hidden || !this.isDarkMode();
-      if (shouldPause === this.isPaused) return;
+      const shouldPause = document.hidden || !this.isDarkMode() || this.shouldStayStatic();
+      if (shouldPause === this.isPaused) {
+        if (!document.hidden && this.isDarkMode() && this.shouldStayStatic()) {
+          this.renderFrame();
+        }
+        return;
+      }
       this.isPaused = shouldPause;
       if (this.isPaused) {
         if (this.rafId) {
           cancelAnimationFrame(this.rafId);
           this.rafId = null;
         }
+        if (!document.hidden && this.isDarkMode() && this.shouldStayStatic()) {
+          this.renderFrame();
+        }
       } else if (!this.rafId) {
+        this.lastFrameTime = 0;
         this.animate();
       }
     });
@@ -57,9 +90,18 @@ export class CosmicStarfield {
     this.width = window.innerWidth;
     this.height = window.innerHeight;
     this.isMobile = this.width < 768;
-    this.numStars = this.prefersReducedMotion ? 60 : (this.isMobile ? 90 : 180);
+    this.numStars = this.prefersReducedMotion ? 50 : (this.isMobile ? 60 : 110);
+    this.frameIntervalMs = this.isMobile ? (1000 / 18) : (1000 / 24);
     this.canvas.width = this.width;
     this.canvas.height = this.height;
+    const grad = this.ctx.createRadialGradient(
+      this.width * 0.5, this.height * 0.5, 50,
+      this.width * 0.5, this.height * 0.5, Math.max(this.width, this.height) * 0.8
+    );
+    grad.addColorStop(0, '#0f172a');
+    grad.addColorStop(0.5, '#090d1e');
+    grad.addColorStop(1, '#050714');
+    this.bgGradient = grad;
   }
 
   initStars() {
@@ -84,9 +126,13 @@ export class CosmicStarfield {
     window.addEventListener('resize', () => {
       this.resize();
       this.initStars();
+      if (this.isDarkMode() && this.shouldStayStatic()) {
+        this.renderFrame();
+      }
     });
 
     window.addEventListener('mousemove', (e) => {
+      if (this.isPaused || this.shouldStayStatic()) return;
       this.targetMouseX = (e.clientX - this.width / 2) * 0.03;
       this.targetMouseY = (e.clientY - this.height / 2) * 0.03;
 
@@ -98,6 +144,7 @@ export class CosmicStarfield {
 
     // Touch support for mobile/tablets
     window.addEventListener('touchmove', (e) => {
+      if (this.isPaused || this.shouldStayStatic()) return;
       if (e.touches.length > 0) {
         const t = e.touches[0];
         this.targetMouseX = (t.clientX - this.width / 2) * 0.03;
@@ -106,12 +153,20 @@ export class CosmicStarfield {
     }, { passive: true });
 
     document.addEventListener('visibilitychange', () => {
-      this.isPaused = document.hidden;
+      this.isPaused = document.hidden || !this.isDarkMode() || this.shouldStayStatic();
       if (!this.isPaused) {
-        if (!this.rafId) this.animate();
-      } else if (this.rafId) {
-        cancelAnimationFrame(this.rafId);
-        this.rafId = null;
+        if (!this.rafId) {
+          this.lastFrameTime = 0;
+          this.animate();
+        }
+      } else {
+        if (this.rafId) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+        if (!document.hidden && this.isDarkMode() && this.shouldStayStatic()) {
+          this.renderFrame();
+        }
       }
     });
   }
@@ -158,38 +213,30 @@ export class CosmicStarfield {
     this.mouseX += (this.targetMouseX - this.mouseX) * 0.05;
     this.mouseY += (this.targetMouseY - this.mouseY) * 0.05;
 
-    // Draw deep space background gradient & subtle nebulae
-    const grad = this.ctx.createRadialGradient(
-      this.width * 0.5, this.height * 0.5, 50,
-      this.width * 0.5, this.height * 0.5, Math.max(this.width, this.height) * 0.8
-    );
-    grad.addColorStop(0, '#0f172a');
-    grad.addColorStop(0.5, '#090d1e');
-    grad.addColorStop(1, '#050714');
-    this.ctx.fillStyle = grad;
+    // Draw cached deep space background gradient
+    this.ctx.fillStyle = this.bgGradient || '#090d1e';
     this.ctx.fillRect(0, 0, this.width, this.height);
 
-    // Draw twinkling stars with depth
+    // Draw twinkling stars with depth (lightweight halo, zero canvas blur)
     const time = Date.now() * 0.002;
     for (let i = 0; i < this.stars.length; i++) {
       const s = this.stars[i];
-      const offsetX = this.mouseX * s.z;
-      const offsetY = this.mouseY * s.z;
+      const x = s.x + this.mouseX * s.z;
+      const y = s.y + this.mouseY * s.z;
+      const currentAlpha = Math.max(0.1, Math.min(1, s.alpha + Math.sin(time + s.twinkleOffset) * 0.35));
 
-      const currentAlpha = Math.max(0.1, s.alpha + Math.sin(time + s.twinkleOffset) * 0.35);
-
-      this.ctx.save();
-      this.ctx.globalAlpha = currentAlpha;
       this.ctx.fillStyle = s.color;
-      if (!this.isMobile) {
-        this.ctx.shadowBlur = s.radius > 1.5 ? 8 : 2;
-        this.ctx.shadowColor = s.color;
+      if (!this.isMobile && s.radius > 1.5) {
+        this.ctx.globalAlpha = currentAlpha * 0.22;
+        this.ctx.beginPath();
+        this.ctx.arc(x, y, s.radius * 2.2, 0, Math.PI * 2);
+        this.ctx.fill();
       }
 
+      this.ctx.globalAlpha = currentAlpha;
       this.ctx.beginPath();
-      this.ctx.arc(s.x + offsetX, s.y + offsetY, s.radius, 0, Math.PI * 2);
+      this.ctx.arc(x, y, s.radius, 0, Math.PI * 2);
       this.ctx.fill();
-      this.ctx.restore();
     }
 
     // Draw stardust particles
@@ -204,21 +251,17 @@ export class CosmicStarfield {
         continue;
       }
 
-      this.ctx.save();
       this.ctx.globalAlpha = p.life * 0.8;
       this.ctx.fillStyle = p.color;
-      if (!this.isMobile) {
-        this.ctx.shadowBlur = 6;
-        this.ctx.shadowColor = p.color;
-      }
       this.ctx.beginPath();
       this.ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
       this.ctx.fill();
-      this.ctx.restore();
     }
 
+    this.ctx.globalAlpha = 1;
+
     // Spawn shooting stars randomly
-    if (!this.prefersReducedMotion && Math.random() < 0.012) {
+    if (!this.shouldStayStatic() && Math.random() < 0.012) {
       this.spawnShootingStar();
     }
 
@@ -242,30 +285,33 @@ export class CosmicStarfield {
       starGrad.addColorStop(0.2, `rgba(0, 240, 255, ${s.opacity * 0.8})`);
       starGrad.addColorStop(1, 'rgba(0, 240, 255, 0)');
 
-      this.ctx.save();
       this.ctx.strokeStyle = starGrad;
       this.ctx.lineWidth = s.thickness;
       this.ctx.lineCap = 'round';
-      if (!this.isMobile) {
-        this.ctx.shadowBlur = 10;
-        this.ctx.shadowColor = '#00F0FF';
-      }
-
       this.ctx.beginPath();
       this.ctx.moveTo(s.x, s.y);
       this.ctx.lineTo(tailX, tailY);
       this.ctx.stroke();
-      this.ctx.restore();
     }
   }
 
-  animate() {
-    if (this.isPaused || document.hidden || !this.isDarkMode()) {
+  animate(now = 0) {
+    if (this.isPaused || document.hidden || !this.isDarkMode() || this.shouldStayStatic()) {
       this.rafId = null;
       return;
     }
-    this.renderFrame();
-    this.rafId = requestAnimationFrame(() => this.animate());
+    if (!this.lastFrameTime || (now - this.lastFrameTime) >= this.frameIntervalMs) {
+      this.lastFrameTime = now;
+      this.renderFrame();
+    }
+    this.rafId = requestAnimationFrame((ts) => this.animate(ts));
+  }
+}
+
+export function setStarfieldStaticMode(isStatic) {
+  desiredStaticMode = Boolean(isStatic);
+  if (activeInstance && typeof activeInstance.setStaticMode === 'function') {
+    activeInstance.setStaticMode(desiredStaticMode);
   }
 }
 

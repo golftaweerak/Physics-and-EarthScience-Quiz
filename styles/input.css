@@ -75,11 +75,10 @@
       color 0.2s ease;
   }
 
-  /* Custom dark mode background with subtle pattern */
+  /* Custom dark mode background with subtle pattern (static — avoids invisible full-page repaint) */
   body.dark {
     background-color: #020617;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4'%3E%3Cpath fill='%231e293b' fill-opacity='0.4' d='M1 3h1v1H1V3zm2-2h1v1H3V1z'%3E%3C/path%3E%3C/svg%3E");
-    animation: move-bg 10s linear infinite;
   }
 
   html.dark {
@@ -1360,9 +1359,9 @@
   dialog.chart-zoom-dialog:modal,
   .glass-card,
   .glass-nav {
-    background: rgba(255, 255, 255, 0.72);
-    backdrop-filter: blur(34px) saturate(180%);
-    -webkit-backdrop-filter: blur(34px) saturate(180%);
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
     border: 1px solid rgba(15, 23, 42, 0.08);
   }
 
@@ -1370,13 +1369,45 @@
   html.dark dialog.chart-zoom-dialog:modal,
   html.dark .glass-card,
   html.dark .glass-nav {
-    background: rgba(12, 17, 29, 0.62);
-    backdrop-filter: blur(34px) saturate(180%);
-    -webkit-backdrop-filter: blur(34px) saturate(180%);
+    background: rgba(12, 17, 29, 0.70);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
     border: 1px solid rgba(255, 255, 255, 0.10);
     box-shadow:
       0 24px 48px -12px rgba(0, 0, 0, 0.50),
       inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  /* Lower GPU blur cost on mobile/tablet touch devices */
+  @media (max-width: 768px), (pointer: coarse) {
+    .modal:not(#main-menu-dropdown):not(#image-lightbox-dialog):not(#remedial-split-screen-overlay) > .modal-container,
+    dialog.chart-zoom-dialog:modal,
+    .glass-card,
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    html.dark .modal:not(#main-menu-dropdown):not(#image-lightbox-dialog):not(#remedial-split-screen-overlay) > .modal-container,
+    html.dark dialog.chart-zoom-dialog:modal,
+    html.dark .glass-card,
+    html.dark .glass-nav {
+      background: rgba(12, 17, 29, 0.84);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .aurora-sidebar-surface {
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .aurora-sidebar-glow::before,
+    .aurora-sidebar-glow::after {
+      filter: none;
+      opacity: 0.65;
+    }
   }
 
   /* Glass Tooltip (Chart.js external & UI tooltips) */

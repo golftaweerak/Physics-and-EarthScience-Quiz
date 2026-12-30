@@ -9,6 +9,7 @@ import { enhanceZoomableImages, enhanceScrollableMath, closeImageLightbox } from
 import { createSimEmbedCard, teardownSimEmbeds } from './sim-embed.js';
 import { initSimGamificationSync } from './sim-gamification-sync.js';
 import { evaluateRemedialStatus, getRemedialEffectiveDeadline } from './data-manager.js';
+import { setStarfieldStaticMode } from './cosmic-starfield.js';
 
 /**
  * Resolves a desktop keyboard shortcut action on the quiz page.
@@ -166,12 +167,18 @@ export function computeRemainingSeconds(deadlineTimestamp, now = Date.now(), fre
  * @returns {{ isSplit: boolean, reason: string|null, ratio: number }}
  */
 export function detectSplitScreenViewport(metrics = {}) {
+  if (Boolean(metrics.isFullscreen)) {
+    return { isSplit: false, reason: null, ratio: 1 };
+  }
+
   const innerWidth = Number(metrics.innerWidth) || 0;
   const innerHeight = Number(metrics.innerHeight) || 0;
   const outerWidth = Number(metrics.outerWidth) || 0;
   const outerHeight = Number(metrics.outerHeight) || 0;
   const screenWidth = Number(metrics.screenWidth) || 0;
   const screenHeight = Number(metrics.screenHeight) || 0;
+  const availWidth = Number(metrics.availWidth) || 0;
+  const availHeight = Number(metrics.availHeight) || 0;
   const devicePixelRatio = Number(metrics.devicePixelRatio) || 1;
   const isEditingInput = Boolean(metrics.isEditingInput);
 
@@ -179,29 +186,48 @@ export function detectSplitScreenViewport(metrics = {}) {
     return { isSplit: false, reason: null, ratio: 1 };
   }
 
-  const orient = String(metrics.orientationType || '').toLowerCase();
-  const isLandscape = orient.startsWith('landscape')
-    ? true
-    : (orient.startsWith('portrait') ? false : innerWidth > innerHeight);
+  // Use available screen dimensions when OS taskbar/dock trims a small portion (>= 80% of raw screen)
+  const effectiveScreenWidth = (availWidth > 0 && availWidth < screenWidth && (availWidth / screenWidth) >= 0.80)
+    ? availWidth
+    : screenWidth;
+  const effectiveScreenHeight = (availHeight > 0 && availHeight < screenHeight && (availHeight / screenHeight) >= 0.80)
+    ? availHeight
+    : screenHeight;
 
-  const maxDim = Math.max(screenWidth, screenHeight);
-  const minDim = Math.min(screenWidth, screenHeight);
+  const maxDim = Math.max(effectiveScreenWidth, effectiveScreenHeight);
+  const minDim = Math.min(effectiveScreenWidth, effectiveScreenHeight);
+
+  // Geometry-first orientation check avoids false positives on natural-landscape tablets
+  // (e.g., Samsung Galaxy Tab with One UI Taskbar) when screen.orientation.type desyncs.
+  const orient = String(metrics.orientationType || '').toLowerCase();
+  let isLandscape;
+  if (innerHeight > minDim * 1.02) {
+    isLandscape = false;
+  } else if (innerWidth > minDim * 1.02) {
+    isLandscape = true;
+  } else if (orient.startsWith('landscape')) {
+    isLandscape = true;
+  } else if (orient.startsWith('portrait')) {
+    isLandscape = false;
+  } else {
+    isLandscape = innerWidth > innerHeight;
+  }
+
   const expectedFullWidth = isLandscape ? maxDim : minDim;
   const expectedFullHeight = isLandscape ? minDim : maxDim;
 
-  // Phone (shortest side < 600px): check width in landscape and outerHeight in portrait
-  // (virtual keyboard shrinks innerHeight, and on some Android WebViews also shrinks outerHeight while typing)
+  // Phone / zoomed small-tablet (shortest side < 600px)
   if (minDim < 600) {
     if (isLandscape) {
       const widthRatio = innerWidth / expectedFullWidth;
-      if (widthRatio < 0.78) {
+      if (widthRatio < 0.72) {
         return { isSplit: true, reason: 'mobile_landscape_split', ratio: Number(widthRatio.toFixed(3)) };
       }
       return { isSplit: false, reason: null, ratio: Number(widthRatio.toFixed(3)) };
     }
     if (!isEditingInput && outerHeight > 0 && outerHeight <= expectedFullHeight) {
       const outerHeightRatio = outerHeight / expectedFullHeight;
-      if (outerHeightRatio < 0.68) {
+      if (outerHeightRatio < 0.58) {
         return { isSplit: true, reason: 'mobile_vertical_split', ratio: Number(outerHeightRatio.toFixed(3)) };
       }
     }
@@ -210,9 +236,9 @@ export function detectSplitScreenViewport(metrics = {}) {
 
   // Tablet / iPad / Desktop: check width ratio (immune to virtual keyboard height changes and Ctrl+ zoom)
   const widthRatio = innerWidth / expectedFullWidth;
-  if (widthRatio < 0.78) {
+  if (widthRatio < 0.72) {
     const isZoomedFullWindow = outerWidth > 0
-      && (outerWidth / expectedFullWidth) >= 0.92
+      && (outerWidth / expectedFullWidth) >= 0.90
       && devicePixelRatio > 1.05
       && (outerWidth / innerWidth) >= 1.1
       && (outerWidth / innerWidth) <= 2.5;
@@ -237,8 +263,12 @@ function getCurrentViewportMetrics() {
     outerHeight: window.outerHeight,
     screenWidth: window.screen?.width || 0,
     screenHeight: window.screen?.height || 0,
+    availWidth: window.screen?.availWidth || 0,
+    availHeight: window.screen?.availHeight || 0,
     orientationType: window.screen?.orientation?.type || '',
     devicePixelRatio: window.devicePixelRatio || 1,
+    visualViewportScale: Number(window.visualViewport?.scale) || 1,
+    isFullscreen: Boolean(typeof document !== 'undefined' && (document.fullscreenElement || document.webkitFullscreenElement)),
     isEditingInput,
   };
 }
@@ -901,6 +931,8 @@ function switchScreen(toScreen) {
   if (toScreen && toScreen !== elements.quizScreen && state.isFloatingNav) {
     setFloatingNav(false);
   }
+  // Keep background starfield static during active quiz to save mobile/tablet battery
+  setStarfieldStaticMode(Boolean(toScreen && toScreen === elements.quizScreen));
 
   if (toScreen) {
     if (toScreen === elements.startScreen) {
@@ -3680,8 +3712,8 @@ function startQuiz() {
   showQuestion();
   saveQuizState();
 
-  // NEW: Request Wake Lock
-  if ('wakeLock' in navigator) {
+  // NEW: Request Wake Lock only for timed or remedial exams (save battery in casual practice)
+  if ((state.isRemedial || state.timerMode !== 'none') && 'wakeLock' in navigator) {
     navigator.wakeLock.request('screen')
       .then(lock => {
         state.wakeLock = lock;
@@ -4420,8 +4452,28 @@ function hideRemedialSplitOverlay() {
 function updateRemedialStartSplitGuard() {
   if (!state.isRemedial || state.activeScreen !== elements.startScreen) return;
   const warningEl = document.getElementById('remedial-start-split-warning');
-  const isSplit = detectSplitScreenViewport(getCurrentViewportMetrics()).isSplit;
+  const metaEl = document.getElementById('remedial-start-split-meta');
+  const fsBtn = document.getElementById('remedial-start-fullscreen-btn');
+  const metrics = getCurrentViewportMetrics();
+  const splitResult = detectSplitScreenViewport(metrics);
+  const isSplit = splitResult.isSplit;
+
   if (warningEl) warningEl.classList.toggle('hidden', !isSplit);
+  if (metaEl) {
+    metaEl.textContent = isSplit
+      ? `ขนาดหน้าต่าง: ${metrics.innerWidth}×${metrics.innerHeight} / จอ: ${metrics.screenWidth}×${metrics.screenHeight}`
+      : '';
+  }
+  if (fsBtn) {
+    const canFs = Boolean(document.documentElement?.requestFullscreen);
+    fsBtn.classList.toggle('hidden', !(isSplit && canFs));
+    if (canFs && !fsBtn.dataset.bound) {
+      fsBtn.dataset.bound = 'true';
+      fsBtn.addEventListener('click', () => {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      });
+    }
+  }
   if (elements.startBtn) {
     elements.startBtn.disabled = isSplit;
     elements.startBtn.classList.toggle('opacity-50', isSplit);
@@ -4438,10 +4490,17 @@ function attachRemedialStartSplitGuard() {
   const handler = () => updateRemedialStartSplitGuard();
   window.addEventListener('resize', handler);
   window.screen?.orientation?.addEventListener?.('change', handler);
+  document.addEventListener('fullscreenchange', handler);
+  document.addEventListener('webkitfullscreenchange', handler);
   updateRemedialStartSplitGuard();
+  // Re-check once after load to guard against stale initial viewport metrics on Android Chrome
+  const settleTimer = setTimeout(handler, 180);
   remedialStartSplitCleanup = () => {
+    clearTimeout(settleTimer);
     window.removeEventListener('resize', handler);
     window.screen?.orientation?.removeEventListener?.('change', handler);
+    document.removeEventListener('fullscreenchange', handler);
+    document.removeEventListener('webkitfullscreenchange', handler);
     if (elements.startBtn) {
       elements.startBtn.disabled = false;
       elements.startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
@@ -4659,6 +4718,10 @@ function attachRemedialProctoring() {
     scheduleSplitScreenCheck();
   };
 
+  const onFullscreenChange = () => {
+    checkRemedialSplitScreenOnActive();
+  };
+
   const onEditableFocusOut = (e) => {
     if (isEditableTarget(e.target)) {
       scheduleSplitScreenCheck();
@@ -4682,6 +4745,8 @@ function attachRemedialProctoring() {
   window.addEventListener('pagehide', onBeforeUnload);
   window.addEventListener('pageshow', onPageShow);
   document.addEventListener('visibilitychange', onVisibilityChange);
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange);
   document.addEventListener('pointerdown', onUserActive, { passive: true });
   document.addEventListener('keydown', onUserActive, { passive: true });
   window.addEventListener('blur', onWindowBlur);
@@ -4700,6 +4765,8 @@ function attachRemedialProctoring() {
     window.removeEventListener('pagehide', onBeforeUnload);
     window.removeEventListener('pageshow', onPageShow);
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    document.removeEventListener('fullscreenchange', onFullscreenChange);
+    document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
     document.removeEventListener('pointerdown', onUserActive);
     document.removeEventListener('keydown', onUserActive);
     window.removeEventListener('blur', onWindowBlur);
