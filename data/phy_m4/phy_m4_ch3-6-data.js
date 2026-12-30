@@ -97,6 +97,11 @@ export const quizItems = [
     ],
     answer: "\\(v = \\sqrt{\\frac{GM}{r}}\\)",
     explanation: "แรงดึงดูดระหว่างมวลทำหน้าที่เป็นแรงสู่ศูนย์กลาง: \\(F_g = F_c \\implies G \\frac{Mm}{r^2} = \\frac{m v^2}{r}\\). ตัดมวล \\(m\\) และรัศมี \\(r\\) จะได้ \\(v^2 = \\frac{GM}{r} \\implies v = \\sqrt{\\frac{GM}{r}}\\).",
+    sim: {
+      lab: "celestial-mechanics",
+      query: "sub=4A&view=diagram&satPreset=leo&alt=400",
+      caption: "เปรียบเทียบอัตราเร็ววงโคจรและคาบดาวเทียมรอบโลกตามความสูงจากผิวโลก"
+    },
     subCategory: {
       main: "บทที่ 3: แรงและกฎการเคลื่อนที่",
       specific: "6. อธิบายกฎความโน้มถ่วงสากลและผลของสนามโน้มถ่วงที่ทำให้วัตถุมีน้ำหนัก"
@@ -145,6 +150,11 @@ export const quizItems = [
     ],
     answer: "2 : 1",
     explanation: "จากอัตราเร็ววงโคจรดาวเทียม \\(v = \\sqrt{\\frac{GM}{r}}\\). จะได้ \\(v \\propto \\frac{1}{\\sqrt{r}}\\). ดังนั้น \\(\\frac{v_A}{v_B} = \\sqrt{\\frac{r_B}{r_A}} = \\sqrt{\\frac{4r_A}{r_A}} = \\sqrt{4} = 2\\). อัตราส่วนคือ 2 : 1.",
+    sim: {
+      lab: "celestial-mechanics",
+      query: "sub=4A&view=diagram&satPreset=meo&alt=20200",
+      caption: "สังเกตความสัมพันธ์ระหว่างรัศมีวงโคจรกับอัตราเร็วของดาวเทียม LEO และ GPS"
+    },
     subCategory: {
       main: "บทที่ 3: แรงและกฎการเคลื่อนที่",
       specific: "6. อธิบายกฎความโน้มถ่วงสากลและผลของสนามโน้มถ่วงที่ทำให้วัตถุมีน้ำหนัก"

@@ -1,6 +1,6 @@
 /**
  * Shared Simulations & Categories Catalog for Physics & Earth Science Quiz
- * Mirrors the 3 active subject categories and 13 live labs from GGieSimulations.
+ * Mirrors the 3 active subject categories and 14 live labs from GGieSimulations.
  * Uses verified PNG artwork under public/assets/icons/ (zero raw custom SVGs).
  */
 
@@ -189,6 +189,23 @@ export const SIM_CATALOG = [
     icon: './assets/icons/solar-system.png',
   },
   {
+    id: 'celestial-mechanics',
+    slug: 'celestial-mechanics',
+    labKey: 'celestial-mechanics',
+    category: 'astronomy',
+    gradeLevel: 'ม.4–ม.6 / สอวน.',
+    titleTh: 'กลศาสตร์ท้องฟ้าและพลศาสตร์วงโคจร',
+    shortTitleTh: 'กลศาสตร์ท้องฟ้า',
+    titleEn: 'Celestial Mechanics & Orbital Dynamics Lab',
+    descriptionTh: 'จำลองภาคตัดกรวย ความเร็วหลุดพ้น หลุมศักย์ยังผล ระบบสองมวล องค์ประกอบวงโคจร 6 ตัว จุดลากรองจ์ ขีดจำกัดโรช ดาวเทียมค้างฟ้า และการเหวี่ยงตัวด้วยความโน้มถ่วง',
+    topics: ['ภาคตัดกรวย & วิเรียล', 'สองมวล & องค์ประกอบ 6 ตัว', 'ลากรองจ์ L1–L5 & โรช', 'GEO & เหวี่ยงตัว'],
+    keywords: ['ม.4', 'ม.5', 'ม.6', 'สอวน', 'กลศาสตร์ท้องฟ้า', 'ภาคตัดกรวย', 'ความเร็วหลุดพ้น', 'หลุมศักย์', 'วิเรียล', 'จุดศูนย์กลางมวล', 'ลากรองจ์', 'ขีดจำกัดโรช', 'แรงไทดัล', 'ค้างฟ้า', 'GEO', 'ดาวเทียม', 'เหวี่ยงตัว'],
+    standaloneUrl: 'https://golftaweerak.github.io/celestial-mechanics/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/space-exploration.png',
+  },
+  {
     id: 'atmospheric-circulation',
     slug: 'atmospheric-circulation',
     labKey: 'atmospheric-circulation',
@@ -269,7 +286,7 @@ export const DIAGRAM_EMBED_CATEGORIES = new Set(['physics']);
  */
 export const SIM_CATEGORY_LAB_SLUGS = Object.freeze({
   physics: Object.freeze(['mechanical-equilibrium', 'simple-machines', 'momentum-collisions', 'work-and-energy']),
-  astronomy: Object.freeze(['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases', 'planetary-motion']),
+  astronomy: Object.freeze(['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases', 'planetary-motion', 'celestial-mechanics']),
   meteorology: Object.freeze([
     'atmospheric-circulation',
     'climate-change-energy',
