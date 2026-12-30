@@ -22,8 +22,13 @@ import {
   REMEDIAL_HINT_COST,
   REMEDIAL_TAB_CLOSE_GRACE_SECONDS,
   REMEDIAL_MAX_AWAY_SECONDS,
+  REMEDIAL_BLUR_CONFIRM_MS,
+  REMEDIAL_VIOLATION_COOLDOWN_MS,
+  REMEDIAL_SPLIT_DEBOUNCE_MS,
   computeRemainingSeconds,
+  computeUnloadAwaySeconds,
   detectSplitScreenViewport,
+  shouldCountWindowBlurViolation,
   getResultInfo,
 } from '../scripts/quiz-logic.js';
 import { getQuizProgress, getRemedialEffectiveDeadline } from '../scripts/data-manager.js';
@@ -351,5 +356,104 @@ describe('Remedial anti-cheat source contracts', () => {
     expect(saved.some((q) => q.customId === newest.customId)).toBe(true);
     expect(saved.some((q) => q.customId === 'remedial_1735000000001')).toBe(false);
     localStorage.removeItem('customQuizzesList');
+  });
+
+  it('prevents false-positive window blur violations on touch devices, focused pages, split-view, and cooldown', () => {
+    expect(REMEDIAL_BLUR_CONFIRM_MS).toBe(2000);
+    expect(REMEDIAL_VIOLATION_COOLDOWN_MS).toBe(2500);
+    expect(REMEDIAL_SPLIT_DEBOUNCE_MS).toBe(350);
+
+    // Mobile / tablet touch device with visible document must NOT trigger window_blur strike
+    expect(shouldCountWindowBlurViolation({
+      isTouchDevice: true,
+      isDocumentHidden: false,
+      hasFocus: false,
+      isAway: false,
+      isSplitBlocked: false,
+      now: 10_000,
+      lastNonHiddenViolationAt: 0,
+    })).toBe(false);
+
+    // Focused, hidden, already away, or split-blocked must NOT double-count
+    expect(shouldCountWindowBlurViolation({ hasFocus: true, now: 10_000 })).toBe(false);
+    expect(shouldCountWindowBlurViolation({ isDocumentHidden: true, now: 10_000 })).toBe(false);
+    expect(shouldCountWindowBlurViolation({ isAway: true, now: 10_000 })).toBe(false);
+    expect(shouldCountWindowBlurViolation({ isSplitBlocked: true, now: 10_000 })).toBe(false);
+
+    // Cooldown prevents burst double-counting
+    expect(shouldCountWindowBlurViolation({
+      isTouchDevice: false,
+      isDocumentHidden: false,
+      hasFocus: false,
+      isAway: false,
+      isSplitBlocked: false,
+      now: 11_500,
+      lastNonHiddenViolationAt: 10_000,
+    })).toBe(false);
+
+    // Genuine desktop unfocused blur outside cooldown counts
+    expect(shouldCountWindowBlurViolation({
+      isTouchDevice: false,
+      isDocumentHidden: false,
+      hasFocus: false,
+      isAway: false,
+      isSplitBlocked: false,
+      now: 13_000,
+      lastNonHiddenViolationAt: 10_000,
+    })).toBe(true);
+  });
+
+  it('guards Android IME outerHeight shrink and Desktop browser zoom from false split-screen alerts', () => {
+    // Android WebView portrait typing: outerHeight shrinks while editing input
+    expect(detectSplitScreenViewport({
+      innerWidth: 390,
+      innerHeight: 380,
+      outerHeight: 410,
+      screenWidth: 390,
+      screenHeight: 844,
+      orientationType: 'portrait-primary',
+      isEditingInput: true,
+    }).isSplit).toBe(false);
+
+    // Desktop maximized window at 150% zoom (CSS innerWidth narrows, outerWidth stays full, DPR increases)
+    expect(detectSplitScreenViewport({
+      innerWidth: 1280,
+      innerHeight: 720,
+      outerWidth: 1920,
+      outerHeight: 1040,
+      screenWidth: 1920,
+      screenHeight: 1080,
+      orientationType: 'landscape-primary',
+      devicePixelRatio: 1.5,
+    }).isSplit).toBe(false);
+
+    // Desktop true 50/50 split even while zoomed must still be detected
+    expect(detectSplitScreenViewport({
+      innerWidth: 940,
+      innerHeight: 720,
+      outerWidth: 960,
+      outerHeight: 1040,
+      screenWidth: 1920,
+      screenHeight: 1080,
+      orientationType: 'landscape-primary',
+      devicePixelRatio: 1.5,
+    }).isSplit).toBe(true);
+  });
+
+  it('computeUnloadAwaySeconds excludes slow page reload time when navigationStart is known', () => {
+    // Student clicked reload and navigation began 1s later, even though app init took 15s
+    expect(computeUnloadAwaySeconds(1_000_000, 1_015_000, 1_001_000)).toBe(1);
+    // Student closed the tab and reopened 50s later
+    expect(computeUnloadAwaySeconds(1_000_000, 1_052_000, 1_050_000)).toBe(50);
+  });
+
+  it('guards handleRemedialReturn toast with wasAway, handles pageshow bfcache, and locks brand link', () => {
+    const logic = fs.readFileSync(path.join(repoRoot, 'scripts/quiz-logic.js'), 'utf8');
+    expect(logic).toContain('const wasAway = Boolean(state.isAway)');
+    expect(logic).toContain('if (wasAway && state.tabSwitchCount >= 1 && state.tabSwitchCount <= REMEDIAL_MAX_TAB_SWITCHES)');
+    expect(logic).toContain("window.addEventListener('pageshow', onPageShow)");
+
+    const menuHandler = fs.readFileSync(path.join(repoRoot, 'scripts/menu-handler.js'), 'utf8');
+    expect(menuHandler).toContain('main-header-brand-link');
   });
 });

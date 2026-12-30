@@ -85,6 +85,62 @@ export const REMEDIAL_MAX_TAB_SWITCHES = 3;
 export const REMEDIAL_HINT_COST = 10;
 export const REMEDIAL_TAB_CLOSE_GRACE_SECONDS = 10;
 export const REMEDIAL_MAX_AWAY_SECONDS = 45;
+export const REMEDIAL_BLUR_CONFIRM_MS = 2000;
+export const REMEDIAL_VIOLATION_COOLDOWN_MS = 2500;
+export const REMEDIAL_SPLIT_DEBOUNCE_MS = 350;
+
+/**
+ * Determines whether a desktop window blur event (while document is still visible)
+ * should count as a remedial exam violation.
+ * @param {object} [params={}]
+ * @returns {boolean}
+ */
+export function shouldCountWindowBlurViolation({
+  isTouchDevice = false,
+  isDocumentHidden = false,
+  hasFocus = false,
+  isAway = false,
+  isSplitBlocked = false,
+  now = Date.now(),
+  lastNonHiddenViolationAt = 0,
+} = {}) {
+  if (hasFocus || isDocumentHidden || isAway || isSplitBlocked) return false;
+  if (isTouchDevice) return false;
+  if (lastNonHiddenViolationAt > 0 && (now - lastNonHiddenViolationAt) < REMEDIAL_VIOLATION_COOLDOWN_MS) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Computes away seconds between unload and returning to the quiz page,
+ * excluding slow page-load/auth initialization time when navigationStartTimestamp is known.
+ * @param {number} unloadTimestamp
+ * @param {number} [now=Date.now()]
+ * @param {number|null} [navigationStartTimestamp=null]
+ * @returns {number}
+ */
+export function computeUnloadAwaySeconds(unloadTimestamp, now = Date.now(), navigationStartTimestamp = null) {
+  const unloadTs = Number(unloadTimestamp) || 0;
+  if (unloadTs <= 0) return 0;
+  const navStart = Number(navigationStartTimestamp);
+  const referenceTime = (Number.isFinite(navStart) && navStart >= unloadTs)
+    ? Math.min(now, navStart)
+    : now;
+  return Math.max(0, Math.round((referenceTime - unloadTs) / 1000));
+}
+
+function isLikelyTouchDevice() {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  try {
+    return Boolean(
+      window.matchMedia('(pointer: coarse)').matches ||
+      window.matchMedia('(hover: none)').matches
+    );
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Computes remaining countdown seconds from a wall-clock deadline timestamp.
@@ -112,9 +168,12 @@ export function computeRemainingSeconds(deadlineTimestamp, now = Date.now(), fre
 export function detectSplitScreenViewport(metrics = {}) {
   const innerWidth = Number(metrics.innerWidth) || 0;
   const innerHeight = Number(metrics.innerHeight) || 0;
+  const outerWidth = Number(metrics.outerWidth) || 0;
   const outerHeight = Number(metrics.outerHeight) || 0;
   const screenWidth = Number(metrics.screenWidth) || 0;
   const screenHeight = Number(metrics.screenHeight) || 0;
+  const devicePixelRatio = Number(metrics.devicePixelRatio) || 1;
+  const isEditingInput = Boolean(metrics.isEditingInput);
 
   if (screenWidth < 320 || screenHeight < 320 || innerWidth <= 0 || innerHeight <= 0) {
     return { isSplit: false, reason: null, ratio: 1 };
@@ -131,7 +190,7 @@ export function detectSplitScreenViewport(metrics = {}) {
   const expectedFullHeight = isLandscape ? minDim : maxDim;
 
   // Phone (shortest side < 600px): check width in landscape and outerHeight in portrait
-  // (virtual keyboard shrinks innerHeight, not outerHeight or landscape width)
+  // (virtual keyboard shrinks innerHeight, and on some Android WebViews also shrinks outerHeight while typing)
   if (minDim < 600) {
     if (isLandscape) {
       const widthRatio = innerWidth / expectedFullWidth;
@@ -140,7 +199,7 @@ export function detectSplitScreenViewport(metrics = {}) {
       }
       return { isSplit: false, reason: null, ratio: Number(widthRatio.toFixed(3)) };
     }
-    if (outerHeight > 0 && outerHeight <= expectedFullHeight) {
+    if (!isEditingInput && outerHeight > 0 && outerHeight <= expectedFullHeight) {
       const outerHeightRatio = outerHeight / expectedFullHeight;
       if (outerHeightRatio < 0.68) {
         return { isSplit: true, reason: 'mobile_vertical_split', ratio: Number(outerHeightRatio.toFixed(3)) };
@@ -149,29 +208,45 @@ export function detectSplitScreenViewport(metrics = {}) {
     return { isSplit: false, reason: null, ratio: Number((innerWidth / expectedFullWidth).toFixed(3)) };
   }
 
-  // Tablet / iPad / Desktop: check width ratio (immune to virtual keyboard height changes)
+  // Tablet / iPad / Desktop: check width ratio (immune to virtual keyboard height changes and Ctrl+ zoom)
   const widthRatio = innerWidth / expectedFullWidth;
   if (widthRatio < 0.78) {
-    return { isSplit: true, reason: 'width_ratio', ratio: Number(widthRatio.toFixed(3)) };
+    const isZoomedFullWindow = outerWidth > 0
+      && (outerWidth / expectedFullWidth) >= 0.92
+      && devicePixelRatio > 1.05
+      && (outerWidth / innerWidth) >= 1.1
+      && (outerWidth / innerWidth) <= 2.5;
+    if (!isZoomedFullWindow) {
+      return { isSplit: true, reason: 'width_ratio', ratio: Number(widthRatio.toFixed(3)) };
+    }
   }
   return { isSplit: false, reason: null, ratio: Number(widthRatio.toFixed(3)) };
 }
 
 function getCurrentViewportMetrics() {
   if (typeof window === 'undefined') return {};
+  const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+  const isEditingInput = Boolean(
+    activeEl && typeof activeEl.closest === 'function' &&
+    activeEl.closest('input, textarea, math-field, [contenteditable="true"]')
+  );
   return {
     innerWidth: window.innerWidth,
     innerHeight: window.innerHeight,
+    outerWidth: window.outerWidth,
     outerHeight: window.outerHeight,
     screenWidth: window.screen?.width || 0,
     screenHeight: window.screen?.height || 0,
     orientationType: window.screen?.orientation?.type || '',
+    devicePixelRatio: window.devicePixelRatio || 1,
+    isEditingInput,
   };
 }
 
 let remedialProctorCleanup = null;
 let remedialStartSplitCleanup = null;
 let remedialBlurCheckTimer = null;
+let remedialSplitCheckTimer = null;
 
 // state: Stores all dynamic data of the quiz
 let state = {};
@@ -466,8 +541,10 @@ export function init(quizData, storageKey, quizTitle, customTime, action, isChal
   state.awaySeconds = 0;
   state.splitScreenCount = 0;
   state.lastUnloadTimestamp = null;
+  state.wasAwayOnUnload = false;
   state.isAway = false;
   state.awayStartedAt = null;
+  state.lastNonHiddenViolationAt = 0;
   state.isSplitBlocked = false;
   state.remedialFailedReason = null;
   state.unlockedHints = {};
@@ -3533,8 +3610,10 @@ function startQuiz() {
   state.awaySeconds = 0;
   state.splitScreenCount = 0;
   state.lastUnloadTimestamp = null;
+  state.wasAwayOnUnload = false;
   state.isAway = false;
   state.awayStartedAt = null;
+  state.lastNonHiddenViolationAt = 0;
   state.isSplitBlocked = false;
   state.remedialFailedReason = null;
   state.unlockedHints = {};
@@ -3842,6 +3921,10 @@ function loadStateFromSave(savedState) {
   state.awaySeconds = Number(savedState.awaySeconds) || 0;
   state.splitScreenCount = Number(savedState.splitScreenCount) || 0;
   state.lastUnloadTimestamp = savedState.lastUnloadTimestamp || null;
+  state.wasAwayOnUnload = Boolean(savedState.wasAwayOnUnload);
+  state.isAway = false;
+  state.awayStartedAt = null;
+  state.lastNonHiddenViolationAt = 0;
   state.remedialFailedReason = savedState.remedialFailedReason || null;
   state.unlockedHints = (savedState.unlockedHints && typeof savedState.unlockedHints === 'object') ? { ...savedState.unlockedHints } : {};
   state.remedialXpSpent = Number(savedState.remedialXpSpent) || 0;
@@ -3887,6 +3970,7 @@ function saveQuizState() {
     awaySeconds: Number(state.awaySeconds) || 0,
     splitScreenCount: Number(state.splitScreenCount) || 0,
     lastUnloadTimestamp: state.lastUnloadTimestamp || null,
+    wasAwayOnUnload: Boolean(state.wasAwayOnUnload),
     remedialFailedReason: state.remedialFailedReason || null,
     unlockedHints: state.unlockedHints || {},
     remedialXpSpent: Number(state.remedialXpSpent) || 0,
@@ -4228,17 +4312,24 @@ function resumeQuiz(savedState) {
   document.documentElement.classList.remove('quiz-skip-start-screen');
   switchScreen(elements.quizScreen);
   elements.quizTitleDisplay.textContent = state.quizTitle; // FIX: Set the title when resuming
-  showQuestion();
 
   if (state.isRemedial) {
     // Check if the student closed the tab and stayed away longer than the refresh grace window
+    // BEFORE rendering the next question so disqualified attempts go straight to results.
     const unloadTs = Number(savedState.lastUnloadTimestamp) || 0;
+    const wasAwayBeforeUnload = Boolean(savedState.wasAwayOnUnload);
     state.lastUnloadTimestamp = null;
+    state.wasAwayOnUnload = false;
     if (unloadTs > 0) {
-      const gapSeconds = Math.max(0, Math.round((Date.now() - unloadTs) / 1000));
+      const navStart = (typeof performance !== 'undefined' && Number.isFinite(performance.timeOrigin))
+        ? performance.timeOrigin
+        : null;
+      const gapSeconds = computeUnloadAwaySeconds(unloadTs, Date.now(), navStart);
       if (gapSeconds > REMEDIAL_TAB_CLOSE_GRACE_SECONDS) {
         state.awaySeconds = (Number(state.awaySeconds) || 0) + gapSeconds;
-        state.tabSwitchCount = (Number(state.tabSwitchCount) || 0) + 1;
+        if (!wasAwayBeforeUnload) {
+          state.tabSwitchCount = (Number(state.tabSwitchCount) || 0) + 1;
+        }
         saveQuizState();
         updateRemedialProctorBadge();
         if (state.tabSwitchCount > REMEDIAL_MAX_TAB_SWITCHES) {
@@ -4259,7 +4350,11 @@ function resumeQuiz(savedState) {
         saveQuizState();
       }
     }
+  }
 
+  showQuestion();
+
+  if (state.isRemedial) {
     attachRemedialProctoring();
     updateRemedialProctorBadge();
     checkRemedialSplitScreenOnActive();
@@ -4382,6 +4477,9 @@ function recordRemedialViolation(kind) {
   if (kind === 'split_screen') {
     state.splitScreenCount = (Number(state.splitScreenCount) || 0) + 1;
   }
+  if (kind === 'split_screen' || kind === 'window_blur') {
+    state.lastNonHiddenViolationAt = Date.now();
+  }
   updateRemedialProctorBadge();
   saveQuizState();
 
@@ -4417,7 +4515,8 @@ function checkRemedialSplitScreenOnActive() {
 
 function handleRemedialReturn() {
   if (!state.isRemedial || state.isFinished) return;
-  if (state.isAway) {
+  const wasAway = Boolean(state.isAway);
+  if (wasAway) {
     const elapsedSec = state.awayStartedAt ? Math.max(0, Math.round((Date.now() - state.awayStartedAt) / 1000)) : 0;
     state.awaySeconds = (Number(state.awaySeconds) || 0) + elapsedSec;
     state.isAway = false;
@@ -4439,7 +4538,7 @@ function handleRemedialReturn() {
     }
   }
 
-  if (state.tabSwitchCount >= 1 && state.tabSwitchCount <= REMEDIAL_MAX_TAB_SWITCHES) {
+  if (wasAway && state.tabSwitchCount >= 1 && state.tabSwitchCount <= REMEDIAL_MAX_TAB_SWITCHES) {
     showToast(
       `คำเตือนครั้งที่ ${state.tabSwitchCount}/${REMEDIAL_MAX_TAB_SWITCHES}`,
       `ตรวจพบการสลับหน้าจอ (สะสม ${state.awaySeconds}/${REMEDIAL_MAX_AWAY_SECONDS} วิ) หากเกินกำหนดจะปรับไม่ผ่านทันที`,
@@ -4453,6 +4552,10 @@ function detachRemedialProctoring() {
   if (remedialBlurCheckTimer) {
     clearTimeout(remedialBlurCheckTimer);
     remedialBlurCheckTimer = null;
+  }
+  if (remedialSplitCheckTimer) {
+    clearTimeout(remedialSplitCheckTimer);
+    remedialSplitCheckTimer = null;
   }
   if (remedialProctorCleanup) {
     remedialProctorCleanup();
@@ -4469,13 +4572,24 @@ function attachRemedialProctoring() {
     isUnloading = true;
     if (!state.isFinished && state.activeScreen === elements.quizScreen) {
       state.lastUnloadTimestamp = Date.now();
+      state.wasAwayOnUnload = Boolean(state.isAway);
       saveQuizState();
     }
+  };
+
+  const onPageShow = () => {
+    isUnloading = false;
+    state.lastUnloadTimestamp = null;
+    state.wasAwayOnUnload = false;
   };
 
   const onVisibilityChange = () => {
     if (isUnloading || state.isFinished || state.activeScreen !== elements.quizScreen) return;
     if (document.hidden) {
+      if (remedialBlurCheckTimer) {
+        clearTimeout(remedialBlurCheckTimer);
+        remedialBlurCheckTimer = null;
+      }
       if (!state.isAway) {
         state.isAway = true;
         state.awayStartedAt = Date.now();
@@ -4487,17 +4601,27 @@ function attachRemedialProctoring() {
   };
 
   const onWindowBlur = () => {
-    if (isUnloading || state.isFinished || state.activeScreen !== elements.quizScreen) return;
+    if (isUnloading || state.isFinished || state.activeScreen !== elements.quizScreen || state.isSplitBlocked) return;
+    if (isLikelyTouchDevice()) return;
     if (remedialBlurCheckTimer) clearTimeout(remedialBlurCheckTimer);
     remedialBlurCheckTimer = setTimeout(() => {
       remedialBlurCheckTimer = null;
       if (isUnloading || state.isFinished || state.activeScreen !== elements.quizScreen) return;
-      if (!document.hasFocus() && !state.isAway) {
+      const shouldCount = shouldCountWindowBlurViolation({
+        isTouchDevice: isLikelyTouchDevice(),
+        isDocumentHidden: Boolean(document.hidden),
+        hasFocus: typeof document.hasFocus === 'function' ? document.hasFocus() : true,
+        isAway: Boolean(state.isAway),
+        isSplitBlocked: Boolean(state.isSplitBlocked),
+        now: Date.now(),
+        lastNonHiddenViolationAt: Number(state.lastNonHiddenViolationAt) || 0,
+      });
+      if (shouldCount) {
         state.isAway = true;
         state.awayStartedAt = Date.now();
         recordRemedialViolation('window_blur');
       }
-    }, 150);
+    }, REMEDIAL_BLUR_CONFIRM_MS);
   };
 
   const onWindowFocus = () => {
@@ -4508,13 +4632,37 @@ function attachRemedialProctoring() {
     handleRemedialReturn();
   };
 
-  const onResizeOrOrientation = () => {
-    checkRemedialSplitScreenOnActive();
+  const onUserActive = () => {
+    if (remedialBlurCheckTimer) {
+      clearTimeout(remedialBlurCheckTimer);
+      remedialBlurCheckTimer = null;
+    }
+    if (state.isAway && !document.hidden) {
+      handleRemedialReturn();
+    }
   };
 
   const isEditableTarget = (target) => {
     if (!target || typeof target.closest !== 'function') return false;
     return Boolean(target.closest('input, textarea, math-field, [contenteditable="true"]'));
+  };
+
+  const scheduleSplitScreenCheck = () => {
+    if (remedialSplitCheckTimer) clearTimeout(remedialSplitCheckTimer);
+    remedialSplitCheckTimer = setTimeout(() => {
+      remedialSplitCheckTimer = null;
+      checkRemedialSplitScreenOnActive();
+    }, REMEDIAL_SPLIT_DEBOUNCE_MS);
+  };
+
+  const onResizeOrOrientation = () => {
+    scheduleSplitScreenCheck();
+  };
+
+  const onEditableFocusOut = (e) => {
+    if (isEditableTarget(e.target)) {
+      scheduleSplitScreenCheck();
+    }
   };
 
   const onCopyCut = (e) => {
@@ -4532,7 +4680,10 @@ function attachRemedialProctoring() {
 
   window.addEventListener('beforeunload', onBeforeUnload);
   window.addEventListener('pagehide', onBeforeUnload);
+  window.addEventListener('pageshow', onPageShow);
   document.addEventListener('visibilitychange', onVisibilityChange);
+  document.addEventListener('pointerdown', onUserActive, { passive: true });
+  document.addEventListener('keydown', onUserActive, { passive: true });
   window.addEventListener('blur', onWindowBlur);
   window.addEventListener('focus', onWindowFocus);
   window.addEventListener('resize', onResizeOrOrientation);
@@ -4541,12 +4692,16 @@ function attachRemedialProctoring() {
     elements.quizScreen.addEventListener('copy', onCopyCut);
     elements.quizScreen.addEventListener('cut', onCopyCut);
     elements.quizScreen.addEventListener('contextmenu', onContextMenu);
+    elements.quizScreen.addEventListener('focusout', onEditableFocusOut);
   }
 
   remedialProctorCleanup = () => {
     window.removeEventListener('beforeunload', onBeforeUnload);
     window.removeEventListener('pagehide', onBeforeUnload);
+    window.removeEventListener('pageshow', onPageShow);
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    document.removeEventListener('pointerdown', onUserActive);
+    document.removeEventListener('keydown', onUserActive);
     window.removeEventListener('blur', onWindowBlur);
     window.removeEventListener('focus', onWindowFocus);
     window.removeEventListener('resize', onResizeOrOrientation);
@@ -4555,6 +4710,7 @@ function attachRemedialProctoring() {
       elements.quizScreen.removeEventListener('copy', onCopyCut);
       elements.quizScreen.removeEventListener('cut', onCopyCut);
       elements.quizScreen.removeEventListener('contextmenu', onContextMenu);
+      elements.quizScreen.removeEventListener('focusout', onEditableFocusOut);
     }
   };
 }

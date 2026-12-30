@@ -494,6 +494,29 @@ function setupRemedialMenuLock() {
     const isRemedialPage = quizId.startsWith('remedial_');
     if (!isRemedialPage) return;
 
+    const applyLinkLock = (link, locked) => {
+        if (!link) return;
+        if (!link.dataset.remedialLockBound) {
+            link.dataset.remedialLockBound = 'true';
+            link.addEventListener('click', (e) => {
+                if (isRemedialLocked) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+            });
+        }
+        link.classList.toggle('pointer-events-none', locked);
+        link.classList.toggle('opacity-75', locked);
+        link.classList.toggle('cursor-default', locked);
+        if (locked) {
+            link.setAttribute('aria-disabled', 'true');
+            link.setAttribute('tabindex', '-1');
+        } else {
+            link.removeAttribute('aria-disabled');
+            link.removeAttribute('tabindex');
+        }
+    };
+
     const updateLock = () => {
         const menuBtn = document.getElementById('main-menu-btn');
         const quizScreen = document.getElementById('quiz-screen');
@@ -508,6 +531,8 @@ function setupRemedialMenuLock() {
             menuBtn.disabled = shouldLock;
             menuBtn.setAttribute('aria-disabled', shouldLock ? 'true' : 'false');
         }
+        applyLinkLock(document.getElementById('main-header-brand-link'), shouldLock);
+        document.querySelectorAll('footer a').forEach((link) => applyLinkLock(link, shouldLock));
     };
 
     updateLock();

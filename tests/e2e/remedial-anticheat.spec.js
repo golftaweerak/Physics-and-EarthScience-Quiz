@@ -86,6 +86,17 @@ test('remedial mode anti-cheat, wall-clock timer, split-view guard, and genuine 
   await expect(page.locator('#remedial-proctor-badge')).toContainText('สลับจอ: 0/3');
   await expect(page.locator('#question')).toHaveClass(/select-none/);
 
+  // 2b. Verify header brand link is locked during active remedial exam and brief window blur does NOT strike
+  await expect(page.locator('#main-header-brand-link')).toHaveAttribute('aria-disabled', 'true');
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('blur'));
+  });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('focus'));
+  });
+  await expect(page.locator('#remedial-proctor-badge')).toContainText('สลับจอ: 0/3');
+
   // 3. Submit a wrong answer -> must NOT reveal correct answer or explanation
   const numInput = page.locator('#fill-in-number-answer');
   await expect(numInput).toBeVisible();
@@ -157,6 +168,7 @@ test('remedial mode anti-cheat, wall-clock timer, split-view guard, and genuine 
   // 6. Verify Split-View guard (simulate width < 78% of screen.width)
   await page.evaluate(() => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => 580 });
+    Object.defineProperty(window, 'outerWidth', { configurable: true, get: () => 580 });
     Object.defineProperty(window.screen, 'width', { configurable: true, get: () => 1280 });
     Object.defineProperty(window.screen, 'height', { configurable: true, get: () => 800 });
     window.dispatchEvent(new Event('resize'));
@@ -170,6 +182,7 @@ test('remedial mode anti-cheat, wall-clock timer, split-view guard, and genuine 
   // Restore full width -> overlay hides
   await page.evaluate(() => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => 1280 });
+    Object.defineProperty(window, 'outerWidth', { configurable: true, get: () => 1280 });
     window.dispatchEvent(new Event('resize'));
   });
   await expect(splitOverlay).toBeHidden();
@@ -186,6 +199,12 @@ test('remedial mode anti-cheat, wall-clock timer, split-view guard, and genuine 
       document.dispatchEvent(new Event('visibilitychange'));
     });
     await expect(page.locator('#quiz-screen')).toBeVisible();
+    if (strike === 2) {
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event('focus'));
+      });
+      await expect(page.locator('#remedial-proctor-badge')).toContainText('สลับจอ: 2/3');
+    }
   }
 
   // Strike 4 -> immediate disqualification
@@ -202,6 +221,7 @@ test('remedial mode anti-cheat, wall-clock timer, split-view guard, and genuine 
   await expect(proofCard).toContainText('แบ่งจอ 1 ครั้ง');
   await expect(proofCard).toContainText('หัก XP จริง');
   await expect(page.locator('#restart-btn')).toBeHidden();
+  await expect(page.locator('#main-header-brand-link')).not.toHaveAttribute('aria-disabled', 'true');
 
   await saveScreenshot(page, 'remedial_disqualified_proof.png', { fullPage: true });
 
@@ -356,9 +376,10 @@ test('in-progress remedial card locks delete and close-tab gap > 45s auto-disqua
   await page.locator('#main-menu-btn').click();
   await expect(page.locator('#main-menu-dropdown')).toBeVisible({ timeout: 10000 });
   await expect(page.locator('#main-menu-dropdown a[href*="remedial_"]')).toHaveCount(0);
-  await page.locator('#main-menu-btn').click();
+  await page.locator('#sidebar-collapse-btn').click();
+  await expect(page.locator('#main-menu-dropdown')).toBeHidden({ timeout: 10000 });
 
-  await page.locator('#create-custom-quiz-btn').click({ force: true });
+  await page.locator('#create-custom-quiz-btn').click();
   await expect(page.locator('#custom-quiz-hub-modal')).toBeVisible({ timeout: 15000 });
   const card = page.locator(`.custom-quiz-item[data-quiz-id="${remedialId}"]`);
   await expect(card).toBeVisible({ timeout: 15000 });
@@ -399,4 +420,5 @@ test('in-progress remedial card locks delete and close-tab gap > 45s auto-disqua
   await expect(proofCard).toContainText('สลับหน้าจอ 1/3 ครั้ง');
   await expect(proofCard).toContainText('/45 วิ');
   await expect(page.locator('#restart-btn')).toBeHidden();
+  await expect(page.locator('#main-header-brand-link')).not.toHaveAttribute('aria-disabled', 'true');
 });
