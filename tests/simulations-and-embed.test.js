@@ -55,11 +55,11 @@ function flattenItems(items) {
 }
 
 describe('Simulations catalog & asset discipline', () => {
-  it('defines 3 categories (4 physics, 4 astronomy, 4 meteorology) totaling 12 live labs with clean titles (no 3 มิติ / 3D)', () => {
+  it('defines 3 categories (4 physics, 5 astronomy, 4 meteorology) totaling 13 live labs with clean titles (no 3 มิติ / 3D)', () => {
     expect(SIM_CATEGORIES.map((c) => c.id)).toEqual(['physics', 'astronomy', 'meteorology']);
-    expect(SIM_CATALOG).toHaveLength(12);
+    expect(SIM_CATALOG).toHaveLength(13);
     expect(SIM_CATALOG.filter((s) => s.category === 'physics')).toHaveLength(4);
-    expect(SIM_CATALOG.filter((s) => s.category === 'astronomy')).toHaveLength(4);
+    expect(SIM_CATALOG.filter((s) => s.category === 'astronomy')).toHaveLength(5);
     expect(SIM_CATALOG.filter((s) => s.category === 'meteorology')).toHaveLength(4);
     for (const sim of SIM_CATALOG) {
       expect(sim.titleTh).not.toContain('3 มิติ');
@@ -270,7 +270,7 @@ describe('Click-to-launch sim embed card & isRemedial zero-DOM guard', () => {
 });
 
 describe('Pilot sim schema coverage across data/**/*-data.js', () => {
-  it('validates every sim entry and confirms all 12 labs are wired to real quiz questions', async () => {
+  it('validates every sim entry and confirms all 13 labs are wired to real quiz questions', async () => {
     const files = collectDataFiles(path.join(ROOT_DIR, 'data'));
     const foundSims = [];
     const physicsLabs = new Set(['mechanical-equilibrium', 'simple-machines', 'momentum-collisions', 'work-and-energy']);
@@ -431,9 +431,9 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
       initializeSimulationsPage();
 
       // Real counts populated and loading state removed
-      expect(document.querySelector('[data-sim-count="all"]').textContent).toBe('12');
+      expect(document.querySelector('[data-sim-count="all"]').textContent).toBe('13');
       expect(document.querySelector('[data-sim-count="physics"]').textContent).toBe('4');
-      expect(document.querySelector('[data-sim-count="astronomy"]').textContent).toBe('4');
+      expect(document.querySelector('[data-sim-count="astronomy"]').textContent).toBe('5');
       expect(document.querySelector('[data-sim-count="meteorology"]').textContent).toBe('4');
       expect(document.querySelectorAll('.sim-count-loading')).toHaveLength(0);
 
@@ -456,7 +456,7 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
       expect(physGrid.className).toContain('md:grid-cols-2');
       expect(physGrid.className).not.toContain('lg:grid-cols-3');
       expect(astroGrid.className).toContain('md:grid-cols-2');
-      expect(astroGrid.className).not.toContain('lg:grid-cols-3');
+      expect(astroGrid.className).toContain('lg:grid-cols-3');
       expect(meteoGrid.className).toContain('md:grid-cols-2');
       expect(meteoGrid.className).not.toContain('lg:grid-cols-3');
 
@@ -471,7 +471,7 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
 
       // Mobile cards open in same tab (no target="_blank")
       const mobileCards = Array.from(document.querySelectorAll('.sim-card'));
-      expect(mobileCards).toHaveLength(12);
+      expect(mobileCards).toHaveLength(13);
       expect(mobileCards.every((c) => !c.hasAttribute('target'))).toBe(true);
 
       // Click Physics toggle expands Physics only; toggle-all expands & collapses all

@@ -1,6 +1,6 @@
 /**
  * Shared Simulations & Categories Catalog for Physics & Earth Science Quiz
- * Mirrors the 3 active subject categories and 12 live labs from GGieSimulations.
+ * Mirrors the 3 active subject categories and 13 live labs from GGieSimulations.
  * Uses verified PNG artwork under public/assets/icons/ (zero raw custom SVGs).
  */
 
@@ -172,6 +172,23 @@ export const SIM_CATALOG = [
     icon: './assets/icons/planets.png',
   },
   {
+    id: 'planetary-motion',
+    slug: 'planetary-motion',
+    labKey: 'planetary-motion',
+    category: 'astronomy',
+    gradeLevel: 'ม.4–ม.6 / สอวน.',
+    titleTh: 'กลศาสตร์วงโคจร ฤดูกาล และดาวเคราะห์ปรากฏ',
+    shortTitleTh: 'กลศาสตร์วงโคจร',
+    titleEn: 'Planetary Motion & Orbital Mechanics Lab',
+    descriptionTh: 'จำลองแกนโลกขนาน 23.44° ฤดูกาล วันสุริยคติ–ดาราคติ การส่ายแกนโลก 25,772 ปี มุมห่างดาวเคราะห์ บ่วงถอยหลัง กฎเคปเลอร์ 3 ข้อ และวงโคจรถ่ายโอนโฮมันน์',
+    topics: ['แกนขนาน & ฤดูกาล', 'เวลา & ส่ายแกนโลก', 'มุมห่าง & บ่วงถอยหลัง', 'เคปเลอร์ & โฮมันน์'],
+    keywords: ['ม.4', 'ม.5', 'ม.6', 'สอวน', 'วงโคจร', 'ฤดูกาล', 'แกนโลกเอียง', 'ส่ายแกนโลก', 'วันดาราคติ', 'วันสุริยคติ', 'มุมห่าง', 'คาบซินอดิก', 'ถอยหลัง', 'เคปเลอร์', 'โฮมันน์', 'เขตเอื้อชีวิต'],
+    standaloneUrl: 'https://golftaweerak.github.io/planetary-motion/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/solar-system.png',
+  },
+  {
     id: 'atmospheric-circulation',
     slug: 'atmospheric-circulation',
     labKey: 'atmospheric-circulation',
@@ -252,7 +269,7 @@ export const DIAGRAM_EMBED_CATEGORIES = new Set(['physics']);
  */
 export const SIM_CATEGORY_LAB_SLUGS = Object.freeze({
   physics: Object.freeze(['mechanical-equilibrium', 'simple-machines', 'momentum-collisions', 'work-and-energy']),
-  astronomy: Object.freeze(['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases']),
+  astronomy: Object.freeze(['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases', 'planetary-motion']),
   meteorology: Object.freeze([
     'atmospheric-circulation',
     'climate-change-energy',

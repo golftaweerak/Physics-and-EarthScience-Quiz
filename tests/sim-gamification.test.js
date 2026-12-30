@@ -74,10 +74,10 @@ describe('sim-gamification-sync', () => {
     vi.useRealTimers();
   });
 
-  it('normalizes SphericalAstronomy, MechanicalEquilibrium & aliases to canonical slugs and sums 105 missions', () => {
-    expect(SIM_CATALOG).toHaveLength(12);
+  it('normalizes SphericalAstronomy, MechanicalEquilibrium & aliases to canonical slugs and sums 113 missions', () => {
+    expect(SIM_CATALOG).toHaveLength(13);
     const total = SIM_CATALOG.reduce((s, x) => s + Number(x.totalMissions || 0), 0);
-    expect(total).toBe(105);
+    expect(total).toBe(113);
     expect(normalizeSimLabKey('MechanicalEquilibrium')).toBe('mechanical-equilibrium');
     expect(normalizeSimLabKey('mechanical-equilibrium')).toBe('mechanical-equilibrium');
     expect(normalizeSimLabKey('equilibrium')).toBe('mechanical-equilibrium');
@@ -260,15 +260,15 @@ describe('sim-gamification-sync', () => {
       expect(game.state.unlockedAchievements).toContain(achId);
     }
 
-    // Verify category counts match 4 physics, 4 astronomy, 4 meteorology
+    // Verify category counts match 4 physics, 5 astronomy, 4 meteorology
     expect(SIM_CATEGORY_LAB_SLUGS.physics).toHaveLength(4);
-    expect(SIM_CATEGORY_LAB_SLUGS.astronomy).toHaveLength(4);
+    expect(SIM_CATEGORY_LAB_SLUGS.astronomy).toHaveLength(5);
     expect(SIM_CATEGORY_LAB_SLUGS.meteorology).toHaveLength(4);
 
     const summary = getLabProgressSummary(game);
-    expect(summary.masteredLabsCount).toBe(12);
-    expect(summary.totalMissionsCompleted).toBe(105);
-    expect(summary.totalMissionsAvailable).toBe(105);
+    expect(summary.masteredLabsCount).toBe(13);
+    expect(summary.totalMissionsCompleted).toBe(113);
+    expect(summary.totalMissionsAvailable).toBe(113);
   });
 
   it('caps explore bonus at 5 distinct questions/day, blocks duplicates, resets next day, and blocks isRemedial', () => {
