@@ -2,7 +2,7 @@
  * scripts/sim-gamification-sync.js
  *
  * Unified 4-dimensional Gamification Sync & Reward Bank for GGieSimulations:
- * 1) Progress tracking across all 14 labs (canonical slugs, totalMissions sum = 121)
+ * 1) Progress tracking across all 15 labs (canonical slugs, totalMissions sum = 129)
  * 2) Idempotent XP & Coin rewards (+25 XP / +10 coins per self-completed mission,
  *    +100 XP / +50 coins mastery bonus per lab; assistedIds strictly grant 0)
  * 3) Quiz Feedback/Review explore bonus (+5 XP, max 5 unique questions/day, 0 when isRemedial)
@@ -51,6 +51,9 @@ const EXPLICIT_ALIASES = new Map([
     ['celestialmechanics', 'celestial-mechanics'],
     ['celestial-mechanics', 'celestial-mechanics'],
     ['celestial_mechanics', 'celestial-mechanics'],
+    ['galaxiescosmology', 'galaxies-cosmology'],
+    ['galaxies-cosmology', 'galaxies-cosmology'],
+    ['galaxies_cosmology', 'galaxies-cosmology'],
 ]);
 
 // Runtime caches (cleared via destroySimGamificationSync in tests)

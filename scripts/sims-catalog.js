@@ -1,6 +1,6 @@
 /**
  * Shared Simulations & Categories Catalog for Physics & Earth Science Quiz
- * Mirrors the 3 active subject categories and 14 live labs from GGieSimulations.
+ * Mirrors the 3 active subject categories and 15 live labs from GGieSimulations.
  * Uses verified PNG artwork under public/assets/icons/ (zero raw custom SVGs).
  */
 
@@ -206,6 +206,23 @@ export const SIM_CATALOG = [
     icon: './assets/icons/space-exploration.png',
   },
   {
+    id: 'galaxies-cosmology',
+    slug: 'galaxies-cosmology',
+    labKey: 'galaxies-cosmology',
+    category: 'astronomy',
+    gradeLevel: 'ม.6 / สอวน.',
+    titleTh: 'กาแล็กซีและเอกภพวิทยา',
+    shortTitleTh: 'เอกภพวิทยา',
+    titleEn: 'Galaxies & Cosmology Lab',
+    descriptionTh: 'จำลองแผนภาพส้อมเสียงฮับเบิล ทางช้างเผือก SBbc กลดสสารมืด (Halo) การขยายตัวไร้ศูนย์กลาง กฎฮับเบิล–เลอแมทร์ เส้นเวลาบิกแบง แผนที่ CMB ความโค้งอวกาศ และสมการฟรีดแมนน์ ΛCDM',
+    topics: ['ส้อมเสียงฮับเบิล & สสารมืด', 'กฎฮับเบิล & เลื่อนทางแดง', 'เส้นเวลา & CMB', 'ความโค้ง & ฟรีดแมนน์'],
+    keywords: ['ม.6', 'สอวน', 'กาแล็กซี', 'ส้อมเสียงฮับเบิล', 'ทางช้างเผือก', 'สสารมืด', 'กฎฮับเบิล', 'เลื่อนทางแดง', 'redshift', 'บิกแบง', 'CMB', 'ไมโครเวฟพื้นหลัง', 'พลังงานมืด', 'ฟรีดแมนน์', 'ΛCDM', 'ความโค้ง'],
+    standaloneUrl: 'https://golftaweerak.github.io/galaxies-cosmology/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/galaxy (1).png',
+  },
+  {
     id: 'atmospheric-circulation',
     slug: 'atmospheric-circulation',
     labKey: 'atmospheric-circulation',
@@ -286,7 +303,7 @@ export const DIAGRAM_EMBED_CATEGORIES = new Set(['physics']);
  */
 export const SIM_CATEGORY_LAB_SLUGS = Object.freeze({
   physics: Object.freeze(['mechanical-equilibrium', 'simple-machines', 'momentum-collisions', 'work-and-energy']),
-  astronomy: Object.freeze(['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases', 'planetary-motion', 'celestial-mechanics']),
+  astronomy: Object.freeze(['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases', 'planetary-motion', 'celestial-mechanics', 'galaxies-cosmology']),
   meteorology: Object.freeze([
     'atmospheric-circulation',
     'climate-change-energy',
