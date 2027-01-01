@@ -10,6 +10,11 @@ export const quizItems = [
     ],
     "answer": "เคลื่อนที่เป็นวงกลมขนานกับขอบฟ้า",
     "explanation": "ที่ขั้วโลกเหนือ (ละติจูด 90° N) ขั้วฟ้าเหนือจะอยู่เหนือศีรษะพอดี ดาวทุกดวงจะเคลื่อนที่เป็นวงกลมรอบขั้วฟ้าเหนือ โดยมีมุมเงยคงที่และขนานไปกับขอบฟ้า",
+    "sim": {
+      "lab": "spherical-astronomy",
+      "query": "lat=90&mode=eq2horiz&tab=gui&view=outside",
+      "caption": "ตั้งละติจูด 90°N เพื่อสังเกตดาวฤกษ์เคลื่อนที่เป็นวงกลมขนานขอบฟ้าตลอดเวลา"
+    },
     "subCategory": {
       "main": "POSN_Astronomy",
       "specific": "ทรงกลมท้องฟ้าและระบบพิกัด"
@@ -27,9 +32,9 @@ export const quizItems = [
     "answer": "14°",
     "explanation": "มุมเงยหรือความสูงของขั้วฟ้า (ตำแหน่งของดาวเหนือ) จะมีค่าเท่ากับละติจูดของผู้สังเกตเสมอ ดังนั้นที่กรุงเทพฯ ละติจูด 14° เหนือ จะเห็นดาวเหนือสูงจากขอบฟ้า 14°",
     "sim": {
-      "lab": "SphericalAstronomy",
+      "lab": "spherical-astronomy",
       "query": "lat=14&lon=100.5&tz=7&mode=eq2horiz&star=polaris&tab=gui&view=outside",
-      "caption": "สังเกตมุมเงยของดาวเหนือ (Polaris) ที่ละติจูด 14°N บนทรงกลมท้องฟ้า 3 มิติ ซึ่งเท่ากับละติจูดของผู้สังเกตพอดี"
+      "caption": "สังเกตมุมเงยของดาวเหนือ (Polaris) ที่ละติจูด 14°N บนทรงกลมท้องฟ้า ซึ่งเท่ากับละติจูดของผู้สังเกตพอดี"
     },
     "subCategory": {
       "main": "POSN_Astronomy",
