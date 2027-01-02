@@ -375,6 +375,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ทรัพยากรธรณีและธรณีวิทยาสิ่งแวดล้อม"
+    },
+    "sim": {
+      "lab": "topographic-geologic-maps",
+      "query": "sub=4A&bdk=2.4&gtg=32&age=120",
+      "caption": "จำลองการเกิดถ่านหิน 5 ระดับจากพีต ลิกไนต์ ถึงแอนทราไซต์"
     }
   },
   {
@@ -485,6 +490,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แผนที่และการสำรวจทางธรณีวิทยา"
+    },
+    "sim": {
+      "lab": "topographic-geologic-maps",
+      "query": "sub=2B&vr=upstream&bd=30&ss=8",
+      "caption": "จำลองกฎตัว V ของแนวหินโผล่ตัดหุบเขาและสัญลักษณ์แผนที่ธรณีวิทยา"
     }
   },
   {
@@ -525,6 +535,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แผนที่และการสำรวจทางธรณีวิทยา"
+    },
+    "sim": {
+      "lab": "topographic-geologic-maps",
+      "query": "sub=2B&vr=upstream&bd=30&ss=8",
+      "caption": "จำลองกฎตัว V ของแนวหินโผล่ตัดหุบเขาและสัญลักษณ์แผนที่ธรณีวิทยา"
     }
   },
   {

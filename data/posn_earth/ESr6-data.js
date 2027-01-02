@@ -104,6 +104,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ทรัพยากรธรณีและธรณีวิทยาสิ่งแวดล้อม"
+    },
+    "sim": {
+      "lab": "topographic-geologic-maps",
+      "query": "sub=4B&sdep=1350&plut=0.75&fperm=0.7",
+      "caption": "จำลองแหล่งแร่ลานแร่ สายแร่ไฮโดรเทอร์มอล และพลังงานความร้อนใต้พิภพ"
     }
   },
   {
@@ -121,6 +126,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แผนที่และการสำรวจทางธรณีวิทยา"
+    },
+    "sim": {
+      "lab": "topographic-geologic-maps",
+      "query": "sub=2B&vr=upstream&bd=30&ss=8",
+      "caption": "จำลองกฎตัว V ของแนวหินโผล่ตัดหุบเขาและสัญลักษณ์แผนที่ธรณีวิทยา"
     }
   },
   {
@@ -245,6 +255,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แผนที่และการสำรวจทางธรณีวิทยา"
+    },
+    "sim": {
+      "lab": "topographic-geologic-maps",
+      "query": "sub=2B&vr=upstream&bd=30&ss=8",
+      "caption": "จำลองกฎตัว V ของแนวหินโผล่ตัดหุบเขาและสัญลักษณ์แผนที่ธรณีวิทยา"
     }
   },
   {

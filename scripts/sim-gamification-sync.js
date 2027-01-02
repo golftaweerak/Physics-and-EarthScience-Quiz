@@ -2,7 +2,7 @@
  * scripts/sim-gamification-sync.js
  *
  * Unified 4-dimensional Gamification Sync & Reward Bank for GGieSimulations:
- * 1) Progress tracking across all 19 labs (canonical slugs, totalMissions sum = 161)
+ * 1) Progress tracking across all 20 labs (canonical slugs, totalMissions sum = 169)
  * 2) Idempotent XP & Coin rewards (+25 XP / +10 coins per self-completed mission,
  *    +100 XP / +50 coins mastery bonus per lab; assistedIds strictly grant 0)
  * 3) Quiz Feedback/Review explore bonus (+5 XP, max 5 unique questions/day, 0 when isRemedial)
@@ -69,6 +69,12 @@ const EXPLICIT_ALIASES = new Map([
     ['surface_processes_groundwater', 'surface-processes-groundwater'],
     ['groundwater', 'surface-processes-groundwater'],
     ['surfaceprocesses', 'surface-processes-groundwater'],
+    ['topographicgeologicmaps', 'topographic-geologic-maps'],
+    ['topographic-geologic-maps', 'topographic-geologic-maps'],
+    ['topographic_geologic_maps', 'topographic-geologic-maps'],
+    ['topographic', 'topographic-geologic-maps'],
+    ['geologicmaps', 'topographic-geologic-maps'],
+    ['georesources', 'topographic-geologic-maps'],
 ]);
 
 // Runtime caches (cleared via destroySimGamificationSync in tests)

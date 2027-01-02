@@ -130,6 +130,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "topographic-geologic-maps",
+      "query": "sub=4A&bdk=2.4&gtg=32&age=120",
+      "caption": "จำลองการเกิดถ่านหิน 5 ระดับจากพีต ลิกไนต์ ถึงแอนทราไซต์"
     }
   },
   {

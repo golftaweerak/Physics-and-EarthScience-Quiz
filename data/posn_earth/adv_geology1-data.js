@@ -814,6 +814,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ทรัพยากรธรณีและธรณีวิทยาสิ่งแวดล้อม"
+    },
+    "sim": {
+      "lab": "topographic-geologic-maps",
+      "query": "sub=4B&sdep=1350&plut=0.75&fperm=0.7",
+      "caption": "จำลองแหล่งแร่ลานแร่ สายแร่ไฮโดรเทอร์มอล และพลังงานความร้อนใต้พิภพ"
     }
   },
   {

@@ -199,6 +199,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แผนที่และการสำรวจทางธรณีวิทยา"
+    },
+    "sim": {
+      "lab": "topographic-geologic-maps",
+      "query": "sub=2B&vr=upstream&bd=30&ss=8",
+      "caption": "จำลองกฎตัว V ของแนวหินโผล่ตัดหุบเขาและสัญลักษณ์แผนที่ธรณีวิทยา"
     }
   },
   {
@@ -1482,6 +1487,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แผนที่และการสำรวจทางธรณีวิทยา"
+    },
+    "sim": {
+      "lab": "topographic-geologic-maps",
+      "query": "sub=1A&ci=30&vd=0.85&fl=0",
+      "caption": "จำลองเส้นชั้นความสูง แอ่งยุบตัว สันเขา และกฎตัว V ของทางน้ำ"
     }
   },
   {

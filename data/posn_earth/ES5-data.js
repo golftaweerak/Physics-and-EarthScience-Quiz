@@ -600,6 +600,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แผนที่และการสำรวจทางธรณีวิทยา"
+    },
+    "sim": {
+      "lab": "topographic-geologic-maps",
+      "query": "sub=2A&st=35&td=38&sb=55",
+      "caption": "จำลองแนวระดับ มุมเทจริง δ และมุมเทปรากฏ α (tan α = tan δ · |sin β|)"
     }
   },
   {
@@ -617,6 +622,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แผนที่และการสำรวจทางธรณีวิทยา"
+    },
+    "sim": {
+      "lab": "topographic-geologic-maps",
+      "query": "sub=2B&vr=upstream&bd=30&ss=8",
+      "caption": "จำลองกฎตัว V ของแนวหินโผล่ตัดหุบเขาและสัญลักษณ์แผนที่ธรณีวิทยา"
     }
   },
   {
@@ -651,6 +661,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แผนที่และการสำรวจทางธรณีวิทยา"
+    },
+    "sim": {
+      "lab": "topographic-geologic-maps",
+      "query": "sub=2B&vr=upstream&bd=30&ss=8",
+      "caption": "จำลองกฎตัว V ของแนวหินโผล่ตัดหุบเขาและสัญลักษณ์แผนที่ธรณีวิทยา"
     }
   },
   {
@@ -668,6 +683,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แผนที่และการสำรวจทางธรณีวิทยา"
+    },
+    "sim": {
+      "lab": "topographic-geologic-maps",
+      "query": "sub=2B&vr=upstream&bd=30&ss=8",
+      "caption": "จำลองกฎตัว V ของแนวหินโผล่ตัดหุบเขาและสัญลักษณ์แผนที่ธรณีวิทยา"
     }
   },
   {

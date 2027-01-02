@@ -1004,6 +1004,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "โครงสร้างโลกและธรณีแปรสัณฐาน"
+    },
+    "sim": {
+      "lab": "topographic-geologic-maps",
+      "query": "sub=2B&vr=upstream&bd=30&ss=8",
+      "caption": "จำลองกฎตัว V ของแนวหินโผล่ตัดหุบเขาและสัญลักษณ์แผนที่ธรณีวิทยา"
     }
   },
   {

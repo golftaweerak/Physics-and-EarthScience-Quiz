@@ -1,6 +1,6 @@
 /**
  * Shared Simulations & Categories Catalog for Physics & Earth Science Quiz
- * Mirrors the 4 active subject categories and 19 live labs from GGieSimulations.
+ * Mirrors the 4 active subject categories and 20 live labs from GGieSimulations.
  * Uses verified PNG artwork under public/assets/icons/ (zero raw custom SVGs).
  */
 
@@ -27,7 +27,7 @@ export const SIM_CATEGORIES = [
     id: 'geology',
     nameTh: 'ธรณีวิทยา',
     nameEn: 'Geology',
-    scopeTh: 'โครงสร้างโลก สมดุลไอโซสตาซี แผ่นธรณีภาค คลื่นไหวสะเทือน แร่ ภูเขาไฟ ลำดับชั้นหิน ธรณีกาล กระบวนการผิวดิน น้ำบาดาล และธรณีพิบัติภัย',
+    scopeTh: 'โครงสร้างโลก สมดุลไอโซสตาซี แผ่นธรณีภาค คลื่นไหวสะเทือน แร่ ภูเขาไฟ ลำดับชั้นหิน ธรณีกาล กระบวนการผิวดิน น้ำบาดาล แผนที่ภูมิประเทศ แผนที่ธรณีวิทยา ปิโตรเลียม ถ่านหิน และทรัพยากรธรณี',
     color: 'amber',
     borderClass: 'border-amber-500',
     icon: './assets/icons/geology.png',
@@ -300,6 +300,23 @@ export const SIM_CATALOG = [
     icon: './assets/icons/flow.png',
   },
   {
+    id: 'topographic-geologic-maps',
+    slug: 'topographic-geologic-maps',
+    labKey: 'topographic-geologic-maps',
+    category: 'geology',
+    gradeLevel: 'ม.4–ม.6 / สอวน.',
+    titleTh: 'แผนที่ภูมิประเทศ แผนที่ธรณีวิทยา และทรัพยากรธรณี',
+    shortTitleTh: 'แผนที่และทรัพยากรธรณี',
+    titleEn: 'Topographic Maps, Geologic Maps & Geo-Resources Lab',
+    descriptionTh: 'จำลองเส้นชั้นความสูงและภาพตัดขวาง A–B แนวระดับและมุมเทปรากฏ กฎตัว V กับชั้นหินคดโค้ง โครงสร้างกักเก็บปิโตรเลียม 4 รูปแบบ บันทึกหลุมเจาะรังสีแกมมาและความต้านทานไฟฟ้า การเกิดถ่านหิน 5 ระดับ และแหล่งแร่กับพลังงานความร้อนใต้พิภพ',
+    topics: ['เส้นชั้นความสูง & ภาพตัด A–B', 'Strike & Dip & กฎตัว V', 'แหล่งปิโตรเลียม & Well Log', 'ถ่านหิน & ทรัพยากรธรณี'],
+    keywords: ['ม.4', 'ม.5', 'ม.6', 'สอวน', 'ธรณีวิทยา', 'แผนที่ภูมิประเทศ', 'เส้นชั้นความสูง', 'เส้นดัชนี', 'ช่วงห่างเส้นชั้นความสูง', 'ภาพตัดขวาง', 'แอ่งยุบตัว', 'สันเขา', 'มาตราส่วน', 'แผนที่ธรณีวิทยา', 'แนวระดับ', 'มุมเท', 'มุมเทจริง', 'มุมเทปรากฏ', 'strike', 'dip', 'กฎตัว V', 'กฎตัววี', 'ปิโตรเลียม', 'น้ำมันดิบ', 'แก๊สธรรมชาติ', 'หินต้นกำเนิด', 'หินอุ้มปิโตรเลียม', 'หินปิดกั้น', 'กับดักปิโตรเลียม', 'โดมเกลือ', 'หลุมเจาะ', 'well log', 'รังสีแกมมา', 'ความต้านทานไฟฟ้า', 'หินน้ำมัน', 'ถ่านหิน', 'พีต', 'ลิกไนต์', 'ซับบิทูมินัส', 'บิทูมินัส', 'แอนทราไซต์', 'ทรัพยากรธรณี', 'สินแร่', 'ไฮโดรเทอร์มอล', 'ลานแร่', 'ความร้อนใต้พิภพ'],
+    standaloneUrl: 'https://golftaweerak.github.io/topographic-geologic-maps/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/geology2.png',
+  },
+  {
     id: 'atmospheric-circulation',
     slug: 'atmospheric-circulation',
     labKey: 'atmospheric-circulation',
@@ -381,7 +398,7 @@ export const DIAGRAM_EMBED_CATEGORIES = new Set(['physics']);
 export const SIM_CATEGORY_LAB_SLUGS = Object.freeze({
   physics: Object.freeze(['mechanical-equilibrium', 'simple-machines', 'momentum-collisions', 'work-and-energy']),
   astronomy: Object.freeze(['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases', 'planetary-motion', 'celestial-mechanics', 'galaxies-cosmology']),
-  geology: Object.freeze(['plate-tectonics', 'rocks-and-minerals', 'stratigraphy-geologic-time', 'surface-processes-groundwater']),
+  geology: Object.freeze(['plate-tectonics', 'rocks-and-minerals', 'stratigraphy-geologic-time', 'surface-processes-groundwater', 'topographic-geologic-maps']),
   meteorology: Object.freeze([
     'atmospheric-circulation',
     'climate-change-energy',
