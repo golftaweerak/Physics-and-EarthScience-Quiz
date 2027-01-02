@@ -365,7 +365,12 @@ export const quizItems = [
     subCategory: {
       main: "ธรณีพิบัติภัย",
       specific: "ว 3.2 ม.6/5 อธิบายสาเหตุ กระบวนการเกิดแผ่นดินไหว และแนวทางการเฝ้าระวัง"
-    }
+    },
+    sim: {
+      lab: 'surface-processes-groundwater',
+      query: 'sub=4B&sang=40&crain=320&fcv=10&rdep=3.8',
+      caption: 'จำลองมุมลาดชัน ปริมาณฝนสะสม และแรงดันน้ำในช่องว่างดินต่ออัตราส่วนความปลอดภัย (FS)',
+    },
   },
   {
     number: 22,
@@ -416,7 +421,12 @@ export const quizItems = [
     subCategory: {
       main: "ธรณีพิบัติภัย",
       specific: "ว 3.2 ม.6/5 อธิบายสาเหตุ กระบวนการเกิดแผ่นดินไหว และแนวทางการเฝ้าระวัง"
-    }
+    },
+    sim: {
+      lab: 'surface-processes-groundwater',
+      query: 'sub=4A&kwt=6&load=45&roof=4&span=16',
+      caption: 'จำลองการละลายโพรงถ้ำหินปูน การลดระดับน้ำบาดาล และกลไกการเกิดหลุมยุบ',
+    },
   },
   {
     number: 25,
@@ -484,7 +494,12 @@ export const quizItems = [
     subCategory: {
       main: "ธรณีพิบัติภัย",
       specific: "ว 3.2 ม.6/5 อธิบายสาเหตุ กระบวนการเกิดแผ่นดินไหว และแนวทางการเฝ้าระวัง"
-    }
+    },
+    sim: {
+      lab: 'surface-processes-groundwater',
+      query: 'sub=4B&sang=36&crain=240&fcv=85&rdep=3.0',
+      caption: 'เปรียบเทียบผลของการรักษาพื้นที่ป่าไม้ (รากไม้ยึดเกาะดิน) ต่อการป้องกันดินถล่ม',
+    },
   },
   {
     number: 29,

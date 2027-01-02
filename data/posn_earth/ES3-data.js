@@ -372,6 +372,11 @@ export const quizItems = [
           main: "POSN_Geology",
           specific: "ธรณีสัณฐานและกระบวนการบนพื้นผิวโลก",
         },
+        sim: {
+          lab: 'surface-processes-groundwater',
+          query: 'sub=1A&temp=25&rain=2200&wrock=granite',
+          caption: 'จำลองการผุพังทางเคมี (ไฮโดรไลซิสและออกซิเดชัน) ของหินแกรนิตในภูมิอากาศร้อนชื้น',
+        },
       },
       {
         number: 21,

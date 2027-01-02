@@ -1,6 +1,6 @@
 /**
  * Shared Simulations & Categories Catalog for Physics & Earth Science Quiz
- * Mirrors the 4 active subject categories and 17 live labs from GGieSimulations.
+ * Mirrors the 4 active subject categories and 19 live labs from GGieSimulations.
  * Uses verified PNG artwork under public/assets/icons/ (zero raw custom SVGs).
  */
 
@@ -27,7 +27,7 @@ export const SIM_CATEGORIES = [
     id: 'geology',
     nameTh: 'ธรณีวิทยา',
     nameEn: 'Geology',
-    scopeTh: 'โครงสร้างโลก สมดุลไอโซสตาซี แผ่นธรณีภาค คลื่นไหวสะเทือน แร่ ภูเขาไฟ และวัฏจักรหิน',
+    scopeTh: 'โครงสร้างโลก สมดุลไอโซสตาซี แผ่นธรณีภาค คลื่นไหวสะเทือน แร่ ภูเขาไฟ ลำดับชั้นหิน ธรณีกาล กระบวนการผิวดิน น้ำบาดาล และธรณีพิบัติภัย',
     color: 'amber',
     borderClass: 'border-amber-500',
     icon: './assets/icons/geology.png',
@@ -283,6 +283,23 @@ export const SIM_CATALOG = [
     icon: './assets/icons/geologic time.png',
   },
   {
+    id: 'surface-processes-groundwater',
+    slug: 'surface-processes-groundwater',
+    labKey: 'surface-processes-groundwater',
+    category: 'geology',
+    gradeLevel: 'ม.4–ม.6 / สอวน.',
+    titleTh: 'กระบวนการผิวดิน น้ำบาดาล และธรณีพิบัติภัย',
+    shortTitleTh: 'กระบวนการผิวดิน & น้ำบาดาล',
+    titleEn: 'Surface Processes, Groundwater & Geohazards Lab',
+    descriptionTh: 'จำลองการผุพังตามภูมิอากาศ ชั้นหน้าตัดดิน O–A–E–B–C–R แม่น้ำโค้งตวัดและทะเลสาบรูปแอก กระแสน้ำเลียบชายฝั่งและรอดักทราย กฎของดาร์ซีและบ่อน้ำพุบาดาล กรวยน้ำลดและน้ำเค็มรุก ถ้ำหินปูนและหลุมยุบ และเสถียรภาพลาดเขา',
+    topics: ['การผุพัง & ชั้นดิน O–R', 'ทางน้ำโค้งตวัด & ชายฝั่ง', 'ดาร์ซี & น้ำเค็มรุก', 'คาร์สต์ หลุมยุบ & ดินถล่ม'],
+    keywords: ['ม.4', 'ม.5', 'ม.6', 'สอวน', 'ธรณีวิทยา', 'การผุพัง', 'ผุพังอยู่กับที่', 'น้ำแข็งแทรก', 'ไฮโดรไลซิส', 'คาร์บอเนชัน', 'ชั้นดิน', 'หน้าตัดดิน', 'แม่น้ำโค้งตวัด', 'ทะเลสาบรูปแอก', 'ฮูลสตรอม', 'กระแสน้ำเลียบชายฝั่ง', 'รอดักทราย', 'จะงอยทราย', 'สันดอนเชื่อมเกาะ', 'น้ำบาดาล', 'ชั้นหินอุ้มน้ำ', 'ชั้นหินทึบน้ำ', 'กฎของดาร์ซี', 'น้ำพุบาดาล', 'กรวยน้ำลด', 'น้ำเค็มรุก', 'ไกเบน', 'แผ่นดินทรุด', 'คาร์สต์', 'ถ้ำหินปูน', 'หินงอก', 'หินย้อย', 'หลุมยุบ', 'ดินถล่ม', 'เสถียรภาพลาดเขา'],
+    standaloneUrl: 'https://golftaweerak.github.io/surface-processes-groundwater/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/flow.png',
+  },
+  {
     id: 'atmospheric-circulation',
     slug: 'atmospheric-circulation',
     labKey: 'atmospheric-circulation',
@@ -364,7 +381,7 @@ export const DIAGRAM_EMBED_CATEGORIES = new Set(['physics']);
 export const SIM_CATEGORY_LAB_SLUGS = Object.freeze({
   physics: Object.freeze(['mechanical-equilibrium', 'simple-machines', 'momentum-collisions', 'work-and-energy']),
   astronomy: Object.freeze(['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases', 'planetary-motion', 'celestial-mechanics', 'galaxies-cosmology']),
-  geology: Object.freeze(['plate-tectonics', 'rocks-and-minerals', 'stratigraphy-geologic-time']),
+  geology: Object.freeze(['plate-tectonics', 'rocks-and-minerals', 'stratigraphy-geologic-time', 'surface-processes-groundwater']),
   meteorology: Object.freeze([
     'atmospheric-circulation',
     'climate-change-energy',

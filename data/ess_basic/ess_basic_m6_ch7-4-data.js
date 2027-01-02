@@ -131,7 +131,12 @@ export const quizItems = [
     subCategory: {
       main: "ธรณีพิบัติภัย",
       specific: "ว 3.2 ม.6/4 อธิบายสาเหตุ กระบวนการเกิดภูเขาไฟระเบิด และแนวทางการเฝ้าระวัง"
-    }
+    },
+    sim: {
+      lab: 'surface-processes-groundwater',
+      query: 'sub=4B&sang=38&crain=340&fcv=15&rdep=3.5',
+      caption: 'จำลองผลของปริมาณน้ำฝนสะสมและแรงดันน้ำในดิน (u) ต่อการเคลื่อนตัวของมวลดินบนลาดเขา',
+    },
   },
   {
     number: 8,
@@ -406,7 +411,12 @@ export const quizItems = [
     subCategory: {
       main: "ธรณีพิบัติภัย",
       specific: "ว 3.2 ม.6/5 อธิบายสาเหตุ กระบวนการเกิดแผ่นดินไหว และแนวทางการเฝ้าระวัง"
-    }
+    },
+    sim: {
+      lab: 'surface-processes-groundwater',
+      query: 'sub=4B&sang=35&crain=240&fcv=95&rdep=3.0',
+      caption: 'จำลองการเพิ่มแรงยึดเกาะจากรากไม้และลดแรงดันน้ำใต้ดินเพื่อรักษาเสถียรภาพลาดชัน',
+    },
   },
   {
     number: 24,
@@ -525,6 +535,11 @@ export const quizItems = [
     subCategory: {
       main: "ธรณีพิบัติภัย",
       specific: "ว 3.2 ม.6/5 อธิบายสาเหตุ กระบวนการเกิดแผ่นดินไหว และแนวทางการเฝ้าระวัง"
-    }
+    },
+    sim: {
+      lab: 'surface-processes-groundwater',
+      query: 'sub=4A&kwt=4&load=50&roof=3.5&span=18',
+      caption: 'จำลองการละลายหินปูนใต้ดินด้วยกรดคาร์บอนิกและแรงพยุงน้ำบาดาลที่ทำให้เกิดหลุมยุบ',
+    },
   }
 ];

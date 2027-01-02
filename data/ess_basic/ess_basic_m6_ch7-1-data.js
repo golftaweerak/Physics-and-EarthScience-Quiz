@@ -375,7 +375,12 @@ export const quizItems = [
     subCategory: {
       main: "ธรณีพิบัติภัย",
       specific: "ว 3.2 ม.6/5 อธิบายสาเหตุ กระบวนการเกิดแผ่นดินไหว และแนวทางการเฝ้าระวัง"
-    }
+    },
+    sim: {
+      lab: 'surface-processes-groundwater',
+      query: 'sub=4B&sang=38&crain=280&fcv=15&rdep=3.5',
+      caption: 'จำลองเสถียรภาพลาดเขา แรงดันน้ำในช่องว่างดิน และปัจจัยทำให้เกิดแผ่นดินถล่ม',
+    },
   },
   {
     number: 22,
