@@ -18,6 +18,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แร่ หิน และวัฏจักรหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=1A&cfv=atomic_silicate&cpre=quartz",
+      "caption": "หมุนสำรวจโครงสร้างเตตระฮีดรอน SiO₄⁴⁻ ของกลุ่มแร่ซิลิเกต"
     }
   },
   {
@@ -39,6 +44,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แร่ หิน และวัฏจักรหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=2B&cd=2.4&ts2=1&csi=60",
+      "caption": "เปิดการเย็นตัวสองช่วงเพื่อสังเกตเนื้อหินดอก (Porphyritic)"
     }
   },
   {
@@ -124,6 +134,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แร่ หิน และวัฏจักรหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=2A&mt=880&msi=50",
+      "caption": "วิเคราะห์สัดส่วนซิลิกาในแมกมาที่เหลือจากการตกผลึกแยกส่วน"
     }
   },
   {
@@ -233,6 +248,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แร่ หิน และวัฏจักรหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=4B&mstyle=regional&mtemp=480&mp=0.5",
+      "caption": "ติดตามการเปลี่ยนสภาพหินทั้ง 3 ประเภทตลอดวัฏจักรหิน"
     }
   },
   {

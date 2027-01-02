@@ -343,6 +343,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีพิบัติภัย"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=3A&vsi=66&vt=850&vg=5.0",
+      "caption": "จำลองโครงสร้างชั้นสลับและเสาเถ้าของภูเขาไฟกรวยสลับชั้น"
     }
   },
   {

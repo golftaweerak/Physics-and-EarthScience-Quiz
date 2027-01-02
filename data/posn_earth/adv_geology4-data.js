@@ -59,6 +59,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แร่ หิน และวัฏจักรหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=4B&mstyle=contact&mtemp=600&mp=0.2",
+      "caption": "สังเกตการแปรสภาพหินปูนเป็นหินอ่อนและสมบัติแคลไซต์ทำปฏิกิริยากับกรด"
     }
   },
   {
@@ -100,6 +105,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีพิบัติภัย"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=3A&vsi=62&vt=910&vg=4.2",
+      "caption": "เปรียบเทียบรูปทรงภูเขาไฟรูปโล่ กรวยกรวด และกรวยสลับชั้น"
     }
   },
   {
@@ -181,6 +191,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แร่ หิน และวัฏจักรหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=1A&cfv=dual&cpre=quartz&cgap=0.2",
+      "caption": "สำรวจผลึกควอตซ์ระบบเฮกซะโกนอล โครงร่างตาข่าย ความแข็งโมส์ 7"
     }
   },
   {

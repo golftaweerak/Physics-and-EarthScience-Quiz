@@ -286,6 +286,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=3B&pp=150&pe=3.0&pd=0.95",
+      "caption": "สำรวจพนังตัดขวาง (Dike) และหินอัคนีแทรกซอนในภาคตัดขวาง"
     }
   },
   {

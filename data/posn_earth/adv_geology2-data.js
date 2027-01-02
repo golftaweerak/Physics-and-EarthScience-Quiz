@@ -61,6 +61,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แร่ หิน และวัฏจักรหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=2B&cd=8.0&cg=1.5&csi=68",
+      "caption": "เทียบขนาดผลึกหินอัคนีตามความลึกและอัตราการเย็นตัวของแมกมา"
     }
   },
   {
@@ -80,6 +85,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แร่ หิน และวัฏจักรหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=4B&mstyle=contact&mtemp=620&mp=0.2",
+      "caption": "จำลองการแปรสภาพสัมผัสของหินปูนจนตกผลึกเป็นหินอ่อน"
     }
   },
   {
@@ -121,6 +131,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แร่ หิน และวัฏจักรหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=1A&cfv=dual&cpre=calcite&cgap=0.55",
+      "caption": "แยกระนาบแตกเรียบของแคลไซต์เทียบกับรอยแตกโค้งเว้าของควอตซ์"
     }
   },
   {

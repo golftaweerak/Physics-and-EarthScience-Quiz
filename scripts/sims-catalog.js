@@ -1,6 +1,6 @@
 /**
  * Shared Simulations & Categories Catalog for Physics & Earth Science Quiz
- * Mirrors the 4 active subject categories and 16 live labs from GGieSimulations.
+ * Mirrors the 4 active subject categories and 17 live labs from GGieSimulations.
  * Uses verified PNG artwork under public/assets/icons/ (zero raw custom SVGs).
  */
 
@@ -27,7 +27,7 @@ export const SIM_CATEGORIES = [
     id: 'geology',
     nameTh: 'ธรณีวิทยา',
     nameEn: 'Geology',
-    scopeTh: 'โครงสร้างโลก สมดุลไอโซสตาซี แผ่นธรณีภาค รอยเลื่อน แผ่นดินไหว และคลื่นไหวสะเทือน',
+    scopeTh: 'โครงสร้างโลก สมดุลไอโซสตาซี แผ่นธรณีภาค คลื่นไหวสะเทือน แร่ ภูเขาไฟ และวัฏจักรหิน',
     color: 'amber',
     borderClass: 'border-amber-500',
     icon: './assets/icons/geology.png',
@@ -249,6 +249,23 @@ export const SIM_CATALOG = [
     icon: './assets/icons/plate.png',
   },
   {
+    id: 'rocks-and-minerals',
+    slug: 'rocks-and-minerals',
+    labKey: 'rocks-and-minerals',
+    category: 'geology',
+    gradeLevel: 'ม.4–ม.6 / สอวน.',
+    titleTh: 'แร่ ภูเขาไฟ และวัฏจักรหิน',
+    shortTitleTh: 'แร่และวัฏจักรหิน',
+    titleEn: 'Rocks, Minerals & Volcanism Lab',
+    descriptionTh: 'จำลองระบบผลึก 6 ระบบ โครงสร้างซิลิเกต SiO₄⁴⁻ มาตราความแข็งโมส์ สีผงแร่และการทดสอบกรด อนุกรมปฏิกิริยาของโบเวน เนื้อหินอัคนี ความหนืดแมกมาและภูเขาไฟ 3 ชนิด หินอัคนีแทรกซอน การคัดขนาดและอัดแน่นตะกอน การแปรสภาพ P–T และวัฏจักรหิน',
+    topics: ['ระบบผลึก & ซิลิเกต', 'ความแข็งโมส์ & โบเวน', 'ภูเขาไฟ & พลูตอน', 'หินตะกอน แปร & วัฏจักรหิน'],
+    keywords: ['ม.4', 'ม.5', 'ม.6', 'สอวน', 'ธรณีวิทยา', 'แร่', 'ระบบผลึก', 'ซิลิเกต', 'ความแข็งโมส์', 'สีผงแร่', 'แนวแตกเรียบ', 'โบเวน', 'หินอัคนี', 'หินแกรนิต', 'หินบะซอลต์', 'ออบซิเดียน', 'พัมมิซ', 'ภูเขาไฟ', 'แมกมา', 'ความหนืด', 'พลูตอน', 'บาโธลิธ', 'แลกโคลิธ', 'หินตะกอน', 'หินแปร', 'ริ้วขนาน', 'วัฏจักรหิน'],
+    standaloneUrl: 'https://golftaweerak.github.io/rocks-and-minerals/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/volcano.png',
+  },
+  {
     id: 'atmospheric-circulation',
     slug: 'atmospheric-circulation',
     labKey: 'atmospheric-circulation',
@@ -330,7 +347,7 @@ export const DIAGRAM_EMBED_CATEGORIES = new Set(['physics']);
 export const SIM_CATEGORY_LAB_SLUGS = Object.freeze({
   physics: Object.freeze(['mechanical-equilibrium', 'simple-machines', 'momentum-collisions', 'work-and-energy']),
   astronomy: Object.freeze(['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases', 'planetary-motion', 'celestial-mechanics', 'galaxies-cosmology']),
-  geology: Object.freeze(['plate-tectonics']),
+  geology: Object.freeze(['plate-tectonics', 'rocks-and-minerals']),
   meteorology: Object.freeze([
     'atmospheric-circulation',
     'climate-change-energy',

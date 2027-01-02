@@ -65,6 +65,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แร่ หิน และวัฏจักรหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=2A&mt=820&msi=50",
+      "caption": "ทดลองการตกผลึกแยกส่วนที่ดันให้ซิลิกาในแมกมาที่เหลือสูงขึ้น"
     }
   },
   {

@@ -711,6 +711,11 @@ export const quizItems = [
           main: "POSN_Geology",
           specific: "แร่ หิน และวัฏจักรหิน",
         },
+        "sim": {
+          "lab": "rocks-and-minerals",
+          "query": "sub=4A&rv=0.85&bz=1.8&cem=62",
+          "caption": "จำลองการคัดขนาดเม็ดตะกอนตามความเร็วกระแสน้ำและการอัดแน่น"
+        }
       },
       {
         number: 40,

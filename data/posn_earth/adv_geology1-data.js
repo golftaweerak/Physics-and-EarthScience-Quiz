@@ -60,6 +60,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แร่ หิน และวัฏจักรหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=1B&mohs=7&tool=steel_file&sfrc=0.8",
+      "caption": "ทดสอบขูดขีดแร่ด้วยเครื่องมือภาคสนามตามมาตราความแข็งโมส์"
     }
   },
   {
@@ -82,6 +87,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แร่ หิน และวัฏจักรหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=4B&mstyle=regional&mtemp=520&mp=0.6",
+      "caption": "เชื่อมโยงกระบวนการหลอมเหลว ผุพัง และแปรสภาพในวัฏจักรหิน"
     }
   },
   {
@@ -311,6 +321,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=3B&pp=140&pe=2.2&pd=0.9",
+      "caption": "สังเกตพนังตัดขวาง (Dike) ที่แทรกตัดชั้นหินเดิมอายุน้อยกว่า"
     }
   },
   {
@@ -440,6 +455,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แร่ หิน และวัฏจักรหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=2A&mt=950&msi=50",
+      "caption": "สำรวจอนุกรมต่อเนื่องและไม่ต่อเนื่องของโบเวนเมื่ออุณหภูมิลดลง"
     }
   },
   {
@@ -462,6 +482,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แร่ หิน และวัฏจักรหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=2A&mt=1080&msi=49",
+      "caption": "ติดตามลำดับตกผลึกโอลิวีน → ไพรอกซีน → แอมฟิโบล → ไบโอไทต์"
     }
   },
   {
@@ -484,6 +509,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แร่ หิน และวัฏจักรหิน"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=2A&mt=860&msi=52",
+      "caption": "ดูการเปลี่ยนองค์ประกอบเฟลด์สปาร์แบบต่อเนื่องในอนุกรมโบเวน"
     }
   },
   {

@@ -142,6 +142,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีสัณฐานและกระบวนการบนพื้นผิวโลก"
+    },
+    "sim": {
+      "lab": "rocks-and-minerals",
+      "query": "sub=4B&mstyle=regional&mtemp=560&mp=0.75",
+      "caption": "สำรวจการเกิดริ้วขนาน (Foliation) ภายใต้แรงดันสูงแบบไพศาล"
     }
   },
   {

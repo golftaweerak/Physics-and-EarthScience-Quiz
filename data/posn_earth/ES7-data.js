@@ -1752,6 +1752,11 @@ export const quizItems = [
         "subCategory": {
           "main": "POSN_Geology",
           "specific": "ธรณีประวัติและลำดับชั้นหิน"
+        },
+        "sim": {
+          "lab": "rocks-and-minerals",
+          "query": "sub=3B&pp=165&pe=4.2&pd=0.95",
+          "caption": "สังเกตพนังตัดขวาง (Dike) แลกโคลิธ และบาโธลิธเมื่อถูกกร่อนเปิดผิว"
         }
       },
       {
