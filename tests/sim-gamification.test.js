@@ -74,10 +74,12 @@ describe('sim-gamification-sync', () => {
     vi.useRealTimers();
   });
 
-  it('normalizes SphericalAstronomy, MechanicalEquilibrium & aliases to canonical slugs and sums 169 missions', () => {
-    expect(SIM_CATALOG).toHaveLength(20);
+  it('normalizes SphericalAstronomy, MechanicalEquilibrium & aliases to canonical slugs and sums 177 missions', () => {
+    expect(SIM_CATALOG).toHaveLength(21);
     const total = SIM_CATALOG.reduce((s, x) => s + Number(x.totalMissions || 0), 0);
-    expect(total).toBe(169);
+    expect(total).toBe(177);
+    expect(normalizeSimLabKey('exoplanets')).toBe('exoplanets');
+    expect(normalizeSimLabKey('Exoplanet')).toBe('exoplanets');
     expect(normalizeSimLabKey('TopographicGeologicMaps')).toBe('topographic-geologic-maps');
     expect(normalizeSimLabKey('topographic-geologic-maps')).toBe('topographic-geologic-maps');
     expect(normalizeSimLabKey('topographic_geologic_maps')).toBe('topographic-geologic-maps');
@@ -277,16 +279,16 @@ describe('sim-gamification-sync', () => {
       expect(game.state.unlockedAchievements).toContain(achId);
     }
 
-    // Verify category counts match 4 physics, 7 astronomy, 5 geology, 4 meteorology
+    // Verify category counts match 4 physics, 8 astronomy, 5 geology, 4 meteorology
     expect(SIM_CATEGORY_LAB_SLUGS.physics).toHaveLength(4);
-    expect(SIM_CATEGORY_LAB_SLUGS.astronomy).toHaveLength(7);
+    expect(SIM_CATEGORY_LAB_SLUGS.astronomy).toHaveLength(8);
     expect(SIM_CATEGORY_LAB_SLUGS.geology).toHaveLength(5);
     expect(SIM_CATEGORY_LAB_SLUGS.meteorology).toHaveLength(4);
 
     const summary = getLabProgressSummary(game);
-    expect(summary.masteredLabsCount).toBe(20);
-    expect(summary.totalMissionsCompleted).toBe(169);
-    expect(summary.totalMissionsAvailable).toBe(169);
+    expect(summary.masteredLabsCount).toBe(21);
+    expect(summary.totalMissionsCompleted).toBe(177);
+    expect(summary.totalMissionsAvailable).toBe(177);
   });
 
   it('caps explore bonus at 5 distinct questions/day, blocks duplicates, resets next day, and blocks isRemedial', () => {

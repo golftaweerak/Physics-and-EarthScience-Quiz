@@ -1,6 +1,6 @@
 /**
  * Shared Simulations & Categories Catalog for Physics & Earth Science Quiz
- * Mirrors the 4 active subject categories and 20 live labs from GGieSimulations.
+ * Mirrors the 4 active subject categories and 21 live labs from GGieSimulations.
  * Uses verified PNG artwork under public/assets/icons/ (zero raw custom SVGs).
  */
 
@@ -18,7 +18,7 @@ export const SIM_CATEGORIES = [
     id: 'astronomy',
     nameTh: 'ดาราศาสตร์',
     nameEn: 'Astronomy',
-    scopeTh: 'ทรงกลมท้องฟ้า แผนที่ดาว ดิถีดวงจันทร์ อุปราคา และสมบัติของดาวฤกษ์',
+    scopeTh: 'ทรงกลมท้องฟ้า แผนที่ดาว ดิถีดวงจันทร์ อุปราคา สมบัติของดาวฤกษ์ เอกภพวิทยา และดาวเคราะห์นอกระบบสุริยะกับเขตเอื้อชีวิต',
     color: 'purple',
     borderClass: 'border-purple-500',
     icon: './assets/icons/astronomy.png',
@@ -232,6 +232,23 @@ export const SIM_CATALOG = [
     icon: './assets/icons/galaxy (1).png',
   },
   {
+    id: 'exoplanets',
+    slug: 'exoplanets',
+    labKey: 'exoplanets',
+    category: 'astronomy',
+    gradeLevel: 'ม.5–ม.6 / สอวน.',
+    titleTh: 'ดาวเคราะห์นอกระบบสุริยะ การค้นพบ และเขตเอื้อชีวิต',
+    shortTitleTh: 'ดาวเคราะห์นอกระบบ',
+    titleEn: 'Exoplanets, Detection & Habitable Zone',
+    descriptionTh: 'จำลองการผ่านหน้า การมืดขอบดาว นักสืบ TTV และกราฟ O−C ความเร็วแนวเล็งดอปเพลอร์ เขตเอื้อชีวิตหลายสเปกตรัม M/K/G/F โครงสร้างภายในดาวผ่าซีก และโคโรนากราฟถ่ายภาพโดยตรง',
+    topics: ['ผ่านหน้า & TTV O−C', 'ดอปเพลอร์ & จุดศูนย์กลางมวล', 'เขตเอื้อชีวิต M/K/G/F', 'มวล–รัศมี & โคโรนากราฟ'],
+    keywords: ['ม.5', 'ม.6', 'สอวน', 'ดาวเคราะห์นอกระบบ', 'exoplanet', 'ผ่านหน้า', 'transit', 'TTV', 'O−C', 'ดอปเพลอร์', 'ความเร็วแนวเล็ง', 'radial velocity', 'เขตเอื้อชีวิต', 'habitable zone', 'TRAPPIST', 'Kepler', '51 Pegasi', 'โคโรนากราฟ', 'coronagraph', 'ดวงจันทร์บริวาร', 'มวล-รัศมี', 'เรือนกระจก'],
+    standaloneUrl: 'https://golftaweerak.github.io/exoplanets/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/planets.png',
+  },
+  {
     id: 'plate-tectonics',
     slug: 'plate-tectonics',
     labKey: 'plate-tectonics',
@@ -397,7 +414,7 @@ export const DIAGRAM_EMBED_CATEGORIES = new Set(['physics']);
  */
 export const SIM_CATEGORY_LAB_SLUGS = Object.freeze({
   physics: Object.freeze(['mechanical-equilibrium', 'simple-machines', 'momentum-collisions', 'work-and-energy']),
-  astronomy: Object.freeze(['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases', 'planetary-motion', 'celestial-mechanics', 'galaxies-cosmology']),
+  astronomy: Object.freeze(['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases', 'planetary-motion', 'celestial-mechanics', 'galaxies-cosmology', 'exoplanets']),
   geology: Object.freeze(['plate-tectonics', 'rocks-and-minerals', 'stratigraphy-geologic-time', 'surface-processes-groundwater', 'topographic-geologic-maps']),
   meteorology: Object.freeze([
     'atmospheric-circulation',

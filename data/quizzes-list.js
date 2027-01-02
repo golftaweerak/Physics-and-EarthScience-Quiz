@@ -796,7 +796,7 @@ export const quizList = [
   {
     "id": "phy_m5/phy_m5_ch12-3",
     "title": "ไฟฟ้าสถิต (ชุดที่ 3)",
-    "amount": 40,
+    "amount": 42,
     "description": "บทที่ 12: ไฟฟ้าสถิต (เน้นตัวเก็บประจุและการประยุกต์)",
     "url": "./quiz/index.html?id=phy_m5/phy_m5_ch12-3",
     "storageKey": "quizState-phy_m5_ch12-3",
@@ -1270,7 +1270,7 @@ export const quizList = [
   {
     "id": "ess_basic/ess_basic_m6_final2-review-3",
     "title": "แนวข้อสอบปลายภาค เทอม 2 ชุดที่ 3",
-    "amount": 60,
+    "amount": 51,
     "description": "แนวข้อสอบปลายภาค เทอม 2 ชุดที่ 3 (เน้นการวิเคราะห์สถานการณ์ใหม่)",
     "url": "./quiz/index.html?id=ess_basic/ess_basic_m6_final2-review-3",
     "storageKey": "quizState-ess_basic_m6_final2-review-3",
@@ -1556,7 +1556,7 @@ export const quizList = [
   {
     "id": "ess_adv/ess_adv_m6_ch18-2",
     "title": "เทคโนโลยีอวกาศและการประยุกต์ใช้ (ชุดที่ 2)",
-    "amount": 30,
+    "amount": 37,
     "description": "บทที่ 18: เทคโนโลยีอวกาศและการประยุกต์ใช้ (ชุดที่ 2)",
     "url": "./quiz/index.html?id=ess_adv/ess_adv_m6_ch18-2",
     "storageKey": "quizState-ess_adv_m6_ch18-2",
@@ -1758,6 +1758,19 @@ export const quizList = [
     "category": "PosnAstroJunior"
   },
   {
+    "id": "posn_astro/junior_midterm_m2-re1",
+    "title": "ซ่อม กลางภาค สอวน.ดาราศาสตร์ ม.2",
+    "amount": 120,
+    "description": "สอวน. ดาราศาสตร์ ม.2 (ว22217) สอบซ่อมกลางภาค - ข้อกา 60 ข้อ + เติมตัวเลข 60 ข้อ รวม 120 ข้อ (สุ่มข้อกา 5 + ข้อเขียน 5 | 15 นาที | ผ่านเกณฑ์ กา ≥ 3/5 และ เขียน ≥ 3/5)",
+    "url": "./quiz/index.html?id=posn_astro/junior_midterm_m2-re1",
+    "storageKey": "quizState-junior_midterm_m2-re1",
+    "icon": "./assets/icons/exam-time.png",
+    "altText": "ไอคอนสำหรับ junior_midterm_m2-re1",
+    "category": "PosnAstroJunior",
+    "subCategory": "POSN_Astronomy",
+    "isRemedialOnly": true
+  },
+  {
     "id": "posn_astro/juniorC1",
     "title": "ดาราศาสตร์ ม.ต้น ค่าย 1 ชุด 1",
     "amount": 20,
@@ -1864,19 +1877,6 @@ export const quizList = [
     "borderColor": "border-gray-500",
     "altText": "ไอคอนสำหรับ junior7",
     "category": "PosnAstroJunior"
-  },
-  {
-    "id": "posn_astro/junior_midterm_m2-re1",
-    "title": "ซ่อม กลางภาค สอวน.ดาราศาสตร์ ม.2",
-    "amount": 120,
-    "description": "สอวน. ดาราศาสตร์ ม.2 (ว22217) สอบซ่อมกลางภาค - ข้อกา 60 ข้อ + เติมตัวเลข 60 ข้อ รวม 120 ข้อ (สุ่มข้อกา 5 + ข้อเขียน 5 | 15 นาที | ผ่านเกณฑ์ กา ≥ 3/5 และ เขียน ≥ 3/5)",
-    "url": "./quiz/index.html?id=posn_astro/junior_midterm_m2-re1",
-    "storageKey": "quizState-junior_midterm_m2-re1",
-    "icon": "./assets/icons/exam-time.png",
-    "altText": "ไอคอนสำหรับ junior_midterm_m2-re1",
-    "category": "PosnAstroJunior",
-    "subCategory": "POSN_Astronomy",
-    "isRemedialOnly": true
   },
   {
     "id": "posn_astro/senior2568",

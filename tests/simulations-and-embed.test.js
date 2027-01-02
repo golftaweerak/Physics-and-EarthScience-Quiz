@@ -55,11 +55,11 @@ function flattenItems(items) {
 }
 
 describe('Simulations catalog & asset discipline', () => {
-  it('defines 4 categories (4 physics, 7 astronomy, 5 geology, 4 meteorology) totaling 20 live labs with clean titles (no 3 มิติ / 3D)', () => {
+  it('defines 4 categories (4 physics, 8 astronomy, 5 geology, 4 meteorology) totaling 21 live labs with clean titles (no 3 มิติ / 3D)', () => {
     expect(SIM_CATEGORIES.map((c) => c.id)).toEqual(['physics', 'astronomy', 'geology', 'meteorology']);
-    expect(SIM_CATALOG).toHaveLength(20);
+    expect(SIM_CATALOG).toHaveLength(21);
     expect(SIM_CATALOG.filter((s) => s.category === 'physics')).toHaveLength(4);
-    expect(SIM_CATALOG.filter((s) => s.category === 'astronomy')).toHaveLength(7);
+    expect(SIM_CATALOG.filter((s) => s.category === 'astronomy')).toHaveLength(8);
     expect(SIM_CATALOG.filter((s) => s.category === 'geology')).toHaveLength(5);
     expect(SIM_CATALOG.filter((s) => s.category === 'meteorology')).toHaveLength(4);
     for (const sim of SIM_CATALOG) {
@@ -425,6 +425,9 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
     expect(filterSimCatalog('มุมเทปรากฏ', 'all').map((s) => s.slug)).toContain('topographic-geologic-maps');
     expect(filterSimCatalog('ปิโตรเลียม', 'all').map((s) => s.slug)).toContain('topographic-geologic-maps');
     expect(filterSimCatalog('แอนทราไซต์', 'all').map((s) => s.slug)).toContain('topographic-geologic-maps');
+    expect(filterSimCatalog('ดาวเคราะห์นอกระบบ', 'astronomy').map((s) => s.slug)).toContain('exoplanets');
+    expect(filterSimCatalog('เขตเอื้อชีวิต', 'astronomy').map((s) => s.slug)).toContain('exoplanets');
+    expect(filterSimCatalog('TTV', 'astronomy').map((s) => s.slug)).toContain('exoplanets');
     expect(filterSimCatalog('Polaris', 'astronomy')).toHaveLength(0);
   });
 
@@ -449,9 +452,9 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
       initializeSimulationsPage();
 
       // Real counts populated and loading state removed
-      expect(document.querySelector('[data-sim-count="all"]').textContent).toBe('20');
+      expect(document.querySelector('[data-sim-count="all"]').textContent).toBe('21');
       expect(document.querySelector('[data-sim-count="physics"]').textContent).toBe('4');
-      expect(document.querySelector('[data-sim-count="astronomy"]').textContent).toBe('7');
+      expect(document.querySelector('[data-sim-count="astronomy"]').textContent).toBe('8');
       expect(document.querySelector('[data-sim-count="geology"]').textContent).toBe('5');
       expect(document.querySelector('[data-sim-count="meteorology"]').textContent).toBe('4');
       expect(document.querySelectorAll('.sim-count-loading')).toHaveLength(0);
@@ -492,7 +495,7 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
 
       // Mobile cards open in same tab (no target="_blank")
       const mobileCards = Array.from(document.querySelectorAll('.sim-card'));
-      expect(mobileCards).toHaveLength(20);
+      expect(mobileCards).toHaveLength(21);
       expect(mobileCards.every((c) => !c.hasAttribute('target'))).toBe(true);
 
       // Click Physics toggle expands Physics only; toggle-all expands & collapses all
