@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แล็บจำลองฟิสิกส์ &amp; วิทย์โลก</title>
+    <meta name="description" content="ห้องปฏิบัติการจำลองเสมือนจริงฟิสิกส์ ดาราศาสตร์ ธรณีวิทยา และอุตุนิยมวิทยา">
+    <meta name="keywords"
+        content="Physics, Earth Science, Astronomy, Meteorology, Simulations, ห้องปฏิบัติการจำลอง, แบบฝึกหัดฟิสิกส์, วิทย์โลก">
+    <meta name="author" content="Taweerak Thuhphuttha">
+    <meta name="theme-color" content="#020617">
+    <script>
+        try {
+            var t = localStorage.getItem('theme');
+            if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        } catch (e) { }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="icon" href="./assets/icons/science.png" type="image/png">
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/preload-helper-CHDy6NdX.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/utils-DEfL2XSd.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/component-loader-CRVmbKyK.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/modal-handler-Cxr1Mig5.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/toast-Bsaslt2y.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/auth-manager-icAHbSys.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/data-manager-xolq4hmZ.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/sub-category-data-Bkbt3HM0.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/custom-quiz-handler-Dy6jB765.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/gamification-CFKWtCiv.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/access-control-wabNhR5r.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/animated-icons-D-bkQYje.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/cosmic-starfield-B_6pClKX.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/common-init-BcE9B-Wa.js"></script>
+  <script type="module" crossorigin src="/Physics-and-EarthScience-Quiz/assets/app-loader-CqRM-F46.js"></script>
+  <link rel="stylesheet" crossorigin href="/Physics-and-EarthScience-Quiz/assets/preload-helper-BuGeFXUN.css">
+</head>
+
+
+<body data-page-mode="simulations" class="bg-gray-100 dark:bg-gray-900 flex flex-col min-h-screen font-sarabun">
+
+    <a href="#main-content"
+        class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-blue-600 focus:text-white focus:rounded-lg focus:font-kanit">ข้ามไปยังเนื้อหาหลัก</a>
+
+    <!-- Sticky Header (shared component, dual-mode title via menu-handler.js) -->
+    <div id="main_header-placeholder"></div>
+
+    <div class="container mx-auto px-4 pb-8 md:pb-12 flex-grow">
+
+        <main id="main-content" class="pt-20">
+            <h1 class="sr-only">แล็บจำลองฟิสิกส์ &amp; วิทย์โลก</h1>
+            <!-- Compact Hero Summary Strip (title lives in sticky navbar to avoid duplication) -->
+            <div
+                class="max-w-4xl mx-auto mt-1 mb-3.5 text-center sm:text-left flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-1">
+                <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 text-balance">
+                    ฟิสิกส์ • ดาราศาสตร์ • ธรณีวิทยา • อุตุนิยมวิทยา — ทดลองอิสระไม่หักคะแนน
+                </p>
+                <a id="quick-quizbank-link" href="./index.html" aria-label="กลับสู่คลังข้อสอบ"
+                    class="self-center sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold font-kanit text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:bg-white dark:hover:bg-slate-800 hover:border-indigo-400 dark:hover:border-cyan-400/60 shadow-xs transition-[background-color,border-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 whitespace-nowrap">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5m0 0l5-5m-5 5h12" />
+                    </svg>
+                    <span>คลังข้อสอบ</span>
+                </a>
+            </div>
+
+            <!-- Overall Lab Mission Progress Summary -->
+            <section id="sim-overall-progress" aria-label="สรุปความคืบหน้าภารกิจแล็บ" aria-busy="true"
+                class="max-w-4xl mx-auto mb-5">
+                <div
+                    class="animate-pulse rounded-2xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700/70 p-4 shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <div class="h-11 w-11 rounded-xl bg-slate-200 dark:bg-slate-700 shrink-0"></div>
+                        <div class="flex-1 space-y-2">
+                            <div class="h-4 w-40 rounded bg-slate-200 dark:bg-slate-700"></div>
+                            <div class="h-3 w-64 max-w-full rounded bg-slate-200/80 dark:bg-slate-700/70"></div>
+                        </div>
+                    </div>
+                    <div class="mt-3 h-2 w-full rounded-full bg-slate-200 dark:bg-slate-800"></div>
+                </div>
+            </section>
+
+            <!-- Compact Glass Discovery Bar (Instant Search + Subject Filter Chips) -->
+            <search id="sim-discovery-bar" role="search" aria-label="ค้นหาและกรองแล็บจำลอง"
+                class="max-w-4xl mx-auto mb-6 block">
+                <div id="sim-count-display" class="sr-only" aria-live="polite"></div>
+                <div
+                    class="p-2.5 sm:p-3 rounded-2xl bg-white/80 dark:bg-slate-900/70 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/70 shadow-sm space-y-2.5">
+                    <div class="flex flex-col md:flex-row md:items-center gap-2.5">
+                        <div class="relative flex-1 min-w-0">
+                            <label for="sim-search-input" class="sr-only">ค้นหาแล็บจำลอง</label>
+                            <span
+                                class="pointer-events-none absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 dark:text-slate-500">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                                </svg>
+                            </span>
+                            <input type="search" id="sim-search-input" autocomplete="off"
+                                placeholder="ค้นหาเรื่องที่เรียน เช่น คาน, โมเมนตัม, ดาวฤกษ์, เมฆฝน, ม.4..."
+                                class="w-full py-2.5 pl-10 pr-16 rounded-xl text-sm bg-slate-100/80 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 border border-transparent focus:bg-white dark:focus:bg-slate-900 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20">
+                            <div class="absolute inset-y-0 right-2 flex items-center gap-1">
+                                <button type="button" id="sim-search-clear-btn" aria-label="ล้างคำค้นหา"
+                                    class="hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none"
+                                        viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                                <kbd id="sim-search-kbd" aria-hidden="true"
+                                    class="hidden md:inline-flex items-center px-1.5 py-0.5 text-[11px] font-mono font-medium text-slate-400 dark:text-slate-500 bg-white dark:bg-slate-900 rounded border border-slate-200 dark:border-slate-700">/</kbd>
+                            </div>
+                        </div>
+                        <div role="group" aria-label="กรองตามหมวดวิชา"
+                            class="flex flex-nowrap items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar whitespace-nowrap max-w-full pb-0.5 sm:pb-0 shrink-0">
+                            <button type="button" data-sim-category-filter="all" aria-pressed="true"
+                                class="sim-filter-chip shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold font-kanit bg-slate-800 text-white dark:bg-cyan-500 dark:text-slate-950 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 tabular-nums cursor-pointer">
+                                <span>ทั้งหมด</span>
+                                <span data-sim-count="all" aria-label="กำลังโหลดจำนวน"
+                                    class="sim-count-loading animate-pulse px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 dark:bg-slate-950/20">–</span>
+                            </button>
+                            <button type="button" data-sim-category-filter="physics" aria-pressed="false"
+                                class="sim-filter-chip shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 tabular-nums cursor-pointer">
+                                <span class="w-2 h-2 rounded-full bg-indigo-500" aria-hidden="true"></span>
+                                <span>ฟิสิกส์</span>
+                                <span data-sim-count="physics" aria-label="กำลังโหลดจำนวน"
+                                    class="sim-count-loading animate-pulse text-[11px] text-slate-500 dark:text-slate-400">–</span>
+                            </button>
+                            <button type="button" data-sim-category-filter="astronomy" aria-pressed="false"
+                                class="sim-filter-chip shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 tabular-nums cursor-pointer">
+                                <span class="w-2 h-2 rounded-full bg-purple-500" aria-hidden="true"></span>
+                                <span>ดาราศาสตร์</span>
+                                <span data-sim-count="astronomy" aria-label="กำลังโหลดจำนวน"
+                                    class="sim-count-loading animate-pulse text-[11px] text-slate-500 dark:text-slate-400">–</span>
+                            </button>
+                            <button type="button" data-sim-category-filter="geology" aria-pressed="false"
+                                class="sim-filter-chip shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 tabular-nums cursor-pointer">
+                                <span class="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true"></span>
+                                <span>ธรณีวิทยา</span>
+                                <span data-sim-count="geology" aria-label="กำลังโหลดจำนวน"
+                                    class="sim-count-loading animate-pulse text-[11px] text-slate-500 dark:text-slate-400">–</span>
+                            </button>
+                            <button type="button" data-sim-category-filter="meteorology" aria-pressed="false"
+                                class="sim-filter-chip shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 tabular-nums cursor-pointer">
+                                <span class="w-2 h-2 rounded-full bg-teal-500" aria-hidden="true"></span>
+                                <span>อุตุนิยมวิทยา</span>
+                                <span data-sim-count="meteorology" aria-label="กำลังโหลดจำนวน"
+                                    class="sim-count-loading animate-pulse text-[11px] text-slate-500 dark:text-slate-400">–</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <template id="sim-empty-search-template">
+                    <div
+                        class="rounded-2xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 p-8 sm:p-12 text-center">
+                        <div
+                            class="mx-auto w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 dark:text-slate-500 mb-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM9 9l4 4m0-4l-4 4" />
+                            </svg>
+                        </div>
+                        <h3 class="text-base sm:text-lg font-bold font-kanit text-slate-800 dark:text-slate-100">
+                            ไม่พบห้องปฏิบัติการที่ตรงกับคำค้นหา
+                        </h3>
+                        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                            ลองตรวจสอบตัวสะกด ใช้คำค้นที่กว้างขึ้น หรือล้างตัวกรองหมวดวิชา
+                        </p>
+                        <div class="mt-5 flex items-center justify-center">
+                            <button type="button" id="reset-sim-filters-btn"
+                                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold font-kanit text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none"
+                                    viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                </svg>
+                                <span>ล้างคำค้นและตัวกรองทั้งหมด</span>
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </search>
+
+            <!-- Accordion Toolbar -->
+            <div id="sim-accordion-toolbar" class="max-w-4xl mx-auto mb-3 flex items-center justify-between gap-2 px-1">
+                <p id="sim-accordion-hint" class="text-xs font-kanit text-slate-600 dark:text-slate-400">
+                    แตะหมวดวิชาเพื่อเปิดดูแล็บ
+                </p>
+                <button type="button" id="sim-toggle-all-btn" aria-pressed="false"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-kanit font-bold text-slate-700 dark:text-slate-200 bg-white/85 dark:bg-slate-800/80 border border-slate-200/90 dark:border-slate-700/80 hover:bg-white dark:hover:bg-slate-800 hover:border-indigo-400 dark:hover:border-cyan-400/60 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 cursor-pointer">
+                    <span id="sim-toggle-all-label">กางทั้งหมด</span>
+                </button>
+            </div>
+
+            <!-- Collapsible Simulation Categories Grid (Starts collapsed by default) -->
+            <div id="sim-categories-container" class="max-w-4xl mx-auto space-y-6 mb-24">
+                <div id="sim-categories-placeholder" class="space-y-4 py-4" aria-busy="true"
+                    aria-label="กำลังเตรียมรายการแล็บ">
+                    <div
+                        class="animate-pulse rounded-2xl bg-white/80 dark:bg-gray-800/60 border border-gray-200/70 dark:border-gray-700/60 p-5 flex items-center gap-4 shadow-sm">
+                        <div class="h-12 w-12 rounded-xl bg-gray-200 dark:bg-gray-700 shrink-0"></div>
+                        <div class="flex-1 space-y-2">
+                            <div class="h-4 w-44 rounded bg-gray-200 dark:bg-gray-700"></div>
+                            <div class="h-3 w-28 rounded bg-gray-200/80 dark:bg-gray-700/70"></div>
+                        </div>
+                    </div>
+                    <div
+                        class="animate-pulse rounded-2xl bg-white/80 dark:bg-gray-800/60 border border-gray-200/70 dark:border-gray-700/60 p-5 flex items-center gap-4 shadow-sm">
+                        <div class="h-12 w-12 rounded-xl bg-gray-200 dark:bg-gray-700 shrink-0"></div>
+                        <div class="flex-1 space-y-2">
+                            <div class="h-4 w-52 rounded bg-gray-200 dark:bg-gray-700"></div>
+                            <div class="h-3 w-32 rounded bg-gray-200/80 dark:bg-gray-700/70"></div>
+                        </div>
+                    </div>
+                    <div
+                        class="animate-pulse rounded-2xl bg-white/80 dark:bg-gray-800/60 border border-gray-200/70 dark:border-gray-700/60 p-5 flex items-center gap-4 shadow-sm">
+                        <div class="h-12 w-12 rounded-xl bg-gray-200 dark:bg-gray-700 shrink-0"></div>
+                        <div class="flex-1 space-y-2">
+                            <div class="h-4 w-40 rounded bg-gray-200 dark:bg-gray-700"></div>
+                            <div class="h-3 w-24 rounded bg-gray-200/80 dark:bg-gray-700/70"></div>
+                        </div>
+                    </div>
+                    <p class="text-center text-sm text-gray-500 dark:text-gray-400">กำลังเตรียมรายการแล็บ...</p>
+                </div>
+            </div>
+
+        </main>
+
+    </div>
+
+    <div id="footer-placeholder"></div>
+    <!-- Placeholder for all common modals, loaded by app-loader.js -->
+    <div id="modals-placeholder"></div>
+
+    <!-- Scroll to Top Button (auto-hidden when Quick Jump Bar sets floatingNavActive=true) -->
+    <button type="button" id="scroll-to-top-btn" aria-label="เลื่อนขึ้นบนสุด" inert
+        class="opacity-0 pointer-events-none fixed bottom-6 right-6 bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-full shadow-lg transition-opacity duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:focus:ring-offset-gray-900 z-40">
+        <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5"
+            stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+        </svg>
+    </button>
+
+    <!-- Sync Notification Toast -->
+    <div id="sync-toast" role="status" aria-live="polite" aria-hidden="true" inert
+        class="hidden fixed bottom-4 left-4 pointer-events-none bg-gray-800 dark:bg-gray-700 text-white px-4 py-3 rounded-lg shadow-lg transform translate-y-24 opacity-0 transition-all duration-300 z-50 flex items-center gap-3 border border-gray-700 dark:border-gray-600">
+        <div class="bg-green-500 rounded-full p-1">
+            <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+            </svg>
+        </div>
+        <div>
+            <p id="sync-toast-title" class="text-sm font-bold font-kanit"></p>
+            <p id="sync-toast-subtitle" class="text-xs text-gray-300"></p>
+        </div>
+    </div>
+
+</body>
+
+</html>
