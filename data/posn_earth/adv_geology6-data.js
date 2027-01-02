@@ -272,6 +272,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีสัณฐานและกระบวนการบนพื้นผิวโลก"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4A&ftype=dome&comp=0.75&plg=0&fero=0.45",
+      "caption": "เปรียบเทียบโครงสร้างโดมและแอ่งหลังปาดกร่อนหน้าดินจากอายุหินและทิศทางมุมเท"
     }
   },
   {
@@ -332,6 +337,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีสัณฐานและกระบวนการบนพื้นผิวโลก"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4A&ftype=anticline&comp=0.65&plg=10&fero=0.4",
+      "caption": "สำรวจความสัมพันธ์ระหว่างเส้นแนวระดับ มุมเท และโครงสร้างชั้นหินคดโค้ง"
     }
   },
   {

@@ -269,6 +269,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=2A&sb=-0.4&sc=0.3&gapb=0.5&clines=1",
+      "caption": "เทียบสัมพันธ์ชั้นหินทั้ง 3 แหล่งด้วยซากดึกดำบรรพ์ดัชนีและชั้นเถ้าภูเขาไฟอ้างอิง"
     }
   },
   {
@@ -308,6 +313,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4B&tma=541&ext=1",
+      "caption": "ย้อนเวลาไปจุดเริ่มต้นยุคแคมเบรียน (541 ล้านปีก่อน) เพื่อดูการกระจายตัวของสิ่งมีชีวิตมีเปลือกแข็ง"
     }
   },
   {
@@ -342,6 +352,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=1B&utype=disconformity&def=0.1&ero=0.8&dep=0.75",
+      "caption": "จำลองรอยชั้นไม่ต่อเนื่องชนิดขนานซึ่งชั้นหินบนและล่างขนานกันแต่มีช่วงเวลาขาดหายไป"
     }
   },
   {
@@ -376,6 +391,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4B&tma=252&ext=1",
+      "caption": "สำรวจเกณฑ์การแบ่งบรมยุค มหายุค ยุค และเหตุการณ์สูญพันธุ์ครั้งใหญ่บนเกลียวธรณีกาล"
     }
   },
   {
@@ -393,6 +413,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=2B&sea=0.75&sup=1.0&tp=0.85",
+      "caption": "จำลองการรุกล้ำของน้ำทะเลตามกฎของวอลเทอร์และสังเกตลำดับชุดหินในแนวดิ่ง"
     }
   },
   {
@@ -529,6 +554,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แผนที่และการสำรวจทางธรณีวิทยา"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4A&ftype=anticline&comp=0.65&plg=10&fero=0.4",
+      "caption": "สำรวจความสัมพันธ์ระหว่างเส้นแนวระดับ มุมเท และโครงสร้างชั้นหินคดโค้ง"
     }
   },
   {
@@ -1860,6 +1890,11 @@ export const quizItems = [
         "subCategory": {
           "main": "POSN_Geology",
           "specific": "ทรัพยากรธรณีและธรณีวิทยาสิ่งแวดล้อม"
+        },
+        "sim": {
+          "lab": "stratigraphy-geologic-time",
+          "query": "sub=4A&ftype=anticline&comp=0.75&plg=0&fero=0.45",
+          "caption": "สำรวจโครงสร้างประทุนคว่ำที่แกนกลางเป็นหินอายุเก่าที่สุดและมุมเทชี้ออกจากแกน"
         }
       },
       {

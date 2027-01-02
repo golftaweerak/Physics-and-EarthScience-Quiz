@@ -81,6 +81,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีสัณฐานและกระบวนการบนพื้นผิวโลก"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4A&ftype=anticline&comp=0.75&plg=0&fero=0.45",
+      "caption": "สำรวจโครงสร้างประทุนคว่ำที่แกนกลางเป็นหินอายุเก่าที่สุดและมุมเทชี้ออกจากแกน"
     }
   },
   {
@@ -199,6 +204,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีสัณฐานและกระบวนการบนพื้นผิวโลก"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4A&ftype=anticline&comp=0.65&plg=10&fero=0.4",
+      "caption": "สำรวจความสัมพันธ์ระหว่างเส้นแนวระดับ มุมเท และโครงสร้างชั้นหินคดโค้ง"
     }
   },
   {
@@ -322,6 +332,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีสัณฐานและกระบวนการบนพื้นผิวโลก"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=1B&utype=angular&def=0.8&ero=0.85&dep=0.75",
+      "caption": "จำลองการคดโค้ง กัดกร่อนปาดหน้าดิน และสะสมตะกอนทับใหม่จนเกิดรอยชั้นไม่ต่อเนื่องเชิงมุม"
     }
   },
   {
@@ -390,6 +405,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีสัณฐานและกระบวนการบนพื้นผิวโลก"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4A&ftype=syncline&comp=0.75&plg=16&fero=0.45",
+      "caption": "สังเกตรูปแบบชั้นหินประทุนหงายที่มีมุมมุดแกนคดโค้งหลังถูกปาดกร่อนหน้าดิน"
     }
   },
   {

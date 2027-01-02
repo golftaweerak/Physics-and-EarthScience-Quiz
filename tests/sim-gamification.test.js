@@ -74,10 +74,13 @@ describe('sim-gamification-sync', () => {
     vi.useRealTimers();
   });
 
-  it('normalizes SphericalAstronomy, MechanicalEquilibrium & aliases to canonical slugs and sums 145 missions', () => {
-    expect(SIM_CATALOG).toHaveLength(17);
+  it('normalizes SphericalAstronomy, MechanicalEquilibrium & aliases to canonical slugs and sums 153 missions', () => {
+    expect(SIM_CATALOG).toHaveLength(18);
     const total = SIM_CATALOG.reduce((s, x) => s + Number(x.totalMissions || 0), 0);
-    expect(total).toBe(145);
+    expect(total).toBe(153);
+    expect(normalizeSimLabKey('StratigraphyGeologicTime')).toBe('stratigraphy-geologic-time');
+    expect(normalizeSimLabKey('stratigraphy-geologic-time')).toBe('stratigraphy-geologic-time');
+    expect(normalizeSimLabKey('stratigraphy_geologic_time')).toBe('stratigraphy-geologic-time');
     expect(normalizeSimLabKey('RocksAndMinerals')).toBe('rocks-and-minerals');
     expect(normalizeSimLabKey('rocks-and-minerals')).toBe('rocks-and-minerals');
     expect(normalizeSimLabKey('rocks_and_minerals')).toBe('rocks-and-minerals');
@@ -266,16 +269,16 @@ describe('sim-gamification-sync', () => {
       expect(game.state.unlockedAchievements).toContain(achId);
     }
 
-    // Verify category counts match 4 physics, 7 astronomy, 2 geology, 4 meteorology
+    // Verify category counts match 4 physics, 7 astronomy, 3 geology, 4 meteorology
     expect(SIM_CATEGORY_LAB_SLUGS.physics).toHaveLength(4);
     expect(SIM_CATEGORY_LAB_SLUGS.astronomy).toHaveLength(7);
-    expect(SIM_CATEGORY_LAB_SLUGS.geology).toHaveLength(2);
+    expect(SIM_CATEGORY_LAB_SLUGS.geology).toHaveLength(3);
     expect(SIM_CATEGORY_LAB_SLUGS.meteorology).toHaveLength(4);
 
     const summary = getLabProgressSummary(game);
-    expect(summary.masteredLabsCount).toBe(17);
-    expect(summary.totalMissionsCompleted).toBe(145);
-    expect(summary.totalMissionsAvailable).toBe(145);
+    expect(summary.masteredLabsCount).toBe(18);
+    expect(summary.totalMissionsCompleted).toBe(153);
+    expect(summary.totalMissionsAvailable).toBe(153);
   });
 
   it('caps explore bonus at 5 distinct questions/day, blocks duplicates, resets next day, and blocks isRemedial', () => {

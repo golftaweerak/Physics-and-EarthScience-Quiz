@@ -86,6 +86,11 @@ export const quizItems = [
         "subCategory": {
           "main": "POSN_Geology",
           "specific": "ธรณีประวัติและลำดับชั้นหิน"
+        },
+        "sim": {
+          "lab": "stratigraphy-geologic-time",
+          "query": "sub=3B&ash=220&dike=140&d0=0&mres=0",
+          "caption": "จำลองการคั่นอายุชั้นหินตะกอนด้วยชั้นเถ้าภูเขาไฟด้านล่างและพนังหินอัคนีด้านบน"
         }
       },
       {
@@ -172,6 +177,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แผนที่และการสำรวจทางธรณีวิทยา"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4A&ftype=anticline&comp=0.65&plg=10&fero=0.4",
+      "caption": "สำรวจความสัมพันธ์ระหว่างเส้นแนวระดับ มุมเท และโครงสร้างชั้นหินคดโค้ง"
     }
   },
   {
@@ -206,6 +216,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "โครงสร้างโลกและธรณีแปรสัณฐาน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4A&ftype=dome&comp=0.75&plg=0&fero=0.45",
+      "caption": "เปรียบเทียบโครงสร้างโดมและแอ่งหลังปาดกร่อนหน้าดินจากอายุหินและทิศทางมุมเท"
     }
   },
   {
@@ -947,6 +962,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=2A&sb=-0.4&sc=0.3&gapb=0.5&clines=1",
+      "caption": "เทียบสัมพันธ์ชั้นหินทั้ง 3 แหล่งด้วยซากดึกดำบรรพ์ดัชนีและชั้นเถ้าภูเขาไฟอ้างอิง"
     }
   },
   {
@@ -964,6 +984,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=3A&iso=C14&stype=organic&hl=2.5",
+      "caption": "จำลองการสลายตัวของคาร์บอน-14 ในอินทรียวัตถุและข้อจำกัดด้านช่วงอายุที่วัดได้"
     }
   },
   {

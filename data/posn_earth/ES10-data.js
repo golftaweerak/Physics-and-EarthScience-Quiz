@@ -120,6 +120,11 @@ export const quizItems = [
         "subCategory": {
           "main": "POSN_Geology",
           "specific": "ธรณีประวัติและลำดับชั้นหิน"
+        },
+        "sim": {
+          "lab": "stratigraphy-geologic-time",
+          "query": "sub=1B&utype=angular&def=0.75&ero=0.85&dep=0.75",
+          "caption": "เปรียบเทียบรอยชั้นไม่ต่อเนื่องทั้ง 3 รูปแบบและช่วงเวลาที่ขาดหายไปในลำดับชั้นหิน"
         }
       },
       {
@@ -222,6 +227,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แผนที่และการสำรวจทางธรณีวิทยา"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4A&ftype=anticline&comp=0.75&plg=0&fero=0.45",
+      "caption": "เปรียบเทียบชั้นหินคดโค้งประทุนคว่ำกับประทุนหงาย พร้อมสัญลักษณ์แนวแกนและมุมเท"
     }
   },
   {
@@ -630,6 +640,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=1A&tilt=12&flt=0.55&imode=dike&dfo=dikeYounger&iprog=1&inc=1",
+      "caption": "เปรียบเทียบลำดับอายุสัมพัทธ์จากการตัดขวางระหว่างชั้นหิน พนังหิน และรอยเลื่อน"
     }
   },
   {

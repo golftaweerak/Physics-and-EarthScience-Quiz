@@ -93,6 +93,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=3A&iso=U238&stype=igneous&hl=2.0",
+      "caption": "เปรียบเทียบสัดส่วนไอโซโทปแม่และลูกตามจำนวนครึ่งชีวิตเพื่อคำนวณอายุสัมบูรณ์"
     }
   },
   {
@@ -125,6 +130,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=1B&utype=angular&def=0.75&ero=0.85&dep=0.75",
+      "caption": "เปรียบเทียบรอยชั้นไม่ต่อเนื่องทั้ง 3 รูปแบบและช่วงเวลาที่ขาดหายไปในลำดับชั้นหิน"
     }
   },
   {
@@ -141,6 +151,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=2A&sb=-0.35&sc=0.35&gapb=0.45&clines=1",
+      "caption": "ใช้ซากดึกดำบรรพ์ดัชนีเทียบอายุชั้นหินจาก 3 แหล่งที่อยู่ห่างไกลกัน"
     }
   },
   {

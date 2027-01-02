@@ -273,6 +273,11 @@ export const quizItems = [
         "subCategory": {
           "main": "POSN_Geology",
           "specific": "ธรณีประวัติและลำดับชั้นหิน"
+        },
+        "sim": {
+          "lab": "stratigraphy-geologic-time",
+          "query": "sub=1B&utype=angular&def=0.75&ero=0.85&dep=0.75",
+          "caption": "เปรียบเทียบรอยชั้นไม่ต่อเนื่องทั้ง 3 รูปแบบและช่วงเวลาที่ขาดหายไปในลำดับชั้นหิน"
         }
       },
       {
@@ -327,6 +332,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=2A&sb=-0.4&sc=0.3&gapb=0.5&clines=1",
+      "caption": "เทียบสัมพันธ์ชั้นหินทั้ง 3 แหล่งด้วยซากดึกดำบรรพ์ดัชนีและชั้นเถ้าภูเขาไฟอ้างอิง"
     }
   },
   {
@@ -361,6 +371,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=1B&utype=angular&def=0.75&ero=0.85&dep=0.75",
+      "caption": "เปรียบเทียบรอยชั้นไม่ต่อเนื่องทั้ง 3 รูปแบบและช่วงเวลาที่ขาดหายไปในลำดับชั้นหิน"
     }
   },
   {
@@ -378,6 +393,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=3A&iso=U238&stype=igneous&hl=2.0",
+      "caption": "เปรียบเทียบสัดส่วนไอโซโทปแม่และลูกตามจำนวนครึ่งชีวิตเพื่อคำนวณอายุสัมบูรณ์"
     }
   },
   {
@@ -395,6 +415,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=2B&sea=-0.75&sup=1.1&tp=0.85",
+      "caption": "จำลองการถดถอยของน้ำทะเลตามกฎของวอลเทอร์ที่ทำให้ชุดหินชายหาดทับซ้อนบนหินน้ำลึก"
     }
   },
   {
@@ -514,6 +539,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=2A&sb=-0.35&sc=0.35&gapb=0.4&clines=1",
+      "caption": "สำรวจคุณสมบัติของซากดึกดำบรรพ์ดัชนีและการเทียบสัมพันธ์อายุชั้นหินข้ามพื้นที่"
     }
   },
   {
@@ -655,6 +685,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แผนที่และการสำรวจทางธรณีวิทยา"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4A&ftype=anticline&comp=0.75&plg=0&fero=0.45",
+      "caption": "สำรวจโครงสร้างประทุนคว่ำที่แกนกลางเป็นหินอายุเก่าที่สุดและมุมเทชี้ออกจากแกน"
     }
   },
   {

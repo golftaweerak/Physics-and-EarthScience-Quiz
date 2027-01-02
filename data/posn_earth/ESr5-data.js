@@ -65,6 +65,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=2A&sb=-0.35&sc=0.35&gapb=0.45&clines=1",
+      "caption": "ใช้ซากดึกดำบรรพ์ดัชนีเทียบอายุชั้นหินจาก 3 แหล่งที่อยู่ห่างไกลกัน"
     }
   },
   {
@@ -201,6 +206,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=2A&sb=-0.4&sc=0.3&gapb=0.5&clines=1",
+      "caption": "เทียบสัมพันธ์ชั้นหินทั้ง 3 แหล่งด้วยซากดึกดำบรรพ์ดัชนีและชั้นเถ้าภูเขาไฟอ้างอิง"
     }
   },
   {

@@ -280,6 +280,11 @@ export const quizItems = [
         "subCategory": {
           "main": "POSN_Geology",
           "specific": "ธรณีประวัติและลำดับชั้นหิน"
+        },
+        "sim": {
+          "lab": "stratigraphy-geologic-time",
+          "query": "sub=3B&ash=220&dike=140&d0=0.25&mres=0.85",
+          "caption": "สังเกตผลของความร้อนจากการแปรสภาพที่ทำให้ระบบนาฬิกากัมมันตรังสีเกิดการรีเซ็ตอายุ"
         }
       },
       {
@@ -315,6 +320,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4B&tma=700&ext=1",
+      "caption": "สำรวจช่วงปลายบรมยุคโพรเทอโรโซอิกที่โลกเผชิญภาวะธารน้ำแข็งปกคลุมเกือบทั้งดวง"
     }
   },
   {
@@ -349,6 +359,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=1B&utype=disconformity&def=0.1&ero=0.8&dep=0.75",
+      "caption": "จำลองรอยชั้นไม่ต่อเนื่องชนิดขนานซึ่งชั้นหินบนและล่างขนานกันแต่มีช่วงเวลาขาดหายไป"
     }
   },
   {
@@ -383,6 +398,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=1B&utype=angular&def=0.75&ero=0.85&dep=0.75",
+      "caption": "เปรียบเทียบรอยชั้นไม่ต่อเนื่องทั้ง 3 รูปแบบและช่วงเวลาที่ขาดหายไปในลำดับชั้นหิน"
     }
   },
   {
@@ -524,6 +544,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=2A&sb=-0.35&sc=0.35&gapb=0.45&clines=1",
+      "caption": "ใช้ซากดึกดำบรรพ์ดัชนีเทียบอายุชั้นหินจาก 3 แหล่งที่อยู่ห่างไกลกัน"
     }
   },
   {
@@ -1641,6 +1666,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=3A&iso=U238&stype=igneous&hl=1.5",
+      "caption": "จำลองการสลายตัวของยูเรเนียม-238 ในผลึกแร่เพทายเพื่อหาอายุสัมบูรณ์ของหินอัคนี"
     }
   },
   {

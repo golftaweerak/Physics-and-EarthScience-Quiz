@@ -222,6 +222,11 @@ export const quizItems = [
           main: "POSN_Geology",
           specific: "ธรณีประวัติและลำดับชั้นหิน",
         },
+        sim: {
+          lab: "stratigraphy-geologic-time",
+          query: "sub=3B&ash=220&dike=140&d0=0&mres=0",
+          caption: "จำลองการคั่นอายุชั้นหินตะกอนด้วยชั้นเถ้าภูเขาไฟด้านล่างและพนังหินอัคนีด้านบน"
+        }
       },
       {
         number: 13,
@@ -674,6 +679,11 @@ export const quizItems = [
           main: "POSN_Geology",
           specific: "ธรณีประวัติและลำดับชั้นหิน",
         },
+        sim: {
+          lab: "stratigraphy-geologic-time",
+          query: "sub=1A&tilt=12&flt=0.55&imode=dike&dfo=dikeYounger&iprog=1&inc=1",
+          caption: "เปรียบเทียบลำดับอายุสัมพัทธ์จากการตัดขวางระหว่างชั้นหิน พนังหิน และรอยเลื่อน"
+        }
       },
       {
         number: 38,

@@ -157,6 +157,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=3A&iso=U238&stype=igneous&hl=2.0",
+      "caption": "เปรียบเทียบสัดส่วนไอโซโทปแม่และลูกตามจำนวนครึ่งชีวิตเพื่อคำนวณอายุสัมบูรณ์"
     }
   },
   {
@@ -205,6 +210,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=2A&sb=-0.35&sc=0.35&gapb=0.45&clines=1",
+      "caption": "ใช้ซากดึกดำบรรพ์ดัชนีเทียบอายุชั้นหินจาก 3 แหล่งที่อยู่ห่างไกลกัน"
     }
   },
   {
@@ -269,6 +279,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=3A&iso=K40&stype=igneous&hl=1.0",
+      "caption": "จำลองการสลายตัวของไอโซโทปโพแทสเซียม-40 ในหินอัคนีเพื่อคำนวณอายุสัมบูรณ์"
     }
   },
   {
@@ -397,6 +412,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ทรัพยากรธรณีและธรณีวิทยาสิ่งแวดล้อม"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4A&ftype=anticline&comp=0.75&plg=0&fero=0.45",
+      "caption": "สำรวจโครงสร้างประทุนคว่ำที่แกนกลางเป็นหินอายุเก่าที่สุดและมุมเทชี้ออกจากแกน"
     }
   },
   {
@@ -493,6 +513,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=3B&ash=220&dike=140&d0=0&mres=0",
+      "caption": "จำลองการคั่นอายุชั้นหินตะกอนด้วยชั้นเถ้าภูเขาไฟด้านล่างและพนังหินอัคนีด้านบน"
     }
   },
   {
@@ -509,6 +534,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4B&tma=252&ext=1",
+      "caption": "สำรวจเกณฑ์การแบ่งบรมยุค มหายุค ยุค และเหตุการณ์สูญพันธุ์ครั้งใหญ่บนเกลียวธรณีกาล"
     }
   },
   {
@@ -525,6 +555,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แร่ หิน และวัฏจักรหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=1A&tilt=8&flt=0.4&imode=dike&dfo=dikeYounger&iprog=1&inc=1",
+      "caption": "สังเกตเศษหินแปลกปลอมที่ถูกห้อมล้อมในหินอัคนีเพื่อตัดสินอายุสัมพัทธ์"
     }
   },
   {
@@ -685,6 +720,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=1B&utype=angular&def=0.75&ero=0.85&dep=0.75",
+      "caption": "เปรียบเทียบรอยชั้นไม่ต่อเนื่องทั้ง 3 รูปแบบและช่วงเวลาที่ขาดหายไปในลำดับชั้นหิน"
     }
   },
   {

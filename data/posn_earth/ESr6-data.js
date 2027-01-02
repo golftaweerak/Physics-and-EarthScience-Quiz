@@ -206,6 +206,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=3A&iso=U238&stype=igneous&hl=2.0",
+      "caption": "เปรียบเทียบสัดส่วนไอโซโทปแม่และลูกตามจำนวนครึ่งชีวิตเพื่อคำนวณอายุสัมบูรณ์"
     }
   },
   {

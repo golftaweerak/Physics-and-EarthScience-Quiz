@@ -91,6 +91,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=3A&iso=U238&stype=igneous&hl=2.0",
+      "caption": "เปรียบเทียบสัดส่วนไอโซโทปแม่และลูกตามจำนวนครึ่งชีวิตเพื่อคำนวณอายุสัมบูรณ์"
     }
   },
   {
@@ -227,6 +232,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4B&tma=375&ext=1",
+      "caption": "สำรวจเหตุการณ์และสิ่งมีชีวิตเด่นในมหายุคพาลีโอโซอิกบนเกลียวธรณีกาล"
     }
   },
   {
@@ -401,6 +411,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=1A&tilt=10&flt=0.5&imode=dike&dfo=dikeYounger&iprog=1&inc=1",
+      "caption": "ตรวจสอบกฎลำดับชั้นหินร่วมกับกฎการตัดขวางของพนังหินอัคนีและรอยเลื่อน"
     }
   },
   {

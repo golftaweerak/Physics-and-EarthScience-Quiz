@@ -266,6 +266,23 @@ export const SIM_CATALOG = [
     icon: './assets/icons/volcano.png',
   },
   {
+    id: 'stratigraphy-geologic-time',
+    slug: 'stratigraphy-geologic-time',
+    labKey: 'stratigraphy-geologic-time',
+    category: 'geology',
+    gradeLevel: 'ม.4–ม.6 / สอวน.',
+    titleTh: 'ลำดับชั้นหิน ซากดึกดำบรรพ์ และธรณีกาล',
+    shortTitleTh: 'ลำดับชั้นหินและธรณีกาล',
+    titleEn: 'Stratigraphy, Paleontology & Geologic Time Lab',
+    descriptionTh: 'จำลองกฎลำดับชั้นหินและการตัดขวาง รอยชั้นไม่ต่อเนื่อง 3 รูปแบบ ซากดึกดำบรรพ์ดัชนีและการเทียบสัมพันธ์ กฎของวอลเทอร์ ครึ่งชีวิตกัมมันตรังสี การคั่นอายุและเส้นไอโซครอน ชั้นหินคดโค้ง และเกลียวธรณีกาล 4,540 ล้านปี',
+    topics: ['ลำดับชั้นหิน & รอยชั้นไม่ต่อเนื่อง', 'ฟอสซิลดัชนี & กฎวอลเทอร์', 'ครึ่งชีวิต & เส้นไอโซครอน', 'ชั้นหินคดโค้ง & ธรณีกาล'],
+    keywords: ['ม.4', 'ม.5', 'ม.6', 'สอวน', 'ธรณีวิทยา', 'ลำดับชั้นหิน', 'การตัดขวาง', 'พนังหินอัคนี', 'พนังแทรกชั้น', 'ขอบอบความร้อน', 'รอยชั้นไม่ต่อเนื่อง', 'ซากดึกดำบรรพ์ดัชนี', 'ไตรโลไบต์', 'แอมโมไนต์', 'นัมมูไลต์', 'การเทียบสัมพันธ์', 'กฎของวอลเทอร์', 'น้ำทะเลรุก', 'น้ำทะเลถอย', 'ครึ่งชีวิต', 'กัมมันตรังสี', 'คาร์บอน-14', 'ยูเรเนียม', 'ไอโซครอน', 'ชั้นหินคดโค้ง', 'ประทุนคว่ำ', 'ประทุนหงาย', 'โดม', 'แอ่ง', 'มุมเท', 'ธรณีกาล', 'พรีแคมเบรียน', 'พาลีโอโซอิก', 'มีโซโซอิก', 'ซีโนโซอิก', 'อาร์คีออปเทอริกซ์', 'สูญพันธุ์'],
+    standaloneUrl: 'https://golftaweerak.github.io/stratigraphy-geologic-time/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/geologic time.png',
+  },
+  {
     id: 'atmospheric-circulation',
     slug: 'atmospheric-circulation',
     labKey: 'atmospheric-circulation',
@@ -347,7 +364,7 @@ export const DIAGRAM_EMBED_CATEGORIES = new Set(['physics']);
 export const SIM_CATEGORY_LAB_SLUGS = Object.freeze({
   physics: Object.freeze(['mechanical-equilibrium', 'simple-machines', 'momentum-collisions', 'work-and-energy']),
   astronomy: Object.freeze(['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases', 'planetary-motion', 'celestial-mechanics', 'galaxies-cosmology']),
-  geology: Object.freeze(['plate-tectonics', 'rocks-and-minerals']),
+  geology: Object.freeze(['plate-tectonics', 'rocks-and-minerals', 'stratigraphy-geologic-time']),
   meteorology: Object.freeze([
     'atmospheric-circulation',
     'climate-change-energy',

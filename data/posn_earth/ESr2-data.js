@@ -34,6 +34,11 @@ export const quizItems = [
         "subCategory": {
           "main": "POSN_Geology",
           "specific": "ธรณีประวัติและลำดับชั้นหิน"
+        },
+        "sim": {
+          "lab": "stratigraphy-geologic-time",
+          "query": "sub=2A&sb=-0.35&sc=0.35&gapb=0.45&clines=1",
+          "caption": "ใช้ซากดึกดำบรรพ์ดัชนีเทียบอายุชั้นหินจาก 3 แหล่งที่อยู่ห่างไกลกัน"
         }
       }
     ]
@@ -895,6 +900,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4B&tma=150&ext=1",
+      "caption": "สำรวจมหายุคมีโซโซอิก (252–66 ล้านปีก่อน) ยุคทองของไดโนเสาร์และกำเนิดนกตัวแรก"
     }
   },
   {

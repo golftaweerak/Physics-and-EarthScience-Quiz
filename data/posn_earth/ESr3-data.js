@@ -208,6 +208,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4B&tma=66&ext=1",
+      "caption": "สำรวจเหตุการณ์สูญพันธุ์ปลายยุคครีเทเชียส (66 ล้านปีก่อน) บนเกลียวธรณีกาล"
     }
   },
   {
@@ -276,6 +281,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4B&tma=150&ext=1",
+      "caption": "สำรวจยุคจูแรสซิก (150 ล้านปีก่อน) ช่วงกำเนิดนกตัวแรกของโลก อาร์คีออปเทอริกซ์"
     }
   },
   {

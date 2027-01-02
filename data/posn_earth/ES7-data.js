@@ -87,6 +87,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=1A&tilt=0&flt=0&imode=dike&dfo=dikeYounger&iprog=0&inc=0",
+      "caption": "สำรวจกฎลำดับชั้นหินซึ่งชั้นล่างที่วางตัวปกติมีอายุมากกว่าชั้นบน"
     }
   },
   {
@@ -172,6 +177,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "แผนที่และการสำรวจทางธรณีวิทยา"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4A&ftype=anticline&comp=0.65&plg=10&fero=0.4",
+      "caption": "สำรวจความสัมพันธ์ระหว่างเส้นแนวระดับ มุมเท และโครงสร้างชั้นหินคดโค้ง"
     }
   },
   {
@@ -495,6 +505,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4B&tma=252&ext=1",
+      "caption": "สำรวจวิกฤตสูญพันธุ์เพอร์เมียน–ไทรแอสซิก (252 ล้านปีก่อน) บนเกลียวธรณีกาล"
     }
   },
   {
@@ -546,6 +561,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "โครงสร้างโลกและธรณีแปรสัณฐาน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=4A&ftype=anticline&comp=0.75&plg=0&fero=0.45",
+      "caption": "เปรียบเทียบชั้นหินคดโค้งประทุนคว่ำกับประทุนหงาย พร้อมสัญลักษณ์แนวแกนและมุมเท"
     }
   },
   {
@@ -908,6 +928,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=3A&iso=C14&stype=organic&hl=2.5",
+      "caption": "จำลองการสลายตัวของคาร์บอน-14 ในอินทรียวัตถุและข้อจำกัดด้านช่วงอายุที่วัดได้"
     }
   },
   {
@@ -925,6 +950,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=2A&sb=-0.35&sc=0.35&gapb=0.4&clines=1",
+      "caption": "สำรวจคุณสมบัติของซากดึกดำบรรพ์ดัชนีและการเทียบสัมพันธ์อายุชั้นหินข้ามพื้นที่"
     }
   },
   {
@@ -1574,6 +1604,11 @@ export const quizItems = [
         "subCategory": {
           "main": "POSN_Geology",
           "specific": "โครงสร้างโลกและธรณีแปรสัณฐาน"
+        },
+        "sim": {
+          "lab": "stratigraphy-geologic-time",
+          "query": "sub=4A&ftype=anticline&comp=0.75&plg=0&fero=0.45",
+          "caption": "สำรวจโครงสร้างประทุนคว่ำที่แกนกลางเป็นหินอายุเก่าที่สุดและมุมเทชี้ออกจากแกน"
         }
       },
       {
@@ -1979,6 +2014,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=1B&utype=nonconformity&def=0.3&ero=0.85&dep=0.75",
+      "caption": "จำลองรอยชั้นไม่ต่อเนื่องต่างชนิดที่ชั้นหินตะกอนวางทับบนหินอัคนีหรือหินแปร"
     }
   },
   {

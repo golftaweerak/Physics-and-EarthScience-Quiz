@@ -116,6 +116,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=3A&iso=U238&stype=igneous&hl=1.5",
+      "caption": "จำลองการสลายตัวของยูเรเนียม-238 ในผลึกแร่เพทายเพื่อหาอายุสัมบูรณ์ของหินอัคนี"
     }
   },
   {
@@ -875,6 +880,11 @@ export const quizItems = [
     "subCategory": {
       "main": "POSN_Geology",
       "specific": "ธรณีประวัติและลำดับชั้นหิน"
+    },
+    "sim": {
+      "lab": "stratigraphy-geologic-time",
+      "query": "sub=1B&utype=disconformity&def=0.1&ero=0.8&dep=0.75",
+      "caption": "จำลองรอยชั้นไม่ต่อเนื่องชนิดขนานซึ่งชั้นหินบนและล่างขนานกันแต่มีช่วงเวลาขาดหายไป"
     }
   },
   {
@@ -1487,6 +1497,11 @@ export const quizItems = [
         "subCategory": {
           "main": "POSN_Geology",
           "specific": "ธรณีประวัติและลำดับชั้นหิน"
+        },
+        "sim": {
+          "lab": "stratigraphy-geologic-time",
+          "query": "sub=3A&iso=U238&stype=igneous&hl=1.5",
+          "caption": "จำลองการสลายตัวของยูเรเนียม-238 ในผลึกแร่เพทายเพื่อหาอายุสัมบูรณ์ของหินอัคนี"
         }
       },
       {
@@ -1644,6 +1659,11 @@ export const quizItems = [
         "subCategory": {
           "main": "POSN_Geology",
           "specific": "ธรณีประวัติและลำดับชั้นหิน"
+        },
+        "sim": {
+          "lab": "stratigraphy-geologic-time",
+          "query": "sub=1A&tilt=8&flt=0.4&imode=dike&dfo=dikeYounger&iprog=1&inc=1",
+          "caption": "สังเกตเศษหินแปลกปลอมที่ถูกห้อมล้อมในหินอัคนีเพื่อตัดสินอายุสัมพัทธ์"
         }
       }
     ]
