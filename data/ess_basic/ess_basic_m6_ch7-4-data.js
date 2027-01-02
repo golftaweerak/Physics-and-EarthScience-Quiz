@@ -21,6 +21,11 @@ export const quizItems = [
     subCategory: {
       main: "ธรณีพิบัติภัย",
       specific: "ว 3.2 ม.6/5 อธิบายสาเหตุ กระบวนการเกิดแผ่นดินไหว และแนวทางการเฝ้าระวัง"
+    },
+    sim: {
+      lab: "plate-tectonics",
+      query: "sub=3A&fault=reverse&disp=0.6&area=2400&slip=3.5",
+      caption: "สลับเทียบรอยเลื่อนปกติ (แรงดึง) กับรอยเลื่อนย้อน (แรงอัด) และการเคลื่อนตัวของผนัง"
     }
   },
   {

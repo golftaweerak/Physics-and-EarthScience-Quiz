@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>แล็บจำลองฟิสิกส์ &amp; วิทย์โลก</title>
-    <meta name="description" content="ห้องปฏิบัติการจำลองเสมือนจริงฟิสิกส์ ดาราศาสตร์ และอุตุนิยมวิทยา">
+    <meta name="description" content="ห้องปฏิบัติการจำลองเสมือนจริงฟิสิกส์ ดาราศาสตร์ ธรณีวิทยา และอุตุนิยมวิทยา">
     <meta name="keywords"
         content="Physics, Earth Science, Astronomy, Meteorology, Simulations, ห้องปฏิบัติการจำลอง, แบบฝึกหัดฟิสิกส์, วิทย์โลก">
     <meta name="author" content="Taweerak Thuhphuttha">
@@ -45,7 +45,7 @@
             <div
                 class="max-w-4xl mx-auto mt-1 mb-3.5 text-center sm:text-left flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-1">
                 <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 text-balance">
-                    ฟิสิกส์ • ดาราศาสตร์ • อุตุนิยมวิทยา (ธรณีวิทยาเร็ว ๆ นี้) — ทดลองอิสระไม่หักคะแนน
+                    ฟิสิกส์ • ดาราศาสตร์ • ธรณีวิทยา • อุตุนิยมวิทยา — ทดลองอิสระไม่หักคะแนน
                 </p>
                 <a id="quick-quizbank-link" href="./index.html" aria-label="กลับสู่คลังข้อสอบ"
                     class="self-center sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold font-kanit text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 hover:bg-white dark:hover:bg-slate-800 hover:border-indigo-400 dark:hover:border-cyan-400/60 shadow-xs transition-[background-color,border-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 whitespace-nowrap">
@@ -125,6 +125,13 @@
                                 <span class="w-2 h-2 rounded-full bg-purple-500" aria-hidden="true"></span>
                                 <span>ดาราศาสตร์</span>
                                 <span data-sim-count="astronomy" aria-label="กำลังโหลดจำนวน"
+                                    class="sim-count-loading animate-pulse text-[11px] text-slate-500 dark:text-slate-400">–</span>
+                            </button>
+                            <button type="button" data-sim-category-filter="geology" aria-pressed="false"
+                                class="sim-filter-chip shrink-0 whitespace-nowrap inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-semibold font-kanit text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 tabular-nums cursor-pointer">
+                                <span class="w-2 h-2 rounded-full bg-amber-500" aria-hidden="true"></span>
+                                <span>ธรณีวิทยา</span>
+                                <span data-sim-count="geology" aria-label="กำลังโหลดจำนวน"
                                     class="sim-count-loading animate-pulse text-[11px] text-slate-500 dark:text-slate-400">–</span>
                             </button>
                             <button type="button" data-sim-category-filter="meteorology" aria-pressed="false"

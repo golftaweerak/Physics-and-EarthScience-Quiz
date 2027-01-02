@@ -55,11 +55,12 @@ function flattenItems(items) {
 }
 
 describe('Simulations catalog & asset discipline', () => {
-  it('defines 3 categories (4 physics, 7 astronomy, 4 meteorology) totaling 15 live labs with clean titles (no 3 มิติ / 3D)', () => {
-    expect(SIM_CATEGORIES.map((c) => c.id)).toEqual(['physics', 'astronomy', 'meteorology']);
-    expect(SIM_CATALOG).toHaveLength(15);
+  it('defines 4 categories (4 physics, 7 astronomy, 1 geology, 4 meteorology) totaling 16 live labs with clean titles (no 3 มิติ / 3D)', () => {
+    expect(SIM_CATEGORIES.map((c) => c.id)).toEqual(['physics', 'astronomy', 'geology', 'meteorology']);
+    expect(SIM_CATALOG).toHaveLength(16);
     expect(SIM_CATALOG.filter((s) => s.category === 'physics')).toHaveLength(4);
     expect(SIM_CATALOG.filter((s) => s.category === 'astronomy')).toHaveLength(7);
+    expect(SIM_CATALOG.filter((s) => s.category === 'geology')).toHaveLength(1);
     expect(SIM_CATALOG.filter((s) => s.category === 'meteorology')).toHaveLength(4);
     for (const sim of SIM_CATALOG) {
       expect(sim.titleTh).not.toContain('3 มิติ');
@@ -270,7 +271,7 @@ describe('Click-to-launch sim embed card & isRemedial zero-DOM guard', () => {
 });
 
 describe('Pilot sim schema coverage across data/**/*-data.js', () => {
-  it('validates every sim entry and confirms all 15 labs are wired to real quiz questions', async () => {
+  it('validates every sim entry and confirms all 16 labs are wired to real quiz questions', async () => {
     const files = collectDataFiles(path.join(ROOT_DIR, 'data'));
     const foundSims = [];
     const physicsLabs = new Set(['mechanical-equilibrium', 'simple-machines', 'momentum-collisions', 'work-and-energy']);
@@ -336,12 +337,13 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
     expect(simsHtml).toContain('<h1 class="sr-only">แล็บจำลองฟิสิกส์ &amp; วิทย์โลก</h1>');
     expect(simsHtml).toContain('overflow-x-auto no-scrollbar');
     expect(simsHtml).toContain('แล็บจำลองฟิสิกส์ &amp; วิทย์โลก');
-    expect(simsHtml).toContain('ธรณีวิทยาเร็ว ๆ นี้');
+    expect(simsHtml).not.toContain('ธรณีวิทยาเร็ว ๆ นี้');
     expect(simsHtml).toContain('ไม่หักคะแนน');
     expect(simsHtml).toContain('hidden md:inline-flex');
     expect(simsHtml).toMatch(/data-sim-count="all"[^>]*>–<\/span>/);
     expect(simsHtml).toMatch(/data-sim-count="physics"[^>]*>–<\/span>/);
     expect(simsHtml).toMatch(/data-sim-count="astronomy"[^>]*>–<\/span>/);
+    expect(simsHtml).toMatch(/data-sim-count="geology"[^>]*>–<\/span>/);
     expect(simsHtml).toMatch(/data-sim-count="meteorology"[^>]*>–<\/span>/);
     expect(simsHtml).toMatch(/id="sync-toast"[^>]*aria-hidden="true"[^>]*inert/);
     expect(simsHtml).toContain('id="sync-toast-title"');
@@ -431,22 +433,23 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
       initializeSimulationsPage();
 
       // Real counts populated and loading state removed
-      expect(document.querySelector('[data-sim-count="all"]').textContent).toBe('15');
+      expect(document.querySelector('[data-sim-count="all"]').textContent).toBe('16');
       expect(document.querySelector('[data-sim-count="physics"]').textContent).toBe('4');
       expect(document.querySelector('[data-sim-count="astronomy"]').textContent).toBe('7');
+      expect(document.querySelector('[data-sim-count="geology"]').textContent).toBe('1');
       expect(document.querySelector('[data-sim-count="meteorology"]').textContent).toBe('4');
       expect(document.querySelectorAll('.sim-count-loading')).toHaveLength(0);
 
-      // All 3 category accordions start collapsed by default on Mobile
+      // All 4 category accordions start collapsed by default on Mobile
       const mobileToggles = Array.from(document.querySelectorAll('.section-accordion button.section-toggle'));
-      expect(mobileToggles).toHaveLength(3);
+      expect(mobileToggles).toHaveLength(4);
       expect(mobileToggles.every((btn) => btn.getAttribute('aria-expanded') === 'false')).toBe(true);
       expect(document.getElementById('sim-content-physics').inert).toBe(true);
 
-      // Grade pill, reward summary (with guest reassurance) & Geology coming-soon strip rendered
+      // Grade pill & reward summary (with guest reassurance) rendered; geology pillar is live
       expect(document.getElementById('sim-overall-progress').textContent).toContain('+25 XP');
       expect(document.getElementById('sim-overall-progress').textContent).toContain('บันทึกอัตโนมัติในเครื่อง');
-      expect(document.getElementById('sim-geology-coming-soon')).not.toBeNull();
+      expect(document.getElementById('sim-geology-coming-soon')).toBeNull();
       expect(document.getElementById('sim-categories-container').textContent).toContain('ม.4');
 
       // Balanced 2x2 grids for all three 4-card categories
@@ -471,7 +474,7 @@ describe('Dual-mode shared sidebar & simulations.html contracts', () => {
 
       // Mobile cards open in same tab (no target="_blank")
       const mobileCards = Array.from(document.querySelectorAll('.sim-card'));
-      expect(mobileCards).toHaveLength(15);
+      expect(mobileCards).toHaveLength(16);
       expect(mobileCards.every((c) => !c.hasAttribute('target'))).toBe(true);
 
       // Click Physics toggle expands Physics only; toggle-all expands & collapses all

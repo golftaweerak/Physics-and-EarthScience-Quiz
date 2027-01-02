@@ -2,7 +2,7 @@
  * scripts/sim-gamification-sync.js
  *
  * Unified 4-dimensional Gamification Sync & Reward Bank for GGieSimulations:
- * 1) Progress tracking across all 15 labs (canonical slugs, totalMissions sum = 129)
+ * 1) Progress tracking across all 16 labs (canonical slugs, totalMissions sum = 137)
  * 2) Idempotent XP & Coin rewards (+25 XP / +10 coins per self-completed mission,
  *    +100 XP / +50 coins mastery bonus per lab; assistedIds strictly grant 0)
  * 3) Quiz Feedback/Review explore bonus (+5 XP, max 5 unique questions/day, 0 when isRemedial)
@@ -54,6 +54,9 @@ const EXPLICIT_ALIASES = new Map([
     ['galaxiescosmology', 'galaxies-cosmology'],
     ['galaxies-cosmology', 'galaxies-cosmology'],
     ['galaxies_cosmology', 'galaxies-cosmology'],
+    ['platetectonics', 'plate-tectonics'],
+    ['plate-tectonics', 'plate-tectonics'],
+    ['plate_tectonics', 'plate-tectonics'],
 ]);
 
 // Runtime caches (cleared via destroySimGamificationSync in tests)
@@ -156,7 +159,7 @@ export function getSimTrackCategory(rawLabKey) {
     const entry = slug ? findSimByKey(slug) : null;
     if (!entry) return 'General';
     if (entry.category === 'physics') return 'Physics';
-    if (entry.category === 'astronomy' || entry.category === 'meteorology') return 'Earth';
+    if (entry.category === 'astronomy' || entry.category === 'geology' || entry.category === 'meteorology') return 'Earth';
     return 'General';
 }
 
@@ -308,6 +311,7 @@ export function getLabProgressSummary(gamificationInstance = null) {
     const byCategory = {
         physics: { mastered: 0, total: 0, missionsCompleted: 0, missionsTotal: 0 },
         astronomy: { mastered: 0, total: 0, missionsCompleted: 0, missionsTotal: 0 },
+        geology: { mastered: 0, total: 0, missionsCompleted: 0, missionsTotal: 0 },
         meteorology: { mastered: 0, total: 0, missionsCompleted: 0, missionsTotal: 0 },
     };
 

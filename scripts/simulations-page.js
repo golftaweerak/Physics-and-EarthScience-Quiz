@@ -49,6 +49,21 @@ const SIM_COLOR_THEMES = {
     progressBar: 'bg-teal-500 dark:bg-teal-400',
     ringClass: 'ring-teal-500',
   },
+  amber: {
+    sectionBorder: 'border-t-amber-500',
+    sectionHeader: 'bg-amber-50/50 dark:bg-amber-950/30 border-b border-amber-200/60 dark:border-amber-800/40',
+    iconBg: 'bg-amber-100 dark:bg-amber-500/20',
+    iconBorder: 'border-amber-300 dark:border-amber-400',
+    iconShadow: 'shadow-amber-400/30',
+    countBadge: 'text-amber-800 bg-amber-100 dark:text-amber-200 dark:bg-amber-900/60 border-amber-200/80 dark:border-amber-700/60',
+    cardBorder: 'hover:border-amber-400 dark:hover:border-amber-500',
+    cardIconBg: 'bg-amber-100/90 dark:bg-amber-900/40',
+    cardTitleHover: 'group-hover:text-amber-700 dark:group-hover:text-amber-300',
+    topicChip: 'bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-800/60',
+    ctaText: 'text-amber-800 dark:text-amber-300',
+    progressBar: 'bg-amber-500 dark:bg-amber-400',
+    ringClass: 'ring-amber-500',
+  },
 };
 
 function getTheme(colorName) {
@@ -200,7 +215,7 @@ function renderOverallProgressBar(target, summary) {
   const catPills = SIM_CATEGORIES.map((cat) => {
     const c = byCat[cat.id] || { mastered: 0, total: 0 };
     const dotClass =
-      cat.color === 'purple' ? 'bg-purple-500' : cat.color === 'teal' ? 'bg-teal-500' : 'bg-indigo-500';
+      cat.color === 'purple' ? 'bg-purple-500' : cat.color === 'amber' ? 'bg-amber-500' : cat.color === 'teal' ? 'bg-teal-500' : 'bg-indigo-500';
     return `<span class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-kanit font-semibold bg-slate-100/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700/70 tabular-nums">
       <span class="w-2 h-2 rounded-full ${dotClass}" aria-hidden="true"></span>
       <span>${escapeHtml(cat.nameTh)}</span>
@@ -500,21 +515,6 @@ export function initializeSimulationsPage() {
         );
       }
     });
-    if (categoryFilter === 'all' && !searchQuery.trim()) {
-      const geologyNotice = document.createElement('aside');
-      geologyNotice.id = 'sim-geology-coming-soon';
-      geologyNotice.setAttribute('aria-label', 'หมวดธรณีวิทยา เร็ว ๆ นี้');
-      geologyNotice.className =
-        'rounded-2xl bg-slate-50/80 dark:bg-slate-900/40 border border-dashed border-slate-300 dark:border-slate-700 px-4 py-3.5 text-center sm:text-left text-xs text-slate-600 dark:text-slate-400 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2';
-      geologyNotice.innerHTML = `
-        <div class="flex items-center justify-center sm:justify-start gap-2 min-w-0">
-          <span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-kanit font-bold bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-400/30">เร็ว ๆ นี้</span>
-          <span class="font-kanit font-bold text-slate-700 dark:text-slate-200">หมวดธรณีวิทยา</span>
-        </div>
-        <p class="leading-relaxed">โครงสร้างโลก หินและแร่ การแปรสัณฐาน แผ่นดินไหว และภูเขาไฟ</p>
-      `;
-      fragment.appendChild(geologyNotice);
-    }
     container.innerHTML = '';
     container.appendChild(fragment);
     syncToggleAllButton();

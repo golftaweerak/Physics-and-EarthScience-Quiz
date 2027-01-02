@@ -395,6 +395,11 @@ export const quizItems = [
     subCategory: {
       main: "ธรณีพิบัติภัย",
       specific: "ว 3.2 ม.6/6 อธิบายสาเหตุ กระบวนการเกิดสึนามิ และแนวทางการเฝ้าระวัง"
+    },
+    sim: {
+      lab: "plate-tectonics",
+      query: "sub=3B&fault=reverse&ang=35&area=12000&slip=7&mw=8.2",
+      caption: "เทียบการยกพื้นทะเลแนวดิ่งจากรอยเลื่อนย้อนมุมต่ำกับการเลื่อนตามแนวระดับ"
     }
   },
   {

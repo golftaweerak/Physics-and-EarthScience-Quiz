@@ -75,6 +75,11 @@ export const quizItems = [
     subCategory: {
       main: "โครงสร้างโลก",
       specific: "ว 3.2 ม.6/1 อธิบายการแบ่งชั้นและสมบัติของโครงสร้างโลก"
+    },
+    sim: {
+      lab: "plate-tectonics",
+      query: "sub=1A",
+      caption: "เปรียบเทียบโครงสร้างโลกตามองค์ประกอบทางเคมี 3 ชั้น (เปลือกโลก เนื้อโลก แก่นโลก)"
     }
   }, {
     number: 5,
@@ -219,6 +224,11 @@ export const quizItems = [
     subCategory: {
       main: "โครงสร้างโลก",
       specific: "ว 3.2 ม.6/1 อธิบายการแบ่งชั้นและสมบัติของโครงสร้างโลก"
+    },
+    sim: {
+      lab: "plate-tectonics",
+      query: "sub=1B&temp=1450&ang=55&rho1=3.05",
+      caption: "สังเกตการพาความร้อนในชั้นเนื้อโลกและแรงขับเคลื่อนแผ่นธรณีภาค"
     }
   }, {
     number: 14,
@@ -251,6 +261,11 @@ export const quizItems = [
     subCategory: {
       main: "โครงสร้างโลก",
       specific: "ว 3.2 ม.6/1 อธิบายการแบ่งชั้นและสมบัติของโครงสร้างโลก"
+    },
+    sim: {
+      lab: "plate-tectonics",
+      query: "sub=1A",
+      caption: "สลับดูชั้นโครงสร้างโลกตามสมบัติเชิงกล 5 ชั้น เทียบกับองค์ประกอบทางเคมี 3 ชั้น"
     }
   }, {
     number: 16,

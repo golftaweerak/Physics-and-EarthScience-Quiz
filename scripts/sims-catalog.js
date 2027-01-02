@@ -1,6 +1,6 @@
 /**
  * Shared Simulations & Categories Catalog for Physics & Earth Science Quiz
- * Mirrors the 3 active subject categories and 15 live labs from GGieSimulations.
+ * Mirrors the 4 active subject categories and 16 live labs from GGieSimulations.
  * Uses verified PNG artwork under public/assets/icons/ (zero raw custom SVGs).
  */
 
@@ -22,6 +22,15 @@ export const SIM_CATEGORIES = [
     color: 'purple',
     borderClass: 'border-purple-500',
     icon: './assets/icons/astronomy.png',
+  },
+  {
+    id: 'geology',
+    nameTh: 'ธรณีวิทยา',
+    nameEn: 'Geology',
+    scopeTh: 'โครงสร้างโลก สมดุลไอโซสตาซี แผ่นธรณีภาค รอยเลื่อน แผ่นดินไหว และคลื่นไหวสะเทือน',
+    color: 'amber',
+    borderClass: 'border-amber-500',
+    icon: './assets/icons/geology.png',
   },
   {
     id: 'meteorology',
@@ -223,6 +232,23 @@ export const SIM_CATALOG = [
     icon: './assets/icons/galaxy (1).png',
   },
   {
+    id: 'plate-tectonics',
+    slug: 'plate-tectonics',
+    labKey: 'plate-tectonics',
+    category: 'geology',
+    gradeLevel: 'ม.4–ม.6 / สอวน.',
+    titleTh: 'ธรณีแปรสัณฐานและคลื่นไหวสะเทือน',
+    shortTitleTh: 'ธรณีแปรสัณฐาน',
+    titleEn: 'Plate Tectonics & Seismic Waves Lab',
+    descriptionTh: 'จำลองโครงสร้างโลกตามองค์ประกอบเคมีและสมบัติเชิงกล สมดุลไอโซสตาซีแอร์รี การพาความร้อน สันเขากลางสมุทรและแถบแม่เหล็ก เขตมุดตัว รอยเลื่อนและสึนามิ การหาตำแหน่งสามสถานี และเขตอับคลื่น P–S',
+    topics: ['โครงสร้างโลก & ไอโซสตาซี', 'สันเขา & เขตมุดตัว', 'รอยเลื่อน & สึนามิ', 'คลื่น P–S & เขตอับคลื่น'],
+    keywords: ['ม.4', 'ม.5', 'ม.6', 'สอวน', 'ธรณีวิทยา', 'โครงสร้างโลก', 'ไอโซสตาซี', 'แอร์รี', 'แผ่นธรณี', 'ธรณีแปรสัณฐาน', 'การพาความร้อน', 'สันเขากลางสมุทร', 'แถบแม่เหล็ก', 'เขตมุดตัว', 'เบนิออฟ', 'หิมาลัย', 'รอยเลื่อน', 'แผ่นดินไหว', 'สึนามิ', 'คลื่นไหวสะเทือน', 'คลื่น P', 'คลื่น S', 'เขตอับคลื่น'],
+    standaloneUrl: 'https://golftaweerak.github.io/plate-tectonics/',
+    totalMissions: 8,
+    status: 'live',
+    icon: './assets/icons/plate.png',
+  },
+  {
     id: 'atmospheric-circulation',
     slug: 'atmospheric-circulation',
     labKey: 'atmospheric-circulation',
@@ -304,6 +330,7 @@ export const DIAGRAM_EMBED_CATEGORIES = new Set(['physics']);
 export const SIM_CATEGORY_LAB_SLUGS = Object.freeze({
   physics: Object.freeze(['mechanical-equilibrium', 'simple-machines', 'momentum-collisions', 'work-and-energy']),
   astronomy: Object.freeze(['planisphere', 'spherical-astronomy', 'stellar-properties', 'lunar-phases', 'planetary-motion', 'celestial-mechanics', 'galaxies-cosmology']),
+  geology: Object.freeze(['plate-tectonics']),
   meteorology: Object.freeze([
     'atmospheric-circulation',
     'climate-change-energy',

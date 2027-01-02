@@ -382,6 +382,11 @@ export const quizItems = [
     subCategory: {
       main: "ธรณีพิบัติภัย",
       specific: "ว 3.2 ม.6/6 อธิบายสาเหตุ กระบวนการเกิดสึนามิ และแนวทางการเฝ้าระวัง"
+    },
+    sim: {
+      lab: "plate-tectonics",
+      query: "sub=3B&fault=reverse&rho1=3.04&rho2=2.7&ang=32&area=150000&slip=11.2&mw=9.1",
+      caption: "จำลองแผ่นดินไหวสุมาตรา–อันดามัน Mw 9.1 และคลื่นสึนามิในมหาสมุทรอินเดีย"
     }
   },
   {
